@@ -101,6 +101,7 @@ footer a{color:#c9dbea}
 @media(max-width:860px){.grid2{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 .chipscroll{overflow-x:auto}.chipscroll svg{min-width:820px;display:block}.chiphint{display:none;text-align:center}@media(max-width:820px){.chiphint{display:block}}
+.homefab{position:fixed;right:16px;bottom:16px;z-index:30;background:#00b8bb;color:#04222a;font-weight:700;font-size:15px;text-decoration:none;border-radius:999px;padding:11px 18px;box-shadow:0 6px 18px rgba(0,0,0,.28)}.homefab:hover{background:#19d3d6}.homefab[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -112,6 +113,7 @@ footer a{color:#c9dbea}
 </header>
 
 <!-- HOME -->
+<a class="homefab" id="homeFab" href="#" hidden>☰ 주제 목록</a>
 <section class="page" id="p-home">
   <div class="hero"><div class="wrap">
     <h1>데이터시트를 다 읽지 말고,<br>주제로 찾아 공부하세요</h1>
@@ -508,6 +510,7 @@ function route() {
   const topic = TOPICS.find(t => t.ready && !t.href && (h === t.id || h.startsWith(t.id + "-")));
   const pid = topic ? topic.id : "home";
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + pid));
+  document.getElementById("homeFab").hidden = pid === "home";
   document.title = (topic ? topic.name + " · " : "") + "임베디드 주제 학습 · STM32F4";
   const target = topic && h !== topic.id ? document.getElementById(h) : null;
   if (target) { target.scrollIntoView({block: "start"}); target.classList.remove("flash"); void target.offsetWidth; target.classList.add("flash"); }
