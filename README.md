@@ -14,6 +14,23 @@
 | 검증 | 사람이 읽고 판단 | 게이트(파이썬)가 계산으로 PASS/REJECT, 한도가 없으면 통과 안 시킴 |
 | 품질 측정 | 없음 | 정답 limits·질문 세트로 채점 |
 
+## 데이터시트 학습 프로그램 (내 PC에서, 각자 API 키)
+
+`datasheet_study_local_app/`은 Claude Code 없이 Anthropic API 키만으로 도는 로컬 프로그램입니다. PDF를 넣고 쓰는 장만 고르면 레지스터·제약·절차·에라타 쪽과 4지선다 문제로 정리해 옵시디언 보관함 폴더에 바로 씁니다.
+
+- 키는 프로그램이 이 PC에서 읽습니다(환경변수 `ANTHROPIC_API_KEY`, `--set-key`로 저장한 키 파일, `ant auth login`). 브라우저에는 키를 넣지 않습니다.
+- 비용이 늘 보입니다: 실행 전 예상·확인창, 도는 중 누적, 끝난 뒤 실제, 오늘·이번 달 합계(원화 병기), 월 예산.
+- 설명만 한국어, 레지스터·필드·숫자·단위는 원문.
+
+```bash
+cd datasheet_study_local_app
+pip install -r requirements.txt
+python3 local_app.py --set-key
+python3 local_app.py --vault ~/Documents/datasheet-study
+```
+
+자세한 내용은 [datasheet_study_local_app/README.md](datasheet_study_local_app/README.md), 소개 페이지는 https://aicompany2.github.io/kriteq-embedded-second-brain/ 입니다.
+
 ## 빠른 시작
 
 ```bash

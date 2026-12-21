@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kriteq Embedded Second Brain — AI 정리를 계산으로 다시 검사합니다</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0a2242; --navy-2:#13315c; --teal:#00b8bb; --teal-soft:#e0f7f7;
+    --ink:#0f1b2d; --muted:#5b6b80; --line:#dbe3ec; --bg:#f6f9fc;
+    --pass:#0a8f5a; --fail:#c8372d; --missing:#b7791f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  h1,h2,h3{font-family:"Space Grotesk","Noto Sans KR",sans-serif;line-height:1.25;margin:0}
+  code,.mono{font-family:"IBM Plex Mono",monospace}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  header.hero{background:var(--navy);color:#fff;padding:72px 0 64px}
+  .brand{display:flex;align-items:center;gap:10px;font-family:"Space Grotesk";font-weight:700;letter-spacing:.02em;margin-bottom:40px}
+  .brand svg{width:28px;height:28px}
+  .hero h1{font-size:44px;max-width:760px}
+  .hero h1 em{font-style:normal;color:var(--teal)}
+  .hero p.lead{font-size:18px;color:#c9d6e6;max-width:680px;margin:20px 0 32px}
+  .btns{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-block;padding:12px 20px;border-radius:8px;font-weight:700;text-decoration:none}
+  .btn.primary{background:var(--teal);color:var(--navy)}
+  .btn.ghost{border:1px solid #3c5a85;color:#fff}
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:48px}
+  .flow div{background:var(--navy-2);border:1px solid #234673;border-radius:10px;padding:16px}
+  .flow b{display:block;font-family:"Space Grotesk";color:var(--teal);font-size:13px;letter-spacing:.08em}
+  .flow span{font-size:15px}
+  section{padding:64px 0;border-bottom:1px solid var(--line)}
+  section h2{font-size:30px;margin-bottom:8px}
+  section p.sub{color:var(--muted);margin:0 0 32px;max-width:720px}
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px}
+  .tag{display:inline-block;font-family:"IBM Plex Mono";font-size:12px;font-weight:600;padding:3px 8px;border-radius:5px;margin-bottom:10px}
+  .tag.fail{background:#fde8e6;color:var(--fail)}
+  .tag.warn{background:#fdf3e1;color:var(--missing)}
+  .card h3{font-size:19px;margin-bottom:10px}
+  .card .said,.card .caught{font-size:14.5px;padding:10px 12px;border-radius:8px;margin:8px 0}
+  .card .said{background:#f3f5f8}
+  .card .caught{background:var(--teal-soft)}
+  .card .said b,.card .caught b{display:block;font-size:12px;color:var(--muted);letter-spacing:.04em}
+  .card .who{font-size:13px;color:var(--muted);margin-top:10px}
+  .tool{display:grid;grid-template-columns:340px 1fr;gap:24px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  .fields label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+  .fields label{min-width:0}
+  .fields input[type=checkbox]{width:auto;flex:none}
+  .fields input,.fields select{width:100%;min-width:0;font-family:"IBM Plex Mono";font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+  .fields .full{grid-column:1/-1}
+  .chk{flex-direction:row!important;align-items:center;gap:8px!important;color:var(--ink)!important}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .presets button{font-size:13px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 10px;cursor:pointer}
+  .presets button:hover{border-color:var(--teal)}
+  .out{font-family:"IBM Plex Mono";font-size:13.5px;background:#0d1b2e;color:#d6e2f0;border-radius:10px;padding:18px;overflow-x:auto;white-space:pre}
+  .out .p{color:#4fd1a5}.out .f{color:#ff7b70}.out .m{color:#f6c35b}.out .v{font-weight:600}
+  table.cmp{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  table.cmp th,table.cmp td{padding:12px 16px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+  table.cmp th{background:#eef3f8;font-family:"Space Grotesk"}
+  table.cmp td.num{font-family:"IBM Plex Mono"}
+  .note{font-size:13px;color:var(--muted);margin-top:12px}
+  .cta{background:var(--navy);color:#fff;border:0}
+  .cta h2{color:#fff}
+  .cta p{color:#c9d6e6}
+  footer{padding:28px 0;font-size:12.5px;color:var(--muted)}
+  @media (max-width:800px){.cards,.tool,.flow{grid-template-columns:1fr}.hero h1{font-size:32px}}
+  .appgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+  .appcard{background:#fff;border:1px solid var(--line);border-top:3px solid var(--teal);border-radius:10px;padding:16px 18px;font-size:15px}
+  .appcard p{margin:8px 0 0;color:var(--muted)}
+  pre.cmd{background:#0d1b2e;color:#d6e2f0;border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px}
+  .shots{display:grid;grid-template-columns:1fr;max-width:900px;gap:16px;margin-top:20px}
+  .shots img{width:100%;border:1px solid var(--line);border-radius:10px}
+  .shots figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+  @media (max-width:800px){.appgrid,.shots{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg>
+      Kriteq · Embedded Second Brain
+    </div>
+    <h1>AI가 정리한 데이터시트,<br><em>계산으로 다시 검사합니다</em></h1>
+    <p class="lead">레퍼런스 매뉴얼을 넣으면 Claude Code가 레지스터·제약·절차 위키로 정리합니다. 문장은 멀쩡한데 숫자가 틀린 곳은 결정론 게이트가 먼저 잡습니다. 임베디드 개발자를 위한 무료 템플릿입니다.</p>
+    <div class="btns">
+      <a class="btn primary" href="#template">무료 템플릿 받기</a>
+      <a class="btn ghost" href="#gate">게이트 직접 돌려 보기</a>
+      <a class="btn ghost" href="#study-app">데이터시트 학습 프로그램</a>
+    </div>
+    <div class="flow">
+      <div><b>01 문서</b><span>쓰는 장만 raw/에 넣기</span></div>
+      <div><b>02 AI 정리</b><span>레지스터·제약·에라타 쪽, 숫자마다 쪽 번호</span></div>
+      <div><b>03 게이트</b><span>위키의 한도를 읽어 계산으로 PASS / REJECT</span></div>
+      <div><b>04 채점</b><span>정답 세트로 위키 품질을 점수로</span></div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>실제로 잡아낸 오류 4가지</h2>
+    <p class="sub">STM32F4 레퍼런스 매뉴얼(ST RM0090 Rev 23)의 클럭·USART 32쪽으로 돌린 결과입니다(2026-12-21). 사람이 눈으로 읽으면 그냥 넘어가기 쉬운 것들입니다.</p>
+    <div class="cards">
+      <div class="card">
+        <span class="tag fail">GATE · REJECT</span>
+        <h3>APB1 분주를 /2로 둔 168 MHz 설정</h3>
+        <div class="said"><b>그럴듯한 설정</b>HSE 8 MHz, PLLM 4, PLLN 168, PLLP 2, PLLQ 7, AHB /1, APB1 /2, APB2 /2. VCO 입력 2 MHz, SYSCLK 168 MHz, USB 48 MHz까지 다 맞습니다.</div>
+        <div class="caught"><b>게이트 판정</b>PCLK1 = 84 MHz로 APB1 한도 42 MHz(RM0090 p.218)를 두 배 넘습니다. 나머지 11개 항목은 PASS, 한 줄 때문에 REJECT.</div>
+        <div class="who">아래 게이트에서 「APB1 /2 함정」 버튼으로 재현됩니다.</div>
+      </div>
+      <div class="card">
+        <span class="tag warn">ANSWER KEY · DIFF</span>
+        <h3>"USB 클럭은 정확히 48 MHz"만 남긴 정리</h3>
+        <div class="said"><b>AI가 적은 제약</b>PLL48CK: 허용값 [48]</div>
+        <div class="caught"><b>정답 세트와 비교</b>매뉴얼은 USB OTG FS는 48 MHz가 필요하고, SDIO·RNG는 48 MHz 이하면 된다고 씁니다(p.227). "이하" 조건이 사라져 USB를 안 쓰는 설계가 부당하게 거부됩니다.</div>
+        <div class="who">가벼운 모델(Haiku)로 정리했을 때 나온 오류. 제약 13개 중 12개만 일치.</div>
+      </div>
+      <div class="card">
+        <span class="tag warn">ERRATA · 계산 대조</span>
+        <h3>매뉴얼 표의 실제 보레이트 오기</h3>
+        <div class="said"><b>매뉴얼 표 141, 10행</b>f<sub>PCLK</sub> 30 MHz, 목표 1.792 MBps → 실제 "1.1764 MBps", USARTDIV 1.0625</div>
+        <div class="caught"><b>다시 계산</b>30 MHz ÷ (16 × 1.0625) = 1.7647 MBps. 같은 행의 오차 1.52%도 1.7647 기준입니다. 숫자 자리가 바뀐 오기(p.980).</div>
+        <div class="who">Sonnet이 정리 중 직접 계산해 에라타로 기록. 같은 방식으로 표·본문 오기 11곳 발견.</div>
+      </div>
+      <div class="card">
+        <span class="tag warn">ERRATA · 문서 내 모순</span>
+        <h3>OVER8=1 예시의 16진수 표기</h3>
+        <div class="said"><b>매뉴얼 예시</b>"DIV_Mantissa = 0x27 … (USART_BRR = 0x1B6) … Mantissa = 0d27"</div>
+        <div class="caught"><b>대조</b>0x27은 39입니다. BRR 0x1B6의 정수부는 0x1B = 27이고, 바로 다음 줄의 USARTDIV 27.75도 27 기준입니다(p.974). 그대로 베끼면 BRR이 틀립니다.</div>
+        <div class="who">두 모델 모두 발견해 에라타 쪽에 기록.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="gate">
+  <div class="wrap">
+    <h2>클럭 게이트 직접 돌려 보기</h2>
+    <p class="sub">템플릿에 들어 있는 <code>stm32f4_clock_gate.py</code>를 브라우저로 옮긴 것입니다. 한도는 RM0090에서 옮긴 정답 세트를 씁니다. 템플릿에서는 AI가 정리한 위키의 한도를 읽고, 한도가 없으면 MISSING으로 통과시키지 않습니다.</p>
+    <div class="tool">
+      <div>
+        <div class="fields">
+          <label>HSE (MHz)<input id="hse" type="number" value="8" step="0.1"></label>
+          <label>PLLM<input id="m" type="number" value="8"></label>
+          <label>PLLN<input id="n" type="number" value="336"></label>
+          <label>PLLP<input id="p" type="number" value="2"></label>
+          <label>PLLQ<input id="q" type="number" value="7"></label>
+          <label>AHB 분주<select id="ahb"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option><option>64</option><option>128</option><option>256</option><option>512</option></select></label>
+          <label>APB1 분주<select id="apb1"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option></select></label>
+          <label>APB2 분주<select id="apb2"><option>1</option><option selected>2</option><option>4</option><option>8</option><option>16</option></select></label>
+          <label class="chk full"><input id="usb" type="checkbox" checked> USB OTG FS 사용 (PLL48CK = 48 MHz 필수)</label>
+        </div>
+        <div class="presets">
+          <button data-p="8,8,336,2,7,1,4,2,1">168 MHz 정석</button>
+          <button data-p="8,4,168,2,7,1,2,2,1">APB1 /2 함정</button>
+          <button data-p="25,25,336,2,7,1,4,2,1">25 MHz 크리스털</button>
+          <button data-p="8,16,336,2,7,1,4,2,1">VCO 입력 0.5 MHz</button>
+          <button data-p="8,8,360,2,8,1,4,2,0">180 MHz 욕심</button>
+        </div>
+      </div>
+      <div class="out" id="clockOut"></div>
+    </div>
+
+    <h2 style="font-size:22px;margin:40px 0 8px">USART_BRR 계산</h2>
+    <p class="sub">baud = f<sub>CK</sub> / (8 × (2 − OVER8) × USARTDIV), 소수부 4비트(OVER8=0) 또는 3비트(OVER8=1), RM0090 p.973.</p>
+    <div class="tool">
+      <div class="fields">
+        <label>USART 클럭 (MHz)<input id="pclk" type="number" value="84" step="0.1"></label>
+        <label>보레이트 (bps)<input id="baud" type="number" value="115200"></label>
+        <label>OVER8<select id="over8"><option>0</option><option>1</option></select></label>
+        <label>검사할 BRR (선택)<input id="brr" placeholder="0x2D9"></label>
+      </div>
+      <div class="out" id="baudOut"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>모델별 결과와 비용</h2>
+    <p class="sub">같은 32쪽, 같은 정답 세트(제약 13개, 질문 10개)로 채점했습니다. 게이트 검사는 파이썬 계산이라 비용이 들지 않습니다.</p>
+    <table class="cmp">
+      <tr><th></th><th>Sonnet</th><th>Haiku</th></tr>
+      <tr><td>위키 정리 (32쪽, 한 번만)</td><td class="num">$1.38 · 38쪽</td><td class="num">$0.26 · 30쪽</td></tr>
+      <tr><td>제약값 정답 일치</td><td class="num">13 / 13</td><td class="num">12 / 13</td></tr>
+      <tr><td>질문 정답 (10개)</td><td class="num">10 / 10</td><td class="num">10 / 10</td></tr>
+      <tr><td>질문 10개 비용</td><td class="num">$2.26</td><td class="num">$0.16</td></tr>
+      <tr><td>매뉴얼 오기 발견</td><td class="num">11곳</td><td class="num">4곳</td></tr>
+    </table>
+    <p class="note">권장 조합: 칩마다 한 번 하는 정리는 Sonnet, 매번 하는 질문은 Haiku. 넣지 않은 장(예: I2C)을 물으면 두 모델 모두 일반 지식으로 메우지 않고 "볼트에 없음"이라고 답했습니다. 실측일 2026-12-21, 비용은 Claude API 기준이며 Pro/Max 구독자는 구독 한도 안에서 사용됩니다.</p>
+  </div>
+</section>
+
+<section id="study-app">
+  <div class="wrap">
+    <h2>데이터시트 학습 프로그램 (내 PC에서)</h2>
+    <p class="sub">PDF를 넣고 쓰는 장만 고르면 Claude가 레지스터·제약·절차·에라타 쪽과 4지선다 문제로 정리해 옵시디언 보관함 폴더에 바로 써 줍니다. 설명은 한국어로, 레지스터 이름·비트 필드·숫자·단위는 데이터시트 원문 그대로 둡니다.</p>
+    <div class="appgrid">
+      <div class="appcard"><b>키는 내 PC가 읽습니다</b><p>API 키는 브라우저에 넣지 않습니다. 프로그램이 환경변수, 키 파일(권한 600) 또는 <code>ant auth login</code>에서 읽고 화면으로 보내지 않습니다. 프로그램은 127.0.0.1에서만 열립니다.</p></div>
+      <div class="appcard"><b>비용은 늘 보입니다</b><p>정리·질문 전에 예상 비용과 확인창, 도는 동안 누적, 끝나면 실제 비용(원화 병기). 오늘·이번 달 합계와 월 예산도 있습니다. 비용은 각자의 Anthropic 계정에 청구됩니다.</p></div>
+      <div class="appcard"><b>옵시디언에 바로</b><p>wiki/·raw/에 바로 써서 옵시디언에서 그대로 열립니다. 출처 "(RM0090 p.1005)"를 누르면 원문 쪽이 열립니다. 퀴즈·계산 검사는 비용 없이 됩니다.</p></div>
+    </div>
+    <pre class="cmd"><code>git clone https://github.com/aicompany2/kriteq-embedded-second-brain
+cd kriteq-embedded-second-brain/datasheet_study_local_app
+pip install -r requirements.txt
+python3 local_app.py --set-key            # 한 번: 키를 이 PC에 저장
+python3 local_app.py --vault ~/Documents/datasheet-study</code></pre>
+    <table class="cmp">
+      <tr><th>실측 (2026-12-21, Sonnet 5.5)</th><th>예상</th><th>실제</th></tr>
+      <tr><td>RM0090 2쪽 정리 → 위키 쪽 5개, 문제 3개</td><td class="num">$0.044</td><td class="num">$0.055</td></tr>
+      <tr><td>질문 1번</td><td class="num">$0.018</td><td class="num">$0.022</td></tr>
+    </table>
+    <p class="note">이 결과로 추정식을 맞췄습니다. Sonnet 5.5로 100쪽 정리는 약 $2.7, Haiku 5.5는 그 20분의 1 정도입니다. 실제 청구액은 console.anthropic.com에서 확인하세요.</p>
+    <div class="shots">
+      <figure><img src="images/document_ingest_with_cost.png" alt="문서 넣기 화면: 예상 비용과 실제 비용"><figcaption>문서 넣기: 예상 비용, 실제 비용, 왼쪽 막대의 오늘·이번 달 합계</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="template" class="cta">
+  <div class="wrap">
+    <h2>무료 템플릿 (MIT)</h2>
+    <p>쪽 규칙, 게이트 두 개(STM32F4 클럭·USART), 채점 스크립트, Claude Code 스킬·명령이 들어 있습니다. 데이터시트는 들어 있지 않습니다. 내가 쓰는 칩의 문서를 직접 넣으세요. 제조사 문서는 git에서 자동으로 빠집니다.</p>
+    <div class="btns" style="margin-top:20px">
+      <a class="btn primary" href="https://github.com/aicompany2/kriteq-embedded-second-brain">GitHub에서 받기</a>
+      <a class="btn ghost" href="https://kriteq.com">Kriteq 검증역량 평가</a>
+    </div>
+    <p style="font-size:14px;margin-top:24px">AI가 낸 공학 결과의 그럴듯한 오류를 사람이 잡아내는 능력, Kriteq이 결정론 물리 오라클로 채점합니다.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    인용: ST RM0090 Rev 23 (STM32F405/415, F407/417, F427/437, F429/439 reference manual) 짧은 발췌, 쪽 번호 표기. STM32는 STMicroelectronics의 상표입니다. 템플릿은 Second Brain OS(MIT, undefinedKi)를 바탕으로 합니다.
+  </div>
+</footer>
+
+<script>
+// Reference limits transcribed from RM0090 Rev 23 (STM32F405/407)
+const L = {
+  hse_mhz:{min:4,max:26,cite:"p.217"}, pllm:{min:2,max:63,cite:"p.228"}, plln:{min:50,max:432,cite:"p.228"},
+  pllp:{allowed:[2,4,6,8],cite:"p.228"}, pllq:{min:2,max:15,cite:"p.227"},
+  vco_input_mhz:{min:1,max:2,cite:"p.228"}, vco_output_mhz:{min:100,max:432,cite:"p.228"},
+  sysclk_mhz:{max:168,cite:"p.228"}, hclk_mhz:{max:168,cite:"p.218"},
+  pclk1_mhz:{max:42,cite:"p.218"}, pclk2_mhz:{max:84,cite:"p.218"}, pll48ck_mhz:{max:48,cite:"p.227"}
+};
+const fmt = v => (Math.round(v*1000)/1000).toString();
+function chk(name, v, exact){
+  const l = L[name]; let ok, rule;
+  if (l.allowed){ ok = l.allowed.includes(v); rule = "allowed ["+l.allowed.join(", ")+"]"; }
+  else { ok = (l.min===undefined || v >= l.min-1e-9) && (l.max===undefined || v <= l.max+1e-9);
+         rule = (l.min===undefined?"-inf":l.min)+" .. "+(l.max===undefined?"inf":l.max); }
+  if (exact!==undefined){ ok = ok && Math.abs(v-exact)<1e-6; rule += ", must equal "+exact; }
+  return [ok, `${name} = ${fmt(v)} (${rule}) [RM0090 ${l.cite}]`];
+}
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function runClock(){
+  const hse=+$("hse").value,m=+$("m").value,n=+$("n").value,p=+$("p").value,q=+$("q").value;
+  const ahb=+$("ahb").value,a1=+$("apb1").value,a2=+$("apb2").value,usb=$("usb").checked;
+  const vin=hse/m, vout=vin*n, sys=vout/p, p48=vout/q, hclk=sys/ahb, pc1=hclk/a1, pc2=hclk/a2;
+  const r=[chk("hse_mhz",hse),chk("pllm",m),chk("plln",n),chk("pllp",p),chk("pllq",q),
+    chk("vco_input_mhz",vin),chk("vco_output_mhz",vout),chk("sysclk_mhz",sys),chk("hclk_mhz",hclk),
+    chk("pclk1_mhz",pc1),chk("pclk2_mhz",pc2),chk("pll48ck_mhz",p48,usb?48:undefined)];
+  let out=`derived MHz: vco_in=${fmt(vin)}, vco_out=${fmt(vout)}, sysclk=${fmt(sys)}, pll48ck=${fmt(p48)},\n             hclk=${fmt(hclk)}, pclk1=${fmt(pc1)}, pclk2=${fmt(pc2)}\n\n`;
+  let bad=0;
+  for (const [ok,msg] of r){ if(!ok) bad++; out += ok?`<span class="p">PASS   </span> ${esc(msg)}\n`:`<span class="f">FAIL   </span> ${esc(msg)}\n`; }
+  out += "\n" + (bad? `<span class="f v">VERDICT: REJECT (${bad} problem(s))</span>` : `<span class="p v">VERDICT: PASS</span>`);
+  $("clockOut").innerHTML = out;
+}
+function runBaud(){
+  const pclk=+$("pclk").value*1e6, baud=+$("baud").value, o8=+$("over8").value, fb=o8?3:4, sc=1<<fb;
+  if(!(pclk>0&&baud>0)){ $("baudOut").textContent="값을 넣어 주세요"; return; }
+  const div=pclk/(8*(2-o8)*baud); let mant=Math.floor(div), frac=Math.round((div-mant)*sc);
+  if(frac===sc){mant+=1;frac=0;}
+  const brr=(mant<<4)|frac, act=pclk/(8*(2-o8)*(mant+frac/sc)), err=(act-baud)/baud*100;
+  let out=`fraction bits=${fb} [RM0090 p.973]\nUSARTDIV ideal=${div.toFixed(4)}  mantissa=${mant}  fraction=${frac}\nBRR=0x${brr.toString(16).toUpperCase()}\nactual baud=${act.toFixed(1)}  error=${err>=0?"+":""}${err.toFixed(3)}%\n\n`;
+  let bad=0;
+  if (Math.abs(err)>2){ bad++; out+=`<span class="f">FAIL   </span> error exceeds 2%\n`; }
+  const s=$("brr").value.trim();
+  if (s){ const v=parseInt(s, s.toLowerCase().startsWith("0x")?16:10);
+    if (v===brr) out+=`<span class="p">PASS   </span> proposed BRR ${esc(s)} matches\n`;
+    else { bad++; out+=`<span class="f">FAIL   </span> proposed BRR ${esc(s)} != computed 0x${brr.toString(16).toUpperCase()}\n`; } }
+  out += "\n" + (bad? `<span class="f v">VERDICT: REJECT (${bad} problem(s))</span>` : `<span class="p v">VERDICT: PASS</span>`);
+  $("baudOut").innerHTML = out;
+}
+document.querySelectorAll("#gate input, #gate select").forEach(e=>e.addEventListener("input",()=>{runClock();runBaud();}));
+document.querySelectorAll(".presets button").forEach(b=>b.addEventListener("click",()=>{
+  const v=b.dataset.p.split(",").map(Number);
+  ["hse","m","n","p","q","ahb","apb1","apb2"].forEach((id,i)=>$(id).value=v[i]);
+  $("usb").checked=!!v[8]; runClock();
+}));
+runClock(); runBaud();
+</script>
+</body>
+</html>
