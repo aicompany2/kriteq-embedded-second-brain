@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMA · 임베디드 주제 학습 · STM32F4</title>
+<meta name="description" content="STM32F407 DMA가 CPU 대신 데이터를 옮기는 원리, 스트림·채널 고르기, 순환·이중 버퍼, 닿을 수 있는 메모리를 RM0090 값으로 확인하며 움직이는 그림으로 배웁니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--navy:#0a2242;--teal:#00b8bb;--tdk:light-dark(#00797b,#45d9db);--bg:light-dark(#fff,#0b1626);--panel:light-dark(#f3f7fa,#12233a);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9fb0c2);--line:light-dark(#d9e3ec,#24384f);--warn:light-dark(#fff6e3,#2e2714);--bad:#d9483b;--good:light-dark(#0f8a5f,#4fd39e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif;line-height:1.2}
+h2{font-size:24px;margin:40px 0 10px;scroll-margin-top:80px}
+h3{font-size:18px;margin:22px 0 6px}
+a{color:var(--tdk)}
+code,pre,.mono{font-family:"IBM Plex Mono",monospace}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:#0d1b2a;color:#dbe7f3;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
+pre .c{color:#7fd6c8}
+.brainbox{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#b8e6e6,#1f5a5c);background:light-dark(#effafa,#0f2a30);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.brainbox b{color:var(--tdk)}
+.cite{font-size:12px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.anim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.anim svg{width:100%;height:auto;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctrl button.on{background:var(--teal);color:#04222a;border-color:var(--teal)}
+.cap{font-size:15px;min-height:48px;margin-top:8px}
+.bit{transition:fill .25s}
+input,select,button{font:inherit;font-size:16px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.brand b{font:700 19px "Space Grotesk",sans-serif}
+.brand span{font-size:13px;color:#a9c3d9}
+.search{flex:1;position:relative;min-width:240px}
+.search input{background:#13345c;border-color:#24507f;color:#fff}
+.search input::placeholder{color:#a9c3d9}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:60vh;overflow:auto}
+.results a{display:block;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.results a:hover,.results a.sel{background:var(--panel)}
+.results small{display:block;color:var(--muted)}
+.chip{font-size:13px;color:#a9c3d9}
+.hero{background:var(--navy);color:#fff;padding:36px 0 44px}
+.hero h1{font-size:clamp(30px,4.5vw,48px);margin:0 0 10px}
+.hero p{color:#c9dbea;max-width:720px;margin:0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:26px}
+.topic{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:18px;text-decoration:none;background:#13345c;color:#fff;border:1px solid #24507f;min-height:150px}
+.topic:hover{border-color:var(--teal)}
+.topic b{font:700 21px "Space Grotesk","IBM Plex Sans KR",sans-serif}
+.topic span{color:#c9dbea;font-size:14px}
+.topic i{font-style:normal;margin-top:auto;font-size:13px;color:#7ff0f1}
+.topic.soon{opacity:.55;pointer-events:none}
+.topic.soon i{color:#a9c3d9}
+.intents{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.intents a{color:#fff;background:transparent;border:1px solid #3a6493;border-radius:20px;padding:5px 12px;text-decoration:none;font-size:14px}
+.intents a:hover{border-color:var(--teal)}
+.page{display:none}.page.on{display:block}
+.thead{background:var(--navy);color:#fff;padding:26px 0 0}
+.thead h1{font-size:clamp(28px,4vw,42px);margin:4px 0 6px}
+.thead p{color:#c9dbea;max-width:760px;margin:0 0 14px}
+.crumb{color:#a9c3d9;font-size:14px}.crumb a{color:#a9c3d9}
+.toc{display:flex;gap:4px;overflow-x:auto}
+.toc a{flex:none;color:#c9dbea;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-size:15px}
+.toc a:hover{background:#13345c}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{background:var(--panel);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#04222a;font-weight:700;display:grid;place-items:center}
+.steps b{display:block}
+.pit{background:var(--warn);border-left:4px solid #e0a020;border-radius:8px;padding:10px 14px;margin:10px 0}
+.pit b{display:block}
+.calc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--muted)}
+.checks{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.checks li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+.verdict{font:700 18px "Space Grotesk",sans-serif;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700}
+.scroll{overflow-x:auto}
+.src{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+.copy{position:absolute;top:8px;right:8px;min-height:30px;font-size:12px;background:#13345c;color:#fff;border-color:#24507f}
+.flash{animation:fl 2s ease-out}
+@keyframes fl{0%{background:light-dark(#c9f3f3,#164a50)}100%{background:transparent}}
+.dl{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9a8f5;color:light-dark(#5a3fd6,#c4b5ff);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px;background:transparent}
+footer{background:var(--navy);color:#a9c3d9;padding:26px 0;font-size:14px;margin-top:50px}
+footer a{color:#c9dbea}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.chipscroll{overflow-x:auto}.chipscroll svg{min-width:820px;display:block}.chiphint{display:none;text-align:center}@media(max-width:820px){.chiphint{display:block}}
+
+.navs{display:flex;gap:12px;font-size:14px;flex-wrap:wrap}.navs a{color:#c9dbea;text-decoration:none}.navs a.here{color:#7ff0f1;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.fact{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fact .q{font-weight:700}.fact .v{font:700 20px "Space Grotesk",sans-serif;margin:4px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:12px}
+.res div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}.res b{display:block;font:700 18px "Space Grotesk",sans-serif}
+table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}table.t th{background:var(--panel)}
+.flow{stroke-dasharray:6 10;animation:flw .5s linear infinite}@keyframes flw{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion: reduce){.flow{animation:none}}
+.glow{filter:drop-shadow(0 0 6px #00b8bb)}
+
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a><nav class="navs"><a href="../#clock">클럭</a><a href="../#core">CPU 코어</a><a href="../#gpio">GPIO</a><a href="../irq/">인터럽트</a><a href="../uart/">UART</a><a href="../timer/">타이머</a><a href="../dma/" class=here>DMA</a><a href="../power/">저전력</a><a href="../ethernet/">이더넷</a><a href="../esp8266/">ESP8266</a><a href="../motor/">모터</a></nav></div></header>
+<div class="thead"><div class="wrap">
+  <div class="crumb"><a href="../">주제</a> › DMA</div>
+  <h1>CPU 대신 데이터를 나르는 DMA</h1>
+  <p>DMA는 주변장치와 메모리 사이, 메모리와 메모리 사이에서 CPU 없이 데이터를 옮깁니다(RM0090 10.1). STM32F407에는 DMA가 두 개, 각각 스트림 8개, 스트림마다 고를 수 있는 요청(채널) 8개가 있습니다. 데이터가 실제로 어떤 길로 가는지, 어떤 스트림을 골라야 하는지, 순환·이중 버퍼가 무엇인지 움직이는 그림으로 봅니다. 숫자는 RM0090 Rev 23에서 쪽 번호와 함께 가져왔고, 그림·설명·코드는 이 사이트가 새로 만들었습니다.</p>
+  <nav class="toc"><a href="#move">데이터가 가는 길</a><a href="#modes">일반·순환·이중 버퍼</a><a href="#finder">스트림·채널 찾기</a><a href="#arb">우선순위</a><a href="#reach">닿는 곳, 못 닿는 곳</a><a href="#code">코드</a><a href="#pitfalls">자주 틀리는 것</a><a href="#sources">출처</a></nav>
+</div></div>
+
+<div class="wrap">
+  <h2 id="move">데이터가 가는 길: 주변장치 → DMA → 메모리</h2>
+  <p>DMA마다 AHB 마스터 포트가 둘 있습니다. 하나는 주변장치 쪽, 하나는 메모리 쪽입니다(p.304~305). 스트림마다 4워드(16바이트) FIFO가 있고, 한 번 옮길 때마다 NDTR(남은 개수)이 하나씩 줄어듭니다(p.324). 절반에서 HT, 끝에서 TC 깃발이 서고 이 다섯 깃발(HT·TC·TE·FE·DME)이 스트림 인터럽트 하나로 모입니다(p.305).</p>
+  <div class="anim">
+    <svg id="moveSvg" viewBox="0 0 1000 380" role="img" aria-label="ADC 값이 DMA2 스트림 0의 주변장치 포트, FIFO, 메모리 포트를 지나 SRAM으로 가는 애니메이션"></svg>
+    <div class="ctrl" id="srcBtns"><button data-s="adc" class="on">ADC1 → SRAM (DMA2)</button><button data-s="uart">USART2 RX → SRAM (DMA1)</button><button data-s="m2m">SRAM2 → SRAM1 복사 (DMA2, 메모리→메모리)</button></div>
+    <div class="cap" id="moveCap"></div>
+  </div>
+
+  <h2 id="modes">일반 모드, 순환 모드, 이중 버퍼</h2>
+  <p>일반 모드는 NDTR이 0이 되면 멈춥니다. <b>순환 모드</b>(CIRC, SxCR 8번 비트)는 다시 처음부터 채웁니다(10.3.8, p.315). <b>이중 버퍼</b>(DBM, 18번 비트)는 M0AR·M1AR 두 버퍼를 번갈아 채우고, CT 비트가 지금 채우는 쪽을 알려 줍니다(10.3.9, p.315; p.331). 그동안 CPU는 다른 쪽 버퍼를 처리합니다.</p>
+  <div class="anim">
+    <svg id="modeSvg" viewBox="0 0 1000 260" role="img" aria-label="일반, 순환, 이중 버퍼 모드에서 버퍼가 채워지는 순서 애니메이션"></svg>
+    <div class="ctrl" id="modeBtns"><button data-m="normal">일반</button><button data-m="circ" class="on">순환</button><button data-m="dbm">이중 버퍼</button></div>
+    <div class="cap" id="modeCap"></div>
+  </div>
+
+  <h2 id="finder">스트림·채널 찾기 (같이 쓸 수 있나?)</h2>
+  <p>주변장치마다 쓸 수 있는 DMA, 스트림, 채널이 정해져 있습니다(RM0090 표 43 DMA1 p.309, 표 44 DMA2 p.310). 한 스트림은 한 번에 한 요청만 받으니, 같은 DMA의 같은 스트림을 두 주변장치가 쓰면 겹칩니다. 자주 쓰는 F407 주변장치만 골라 넣었습니다.</p>
+  <div class="grid2">
+    <div class="anim"><svg id="gridSvg" viewBox="0 0 520 330" role="img" aria-label="DMA 스트림 8개와 채널 8개 격자에서 고른 주변장치 위치"></svg></div>
+    <div class="calc">
+      <label>주변장치 1 <select id="f1"></select></label>
+      <label style="display:block;margin-top:8px">주변장치 2 <select id="f2"></select></label>
+      <div class="res" id="fRes"></div>
+    </div>
+  </div>
+
+  <h2 id="arb">두 스트림이 동시에 부르면</h2>
+  <p>우선순위는 PL 비트로 네 단계(매우 높음·높음·중간·낮음) 중에서 고르고, 같으면 <b>번호가 작은 스트림</b>이 먼저입니다(p.305, 10.3.4). 오디오처럼 늦으면 안 되는 쪽에 높은 단계를 줍니다.</p>
+  <div class="anim">
+    <svg id="arbSvg" viewBox="0 0 1000 200" role="img" aria-label="DMA 중재기가 두 스트림 요청 중 하나를 고르는 그림"></svg>
+    <div class="grid2" style="margin-top:8px">
+      <label>스트림 2 우선순위 <select id="pA"><option value="0">낮음</option><option value="1" selected>중간</option><option value="2">높음</option><option value="3">매우 높음</option></select></label>
+      <label>스트림 5 우선순위 <select id="pB"><option value="0">낮음</option><option value="1" selected>중간</option><option value="2">높음</option><option value="3">매우 높음</option></select></label>
+    </div>
+    <div class="cap" id="arbCap"></div>
+  </div>
+
+  <h2 id="reach">닿는 곳, 못 닿는 곳</h2>
+  <p>RM0090 2.1.4~2.1.5(p.63)에 따르면 DMA <b>메모리 포트</b>는 SRAM과 FSMC(외부 메모리)에, <b>주변장치 포트</b>는 AHB·APB 주변장치와 SRAM·FSMC에 닿습니다. 그런데 DMA1의 주변장치 포트는 버스 매트릭스에 붙어 있지 않아(p.307 주석) APB1에만 바로 닿고, 그래서 <b>메모리→메모리 복사는 DMA2만</b> 됩니다(p.313). CCM RAM 64 KB는 CPU 데이터 버스 전용이라 어느 DMA도 닿지 못합니다. 내부 플래시는 이 두 절의 대상 목록에 없어 이 쪽에서는 「문서에 없음」으로 두었습니다.</p>
+  <div class="anim"><svg id="reachSvg" viewBox="0 0 1000 312" role="img" aria-label="DMA1, DMA2 각 포트가 닿을 수 있는 메모리와 주변장치 표시"></svg><div class="ctrl" id="reachBtns"><button data-r="dma1" class="on">DMA1</button><button data-r="dma2">DMA2</button></div></div>
+
+  <h2 id="code">코드: ADC1 → SRAM 순환 DMA</h2>
+  <p>RM0090 10.3.17(p.324)의 설정 순서를 그대로 따랐습니다. ADC1은 DMA2 스트림 0, 채널 0입니다(표 44).</p>
+  <div class="grid2">
+    <div class="calc">
+      <label>주변장치 <select id="cP"><option value="adc">ADC1 → 메모리 (DMA2 S0 C0)</option><option value="uart">USART2 RX → 메모리 (DMA1 S5 C4)</option><option value="tx">메모리 → USART2 TX (DMA1 S6 C4)</option></select></label>
+      <label style="display:block;margin-top:8px">버퍼 길이 <input id="cN" type="number" value="64" min="1" max="65535"></label>
+      <label style="display:block;margin-top:8px"><input id="cC" type="checkbox" checked style="width:auto;min-height:0"> 순환 모드</label>
+    </div>
+    <ol class="steps"><li>EN=0으로 끄고 0이 될 때까지 기다림</li><li>지난 깃발 지우기</li><li>PAR(주변장치 주소), M0AR(메모리 주소), NDTR(개수)</li><li>CHSEL, PL, 방향, 증가, 크기, 순환</li><li>인터럽트 켜고 EN=1</li></ol>
+  </div>
+  <pre data-copy><code id="codeOut"></code></pre>
+
+  <h2 id="pitfalls">자주 틀리는 것</h2>
+  <div class="pit"><b>CCM RAM에 DMA 버퍼를 둠</b>DMA가 닿지 못해 전송 오류(TE)가 나거나 값이 안 바뀝니다. 링커 스크립트에서 버퍼가 SRAM1·SRAM2에 있는지 확인하세요.</div>
+  <div class="pit"><b>DMA1로 메모리→메모리</b>DMA1은 메모리끼리 옮길 수 없습니다(p.313). memcpy 대신 DMA를 쓰려면 DMA2 스트림을 쓰세요.</div>
+  <div class="pit"><b>EN을 끄고 바로 설정</b>EN에 0을 써도 진행 중인 전송이 끝나야 실제로 0이 됩니다(p.324). 읽어서 0이 될 때까지 기다린 뒤 바꾸세요.</div>
+  <div class="pit"><b>깃발을 안 지우고 다시 켬</b>지난 전송의 TC·HT 깃발이 남아 있으면 스트림을 다시 켤 수 없습니다(p.324). LIFCR·HIFCR에 1을 써서 지웁니다.</div>
+  <div class="pit"><b>같은 스트림을 두 주변장치가 씀</b>위 찾기 도구에서 「겹침」이 나오면 다른 스트림 후보가 있는 주변장치를 옮기세요. 예: USART1 RX는 DMA2 스트림 2와 5 중 고를 수 있습니다.</div>
+  <div class="pit"><b>주변장치 쪽 DMA 켜기를 잊음</b>DMA 설정만으로는 요청이 오지 않습니다. USART는 CR3의 DMAR·DMAT, ADC는 CR2의 DMA 비트처럼 주변장치에서도 켜야 합니다.</div>
+
+  <h2 id="sources">출처와 저작권</h2>
+  <p>숫자와 레지스터 이름은 사실 정보로, 아래 공식 문서에서 쪽 번호와 함께 확인했습니다. 문서의 글·표·그림은 옮기지 않았고(요청 표는 자주 쓰는 일부 항목만 찾기 도구에 사용), 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다.</p>
+  <ul>
+    <li>ST RM0090 Rev 23: 2.1 버스 구조·2.1.4~2.1.5 DMA 버스 대상 p.63, 10.1~10.2 DMA 소개·특징 p.304~305, 그림 주석 p.307, 표 43·44 요청 표 p.309~310, 10.3.4 중재 p.310, 10.3.6 전송 모드 p.311~313, 10.3.8 순환 p.315, 10.3.9 이중 버퍼 p.315, 10.3.17 설정 순서 p.324, DMA_SxCR p.330~333. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+  </ul>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("pre[data-copy]").forEach(pre => {
+  const b = document.createElement("button"); b.className = "copy"; b.textContent = "복사";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch { b.textContent = "복사 안 됨"; } };
+  pre.append(b);
+});
+const box = (x, y, w, h, c, a, b, on, r = 10) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" fill-opacity="${on ? .35 : .13}" stroke="${on ? "#00b8bb" : c}" stroke-width="${on ? 3 : 1.4}" ${on ? 'class="glow"' : ""}/><text x="${x + w / 2}" y="${y + (b ? h / 2 - 3 : h / 2 + 5)}" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">${a}</text>${b ? `<text x="${x + w / 2}" y="${y + h / 2 + 14}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".8">${b}</text>` : ""}`;
+const along = (pts, p) => { let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } let d = p * L, i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; } const a = pts[i], b = pts[i + 1], r = seg[i] ? Math.min(1, d / seg[i]) : 0; return [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r]; };
+const dot = ([x, y], c = "#00b8bb", t = "") => `<g><circle cx="${x}" cy="${y}" r="9" fill="${c}" stroke="#fff" stroke-width="2" class="glow"/>${t ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#04222a">${t}</text>` : ""}</g>`;
+const P = pts => "M" + pts.map(p => p.join(" ")).join(" L");
+
+// ---------- 1. data path ----------
+(() => {
+  const svg = $("#moveSvg"), cap = $("#moveCap");
+  let s0 = "adc", t = 0, last = 0;
+  const N = 8;
+  const SRC = {
+    adc: {src: ["ADC1", "APB2 · PA1"], dma: "DMA2", st: "스트림 0 · 채널 0", in: [[90, 300], [150, 300], [150, 250], [300, 250], [300, 205]], viaMtx: true, out: [[440, 160], [700, 160], [700, 95], [760, 95]],
+      cap: "ADC1이 변환을 끝낼 때마다 DMA2에 요청합니다(표 44: 스트림 0, 채널 0). DMA2의 <b>주변장치 포트</b>가 버스 매트릭스를 지나 ADC 데이터 레지스터를 읽고, <b>메모리 포트</b>가 다시 매트릭스를 지나 SRAM1에 씁니다."},
+    uart: {src: ["USART2", "APB1 · PA3"], dma: "DMA1", st: "스트림 5 · 채널 4", in: [[90, 300], [200, 300], [200, 205]], viaMtx: false, out: [[440, 160], [700, 160], [700, 95], [760, 95]],
+      cap: "USART2가 글자를 받을 때마다 DMA1에 요청합니다(표 43: 스트림 5, 채널 4). DMA1의 주변장치 포트는 <b>매트릭스를 거치지 않고 APB1에 바로</b> 닿아 있습니다(p.307 주석). 메모리 쪽만 매트릭스를 지나 SRAM으로 갑니다."},
+    m2m: {src: ["SRAM2", "0x2001 C000"], dma: "DMA2", st: "소프트웨어 시작 (요청 없음)", in: [[90, 300], [150, 300], [150, 250], [300, 250], [300, 205]], viaMtx: true, out: [[440, 160], [700, 160], [700, 95], [760, 95]],
+      cap: "메모리→메모리는 주변장치 요청 없이 EN=1로 바로 시작합니다. 이 방식은 <b>DMA2만</b> 됩니다(p.313). 원본은 주변장치 포트로 읽고(이 포트는 SRAM에도 닿음, 2.1.5 p.63) 메모리 포트로 씁니다."}};
+  function draw() {
+    const S = SRC[s0], per = 1.1, k = Math.floor(t / per), ph = (t % per) / per, done = Math.min(N, k + (ph > .85 ? 1 : 0)), fifo = k < N ? (ph > .45 && ph < .85 ? 1 : 0) : 0;
+    let s = "";
+    s += box(20, 278, 140, 52, "#c9a227", S.src[0], S.src[1], k < N && ph < .4);
+    s += box(200, 20, 220, 70, "#7c6cf0", "Cortex-M4", k >= N ? "TC 인터럽트 처리 (1번)" : "자기 일 계속", k >= N && ph < .7);
+    const dOn = k < N && ph >= .3 && ph < .9;
+    s += `<rect x="230" y="120" width="210" height="100" rx="10" fill="#e0a020" fill-opacity="${dOn ? .3 : .13}" stroke="${dOn ? "#00b8bb" : "#e0a020"}" stroke-width="${dOn ? 3 : 1.4}" ${dOn ? 'class="glow"' : ""}/><text x="335" y="140" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">${S.dma}</text><text x="335" y="155" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".85">${S.st}</text>`;
+    s += `<text x="240" y="212" font-size="10" fill="currentColor">주변장치 포트</text><text x="430" y="212" text-anchor="end" font-size="10" fill="currentColor">메모리 포트</text>`;
+    for (let i = 0; i < 4; i++) s += `<rect x="${300 + i * 18}" y="176" width="14" height="18" rx="2" fill="${i < fifo ? "#00b8bb" : "transparent"}" stroke="currentColor" stroke-opacity=".5"/>`;
+    s += `<text x="335" y="171" text-anchor="middle" font-size="9.5" fill="currentColor">FIFO 4워드</text>`;
+    s += box(470, 120, 60, 200, "#5a6fd6", "", "", false, 8) + `<text x="500" y="225" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" transform="rotate(-90 500 225)">버스 매트릭스</text>`;
+    s += `<rect x="760" y="60" width="220" height="110" rx="10" fill="#00b8bb" fill-opacity=".13" stroke="#00b8bb" stroke-width="1.4"/><text x="870" y="90" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">SRAM1 버퍼</text>`;
+    for (let i = 0; i < N; i++) s += `<rect x="${776 + i * 24}" y="118" width="20" height="30" rx="3" fill="${i < done ? "#00b8bb" : "transparent"}" fill-opacity=".55" stroke="currentColor" stroke-opacity=".4"/>`;
+    // NDTR / flags
+    const nd = N - done;
+    s += `<rect x="560" y="210" width="190" height="96" rx="10" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".25"/><text x="575" y="234" font-size="13" font-weight="700" fill="currentColor">NDTR = ${nd}</text>
+      <text x="575" y="258" font-size="12" fill="${done >= N / 2 ? "#e0a020" : "currentColor"}" font-weight="${done >= N / 2 ? 700 : 400}">HT (절반) ${done >= N / 2 ? "= 1" : "= 0"}</text><text x="575" y="280" font-size="12" fill="${done >= N ? "#3fbf8f" : "currentColor"}" font-weight="${done >= N ? 700 : 400}">TC (끝) ${done >= N ? "= 1" : "= 0"}</text><text x="575" y="298" font-size="10" fill="currentColor" opacity=".7">한 개 옮길 때마다 NDTR −1 (p.324)</text>`;
+    // static wires
+    const inP = S.viaMtx ? [[90, 278], [90, 250], [470, 250]] : [[160, 304], [200, 304], [200, 220]];
+    s += `<path d="${P(inP)}" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/>${S.viaMtx ? `<path d="M470 240 H275 V220" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/>` : ""}<path d="M440 170 H470 M530 115 H760" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/><path d="M310 90 V120" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/>`;
+    if (!S.viaMtx) s += `<text x="206" y="262" font-size="10" fill="#e0a020" font-weight="700">APB1 직통</text>`;
+    // packet
+    if (k < N) {
+      const a = S.viaMtx ? [[90, 278], [90, 250], [500, 250], [500, 240], [275, 240], [275, 210], [320, 168]] : [[160, 304], [200, 304], [200, 220], [250, 190], [320, 168]];
+      const b = [[340, 168], [440, 168], [500, 168], [500, 115], [760, 115], [776 + k * 24 + 10, 135]];
+      if (ph < .45) s += dot(along(a, ph / .45), "#00b8bb", k + 1);
+      else if (ph < .85) s += dot(along(b, (ph - .45) / .4), "#00b8bb", k + 1);
+    } else if (ph < .7) s += `<path d="M310 120 V90" stroke="#3fbf8f" stroke-width="3.5" class="flow"/><text x="320" y="112" font-size="11" font-weight="700" fill="#3fbf8f">스트림 인터럽트</text>`;
+    s += `<text x="20" y="366" font-size="13" font-weight="700" fill="currentColor">CPU가 끼어든 횟수: ${k >= N ? 1 : 0}번 / 옮긴 데이터 ${done}개</text>`;
+    svg.innerHTML = s;
+    cap.innerHTML = S.cap;
+  }
+  function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt; if (t > 1.1 * (N + 2)) t = 0; draw(); requestAnimationFrame(loop); }
+  $("#srcBtns").onclick = e => { const b = e.target.closest("button"); if (!b) return; s0 = b.dataset.s; t = 0; [...$("#srcBtns").children].forEach(c => c.classList.toggle("on", c === b)); draw(); };
+  if (still) { t = 1.1 * N + .2; draw(); } else requestAnimationFrame(loop);
+})();
+
+// ---------- 2. normal / circular / double buffer ----------
+(() => {
+  const svg = $("#modeSvg"), cap = $("#modeCap");
+  let m = "circ", t = 0, last = 0;
+  const N = 8;
+  const CAP = {normal: "<b>일반</b>: N개를 채우면 TC가 서고 스트림이 멈춥니다(EN=0). 다시 받으려면 설정을 다시 하고 켭니다.", circ: "<b>순환</b>: 끝에 닿으면 NDTR이 처음 값으로 돌아가 다시 처음 칸부터 덮어씁니다. 절반(HT)에서 앞 절반을, 끝(TC)에서 뒤 절반을 처리하면 끊김 없이 받을 수 있습니다.", dbm: "<b>이중 버퍼</b>: 버퍼 0이 차면 CT가 바뀌어 DMA는 버퍼 1을 채우고, CPU는 그동안 다 찬 버퍼 0을 처리합니다. 오디오·카메라처럼 끊기면 안 되는 흐름에 씁니다."};
+  function draw() {
+    const pos = Math.floor(t * 4), round = Math.floor(pos / N);
+    let s = "";
+    if (m === "dbm") {
+      const ct = round % 2, idx = pos % N;
+      [0, 1].forEach(b => {
+        const y = 40 + b * 95, act = ct === b;
+        s += `<text x="20" y="${y + 30}" font-size="13" font-weight="700" fill="currentColor">버퍼 ${b} (M${b}AR)</text>`;
+        for (let i = 0; i < N; i++) { const filled = act ? i < idx : round > b - 1 + (b ? 0 : 0) && !act; s += `<rect x="${160 + i * 54}" y="${y}" width="48" height="48" rx="6" fill="${act && i === idx ? "#e0a020" : filled ? "#00b8bb" : "transparent"}" fill-opacity="${filled ? .45 : .8}" stroke="currentColor" stroke-opacity=".4"/>`; }
+        s += `<text x="${160 + N * 54 + 14}" y="${y + 30}" font-size="13" font-weight="700" fill="${act ? "#e0a020" : "#3fbf8f"}">${act ? "← DMA가 채우는 중" : round > 0 || b === 1 ? "← CPU가 처리하는 중" : ""}</text>`;
+      });
+      s += `<text x="20" y="240" font-size="13" font-weight="700" fill="currentColor">CT = ${ct} (지금 DMA가 쓰는 버퍼, SxCR 19번 비트)</text>`;
+    } else {
+      const stop = m === "normal" && pos >= N, idx = m === "normal" ? Math.min(pos, N) : pos % N;
+      s += `<text x="20" y="80" font-size="13" font-weight="700" fill="currentColor">버퍼 (M0AR)</text>`;
+      for (let i = 0; i < N; i++) { const filled = m === "normal" ? i < idx : (i < idx || round > 0); s += `<rect x="160" y="56" width="0" height="0"/><rect x="${160 + i * 70}" y="56" width="62" height="62" rx="8" fill="${!stop && i === idx ? "#e0a020" : filled ? "#00b8bb" : "transparent"}" fill-opacity="${filled && !( !stop && i === idx) ? .45 : .8}" stroke="currentColor" stroke-opacity=".4"/><text x="${191 + i * 70}" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${m === "circ" && (i < idx || round > 0) ? (i < idx ? round + 1 : round) + "회" : ""}</text>`; }
+      s += `<line x1="${160 + N / 2 * 70 - 4}" y1="44" x2="${160 + N / 2 * 70 - 4}" y2="132" stroke="#e0a020" stroke-dasharray="4 3"/><text x="${160 + N / 2 * 70}" y="148" font-size="11" font-weight="700" fill="#e0a020">HT</text><text x="${160 + N * 70 - 20}" y="148" font-size="11" font-weight="700" fill="#3fbf8f">TC</text>`;
+      if (m === "circ") s += `<path d="M${160 + N * 70} 87 C${200 + N * 70} 87 ${200 + N * 70} 180 ${160 + N * 70} 180 H190 C140 180 140 120 160 120" fill="none" stroke="#00b8bb" stroke-width="2.5" class="flow"/><text x="420" y="200" font-size="12" font-weight="700" fill="#00b8bb">끝에 닿으면 처음으로 (CIRC = 1)</text>`;
+      if (stop) s += `<text x="160" y="200" font-size="14" font-weight="700" fill="#d9483b">NDTR = 0 → 스트림 멈춤 (EN = 0)</text>`;
+      s += `<text x="20" y="240" font-size="13" font-weight="700" fill="currentColor">NDTR = ${m === "normal" ? N - idx : N - idx}</text>`;
+    }
+    svg.innerHTML = s; cap.innerHTML = CAP[m];
+  }
+  function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt; if (t > (m === "normal" ? 3.5 : 8)) t = 0; draw(); requestAnimationFrame(loop); }
+  $("#modeBtns").onclick = e => { const b = e.target.closest("button"); if (!b) return; m = b.dataset.m; t = 0; [...$("#modeBtns").children].forEach(c => c.classList.toggle("on", c === b)); draw(); };
+  if (still) { t = 2.6; draw(); } else requestAnimationFrame(loop);
+})();
+
+// ---------- 3. stream / channel finder ----------
+// [name, dma, [streams], channel]  RM0090 Table 43 (DMA1, p.309), Table 44 (DMA2, p.310), F407 peripherals only
+const REQ = [["USART2_RX", 1, [5], 4], ["USART2_TX", 1, [6], 4], ["USART3_RX", 1, [1], 4], ["USART3_TX", 1, [3], 4], ["UART4_RX", 1, [2], 4], ["UART4_TX", 1, [4], 4],
+  ["I2C1_RX", 1, [0, 5], 1], ["I2C1_TX", 1, [6, 7], 1], ["I2C2_RX", 1, [2, 3], 7], ["I2C2_TX", 1, [7], 7], ["SPI2_RX", 1, [3], 0], ["SPI2_TX", 1, [4], 0], ["SPI3_RX", 1, [0, 2], 0], ["SPI3_TX", 1, [5, 7], 0],
+  ["DAC1", 1, [5], 7], ["DAC2", 1, [6], 7], ["TIM4_CH1", 1, [0], 2], ["TIM3_CH3", 1, [7], 5],
+  ["ADC1", 2, [0, 4], 0], ["ADC2", 2, [2, 3], 1], ["ADC3", 2, [0, 1], 2], ["DCMI", 2, [1, 7], 1], ["SPI1_RX", 2, [0, 2], 3], ["SPI1_TX", 2, [3, 5], 3], ["USART1_RX", 2, [2, 5], 4], ["USART1_TX", 2, [7], 4], ["SDIO", 2, [3, 6], 4], ["USART6_RX", 2, [1, 2], 5], ["USART6_TX", 2, [6, 7], 5], ["TIM1_UP", 2, [5], 6]];
+(() => {
+  const opt = REQ.map(r => `<option>${r[0]}</option>`).join("");
+  $("#f1").innerHTML = opt; $("#f2").innerHTML = opt; $("#f1").value = "USART2_RX"; $("#f2").value = "DAC1";
+  function upd() {
+    const a = REQ.find(r => r[0] === $("#f1").value), b = REQ.find(r => r[0] === $("#f2").value);
+    const same = a[1] === b[1], freeA = a[2].filter(x => !(same && b[2].length === 1 && b[2][0] === x)), clash = same && a !== b && a[2].every(x => b[2].includes(x)) && b[2].every(x => a[2].includes(x)) && a[2].length === 1;
+    const canTogether = a === b ? false : !same || a[2].some(sa => b[2].some(sb => sa !== sb));
+    let s = `<text x="10" y="18" font-size="12" font-weight="700" fill="currentColor">${same ? `DMA${a[1]}` : `DMA${a[1]} (1) · DMA${b[1]} (2)`} — 가로: 스트림, 세로: 채널</text>`;
+    const X0 = 80, Y0 = 40, cw = 52, ch = 32;
+    for (let st = 0; st < 8; st++) s += `<text x="${X0 + st * cw + cw / 2}" y="${Y0 - 6}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".75">S${st}</text>`;
+    for (let c = 0; c < 8; c++) { s += `<text x="${X0 - 8}" y="${Y0 + c * ch + 21}" text-anchor="end" font-size="11" fill="currentColor" opacity=".75">채널 ${c}</text>`; for (let st = 0; st < 8; st++) { const inA = a[3] === c && a[2].includes(st), inB = b[3] === c && b[2].includes(st) && (same || true); s += `<rect x="${X0 + st * cw + 2}" y="${Y0 + c * ch + 2}" width="${cw - 4}" height="${ch - 4}" rx="4" fill="${inA && inB && same ? "#d9483b" : inA ? "#00b8bb" : inB ? "#7c6cf0" : "currentColor"}" fill-opacity="${inA || inB ? .7 : .05}"/>`; } }
+    // same-stream conflicts in column
+    if (same) for (let st = 0; st < 8; st++) if (a[2].includes(st) && b[2].includes(st) && a !== b) s += `<rect x="${X0 + st * cw}" y="${Y0}" width="${cw}" height="${8 * ch}" rx="6" fill="none" stroke="#d9483b" stroke-width="2.5" stroke-dasharray="5 4"/>`;
+    s += `<rect x="80" y="306" width="14" height="14" fill="#00b8bb"/><text x="100" y="318" font-size="11" fill="currentColor">${a[0]}</text><rect x="240" y="306" width="14" height="14" fill="#7c6cf0"/><text x="260" y="318" font-size="11" fill="currentColor">${b[0]}${same ? "" : " (다른 DMA)"}</text>`;
+    $("#gridSvg").innerHTML = s;
+    const fmt = r => `DMA${r[1]} 스트림 ${r[2].join(" 또는 ")} · 채널 ${r[3]}`;
+    $("#fRes").innerHTML = `<div><b>${a[0]}</b>${fmt(a)}</div><div><b>${b[0]}</b>${fmt(b)}</div><div style="border-color:${canTogether ? "var(--line)" : "#d9483b"}"><b style="color:${canTogether ? "var(--good)" : "#d9483b"}">${a === b ? "같은 요청" : canTogether ? "같이 쓸 수 있음" : "겹침: 같이 못 씀"}</b>${a === b ? "" : !same ? "서로 다른 DMA라 스트림이 겹치지 않습니다." : canTogether ? "서로 다른 스트림을 고르면 됩니다." : `둘 다 DMA${a[1]} 스트림 ${a[2][0]}만 쓸 수 있습니다.`}</div>`;
+  }
+  $("#f1").onchange = $("#f2").onchange = upd; upd();
+})();
+
+// ---------- 4. arbiter ----------
+(() => {
+  const L = ["낮음", "중간", "높음", "매우 높음"];
+  let t = 0, last = 0;
+  function draw() {
+    const a = +$("#pA").value, b = +$("#pB").value, win = a > b ? "A" : b > a ? "B" : "A";
+    const ph = (t % 2.4) / 2.4;
+    let s = box(40, 30, 200, 56, "#e0a020", "스트림 2", "우선순위 " + L[a], win === "A") + box(40, 114, 200, 56, "#e0a020", "스트림 5", "우선순위 " + L[b], win === "B");
+    s += `<path d="M420 50 L520 100 L420 150 Z" fill="#7c6cf0" fill-opacity=".18" stroke="#7c6cf0"/><text x="455" y="104" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">중재기</text>`;
+    s += `<path d="M240 58 H420" stroke="${win === "A" ? "#00b8bb" : "currentColor"}" stroke-opacity="${win === "A" ? 1 : .3}" stroke-width="3"/><path d="M240 142 H420" stroke="${win === "B" ? "#00b8bb" : "currentColor"}" stroke-opacity="${win === "B" ? 1 : .3}" stroke-width="3"/>`;
+    s += box(620, 70, 220, 60, "#5a6fd6", "버스로 나감", win === "A" ? "스트림 2 먼저" : "스트림 5 먼저", true);
+    s += `<path d="M520 100 H620" stroke="#00b8bb" stroke-width="3"/>`;
+    s += dot(ph < .5 ? along([[240, win === "A" ? 58 : 142], [420, win === "A" ? 58 : 142], [470, 100]], ph * 2) : along([[470, 100], [620, 100]], (ph - .5) * 2));
+    $("#arbSvg").innerHTML = s;
+    $("#arbCap").innerHTML = a === b ? "우선순위가 같으면 <b>번호가 작은 스트림 2</b>가 먼저입니다(p.305)." : `PL이 더 높은 <b>스트림 ${a > b ? 2 : 5}</b>가 먼저입니다.`;
+  }
+  function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt; draw(); requestAnimationFrame(loop); }
+  $("#pA").onchange = $("#pB").onchange = draw;
+  if (still) draw(); else requestAnimationFrame(loop);
+})();
+
+// ---------- 5. reach ----------
+// RM0090 2.1.4 / 2.1.5 (p.63): memory bus -> SRAM1/2, FSMC; peripheral bus -> AHB/APB peripherals, SRAM, FSMC.
+// DMA1 peripheral port is not on the bus matrix (p.307 note). CCM is CPU-only (2.1).
+(() => {
+  let r = "dma1";
+  function draw() {
+    // [name, DMA1 (status, how), DMA2 (status, how)]  status: 1 ok, 0 no, 2 not listed
+    const T = [["SRAM1 112 KB", [1, "메모리 포트"], [1, "두 포트 모두"]], ["SRAM2 16 KB", [1, "메모리 포트"], [1, "두 포트 모두"]], ["FSMC 외부 메모리", [1, "메모리 포트"], [1, "두 포트 모두"]],
+      ["AHB 주변장치", [0, "주변장치 포트가 매트릭스에 없음"], [1, "주변장치 포트"]], ["APB1 주변장치", [1, "주변장치 포트 직통"], [1, "주변장치 포트"]], ["APB2 주변장치", [0, "주변장치 포트가 APB1에만"], [1, "주변장치 포트"]],
+      ["CCM RAM 64 KB", [0, "CPU D-버스 전용"], [0, "CPU D-버스 전용"]], ["내부 플래시", [2, "2.1.4~5 대상 목록에 없음"], [2, "2.1.4~5 대상 목록에 없음"]]];
+    let s = box(40, 120, 170, 80, "#e0a020", r.toUpperCase(), "메모리 포트 · 주변장치 포트", true);
+    T.forEach(([n, d1, d2], i) => {
+      const y = 8 + i * 37, [ok, how] = r === "dma1" ? d1 : d2, col = ok === 1 ? "#00b8bb" : ok === 0 ? "#d9483b" : "#8a9bb0";
+      s += `<rect x="520" y="${y}" width="210" height="30" rx="6" fill="${col}" fill-opacity=".16" stroke="${col}"/><text x="534" y="${y + 20}" font-size="13" font-weight="700" fill="currentColor">${n}</text><text x="742" y="${y + 20}" font-size="12" font-weight="700" fill="${col}">${ok === 1 ? "닿음" : ok === 0 ? "못 닿음" : "문서에 없음"}</text><text x="815" y="${y + 20}" font-size="10.5" fill="currentColor" opacity=".8">${how}</text>`;
+      s += `<path d="M210 160 C360 160 380 ${y + 15} 520 ${y + 15}" fill="none" stroke="${col}" stroke-width="${ok === 1 ? 2.5 : 1.5}" stroke-opacity="${ok === 1 ? .9 : .35}" ${ok === 1 ? 'class="flow"' : 'stroke-dasharray="3 5"'}/>`;
+    });
+    s += `<text x="40" y="236" font-size="12" font-weight="700" fill="currentColor">메모리→메모리: ${r === "dma2" ? "가능" : "불가 (DMA2만, p.313)"}</text><text x="40" y="256" font-size="11" fill="currentColor" opacity=".7">RM0090 2.1.4·2.1.5 (p.63), p.307 주석</text>`;
+    $("#reachSvg").innerHTML = s;
+  }
+  $("#reachBtns").onclick = e => { const b = e.target.closest("button"); if (!b) return; r = b.dataset.r; [...$("#reachBtns").children].forEach(c => c.classList.toggle("on", c === b)); draw(); };
+  draw();
+})();
+
+// ---------- 6. code ----------
+(() => {
+  function gen() {
+    const p = $("#cP").value, n = Math.max(1, Math.min(65535, +$("#cN").value || 1)), circ = $("#cC").checked;
+    const C = {adc: {d: 2, st: 0, ch: 0, par: "&ADC1->DR", dir: 0, w: 1, buf: `uint16_t adc_buf[${n}];`, bn: "adc_buf", per: "ADC1->CR2 |= ADC_CR2_DMA | ADC_CR2_DDS;   // ADC 쪽 DMA 요청 켜기 (RM0090 p.421)", note: "ADC1 → 메모리, 16비트"},
+      uart: {d: 1, st: 5, ch: 4, par: "&USART2->DR", dir: 0, w: 0, buf: `uint8_t rx_buf[${n}];`, bn: "rx_buf", per: "USART2->CR3 |= USART_CR3_DMAR;               // USART 쪽 DMA 수신 켜기 (p.1010)", note: "USART2 RX → 메모리, 8비트"},
+      tx: {d: 1, st: 6, ch: 4, par: "&USART2->DR", dir: 1, w: 0, buf: `uint8_t tx_buf[${n}];`, bn: "tx_buf", per: "USART2->CR3 |= USART_CR3_DMAT;               // USART 쪽 DMA 송신 켜기 (p.1010)", note: "메모리 → USART2 TX, 8비트"}}[p];
+    const S = `DMA${C.d}_Stream${C.st}`, lo = C.st < 4, fl = ["0", "6", "16", "22"][C.st % 4];
+    $("#codeOut").textContent = `// ${C.note}: DMA${C.d} 스트림 ${C.st}, 채널 ${C.ch} (RM0090 표 ${C.d === 1 ? 43 : 44})
+#include "stm32f4xx.h"
+
+${C.buf}    // CCM RAM(0x1000 0000)이 아닌 SRAM에 두세요
+
+void dma_init(void)
+{
+    RCC->AHB1ENR |= RCC_AHB1ENR_DMA${C.d}EN;
+
+    ${S}->CR &= ~DMA_SxCR_EN;                     // 1. 끄고
+    while (${S}->CR & DMA_SxCR_EN) { }            //    실제로 꺼질 때까지 기다림 (p.324)
+    DMA${C.d}->${lo ? "L" : "H"}IFCR = 0x3Du << ${fl};                // 2. 지난 깃발 지우기 (스트림 ${C.st})
+
+    ${S}->PAR  = (uint32_t)${C.par};               // 3. 주변장치 주소
+    ${S}->M0AR = (uint32_t)${C.bn};                //    메모리 주소
+    ${S}->NDTR = ${n};                               //    개수 (1~65535)
+
+    ${S}->CR = (${C.ch}u << DMA_SxCR_CHSEL_Pos)        // 4. 채널 ${C.ch}
+             | (2u << DMA_SxCR_PL_Pos)             //    우선순위 높음
+             | (${C.dir}u << DMA_SxCR_DIR_Pos)            //    ${C.dir ? "메모리 → 주변장치" : "주변장치 → 메모리"}
+             | DMA_SxCR_MINC                       //    메모리 주소 증가
+             | (${C.w}u << DMA_SxCR_PSIZE_Pos) | (${C.w}u << DMA_SxCR_MSIZE_Pos)   // ${C.w ? "16" : "8"}비트${circ ? `
+             | DMA_SxCR_CIRC                       //    순환 모드` : ""}
+             | DMA_SxCR_TCIE${circ ? " | DMA_SxCR_HTIE" : ""};             // 5. 인터럽트
+
+    NVIC_EnableIRQ(${S}_IRQn);
+    ${S}->CR |= DMA_SxCR_EN;                      //    시작
+    ${C.per}
+}
+
+void ${S}_IRQHandler(void)
+{${circ ? `
+    if (DMA${C.d}->${lo ? "L" : "H"}ISR & DMA_${lo ? "L" : "H"}ISR_HTIF${C.st}) {
+        DMA${C.d}->${lo ? "L" : "H"}IFCR = DMA_${lo ? "L" : "H"}IFCR_CHTIF${C.st};
+        // 앞 절반 ${C.bn}[0 .. ${Math.floor(n / 2) - 1}] 처리
+    }` : ""}
+    if (DMA${C.d}->${lo ? "L" : "H"}ISR & DMA_${lo ? "L" : "H"}ISR_TCIF${C.st}) {
+        DMA${C.d}->${lo ? "L" : "H"}IFCR = DMA_${lo ? "L" : "H"}IFCR_CTCIF${C.st};
+        // ${circ ? `뒤 절반 ${C.bn}[${Math.floor(n / 2)} .. ${n - 1}] 처리` : "전송 끝"}
+    }
+}`;
+  }
+  ["#cP", "#cN", "#cC"].forEach(id => $(id).addEventListener("input", gen)); gen();
+})();
+}
+
+</script>
+</body>
+</html>
