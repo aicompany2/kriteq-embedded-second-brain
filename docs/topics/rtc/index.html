@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTC · 워치독 · 임베디드 주제 학습 · STM32F4</title>
+<meta name="description" content="STM32F407의 독립 워치독(IWDG)과 창 워치독(WWDG)이 멈춘 프로그램을 리셋하는 방식, RTC가 32.768 kHz를 1초로 나눠 BCD 달력을 세는 방식, 백업 도메인을 RM0090·DS8626·UM1472 값으로 확인하며 움직이는 그림과 계산기로 배웁니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--navy:#0a2242;--teal:#00b8bb;--tdk:light-dark(#00797b,#45d9db);--bg:light-dark(#fff,#0b1626);--panel:light-dark(#f3f7fa,#12233a);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9fb0c2);--line:light-dark(#d9e3ec,#24384f);--warn:light-dark(#fff6e3,#2e2714);--bad:#d9483b;--good:light-dark(#0f8a5f,#4fd39e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif;line-height:1.2}
+h2{font-size:24px;margin:40px 0 10px;scroll-margin-top:80px}
+h3{font-size:18px;margin:22px 0 6px}
+a{color:var(--tdk)}
+code,pre,.mono{font-family:"IBM Plex Mono",monospace}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:#0d1b2a;color:#dbe7f3;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
+pre .c{color:#7fd6c8}
+.brainbox{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#b8e6e6,#1f5a5c);background:light-dark(#effafa,#0f2a30);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.brainbox b{color:var(--tdk)}
+.cite{font-size:12px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.anim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.anim svg{width:100%;height:auto;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctrl button.on{background:var(--teal);color:#04222a;border-color:var(--teal)}
+.cap{font-size:15px;min-height:48px;margin-top:8px}
+.bit{transition:fill .25s}
+input,select,button{font:inherit;font-size:16px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.brand b{font:700 19px "Space Grotesk",sans-serif}
+.brand span{font-size:13px;color:#a9c3d9}
+.search{flex:1;position:relative;min-width:240px}
+.search input{background:#13345c;border-color:#24507f;color:#fff}
+.search input::placeholder{color:#a9c3d9}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:60vh;overflow:auto}
+.results a{display:block;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.results a:hover,.results a.sel{background:var(--panel)}
+.results small{display:block;color:var(--muted)}
+.chip{font-size:13px;color:#a9c3d9}
+.hero{background:var(--navy);color:#fff;padding:36px 0 44px}
+.hero h1{font-size:clamp(30px,4.5vw,48px);margin:0 0 10px}
+.hero p{color:#c9dbea;max-width:720px;margin:0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:26px}
+.topic{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:18px;text-decoration:none;background:#13345c;color:#fff;border:1px solid #24507f;min-height:150px}
+.topic:hover{border-color:var(--teal)}
+.topic b{font:700 21px "Space Grotesk","IBM Plex Sans KR",sans-serif}
+.topic span{color:#c9dbea;font-size:14px}
+.topic i{font-style:normal;margin-top:auto;font-size:13px;color:#7ff0f1}
+.topic.soon{opacity:.55;pointer-events:none}
+.topic.soon i{color:#a9c3d9}
+.intents{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.intents a{color:#fff;background:transparent;border:1px solid #3a6493;border-radius:20px;padding:5px 12px;text-decoration:none;font-size:14px}
+.intents a:hover{border-color:var(--teal)}
+.page{display:none}.page.on{display:block}
+.thead{background:var(--navy);color:#fff;padding:26px 0 0}
+.thead h1{font-size:clamp(28px,4vw,42px);margin:4px 0 6px}
+.thead p{color:#c9dbea;max-width:760px;margin:0 0 14px}
+.crumb{color:#a9c3d9;font-size:14px}.crumb a{color:#a9c3d9}
+.toc{display:flex;gap:4px;overflow-x:auto}
+.toc a{flex:none;color:#c9dbea;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-size:15px}
+.toc a:hover{background:#13345c}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{background:var(--panel);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#04222a;font-weight:700;display:grid;place-items:center}
+.steps b{display:block}
+.pit{background:var(--warn);border-left:4px solid #e0a020;border-radius:8px;padding:10px 14px;margin:10px 0}
+.pit b{display:block}
+.calc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--muted)}
+.checks{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.checks li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+.verdict{font:700 18px "Space Grotesk",sans-serif;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700}
+.scroll{overflow-x:auto}
+.src{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+.copy{position:absolute;top:8px;right:8px;min-height:30px;font-size:12px;background:#13345c;color:#fff;border-color:#24507f}
+.flash{animation:fl 2s ease-out}
+@keyframes fl{0%{background:light-dark(#c9f3f3,#164a50)}100%{background:transparent}}
+.dl{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9a8f5;color:light-dark(#5a3fd6,#c4b5ff);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px;background:transparent}
+footer{background:var(--navy);color:#a9c3d9;padding:26px 0;font-size:14px;margin-top:50px}
+footer a{color:#c9dbea}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.chipscroll{overflow-x:auto}.chipscroll svg{min-width:820px;display:block}.chiphint{display:none;text-align:center}@media(max-width:820px){.chiphint{display:block}}
+.homefab{position:fixed;right:16px;bottom:16px;z-index:30;background:#00b8bb;color:#04222a;font-weight:700;font-size:15px;text-decoration:none;border-radius:999px;padding:11px 18px;box-shadow:0 6px 18px rgba(0,0,0,.28)}.homefab:hover{background:#19d3d6}.homefab[hidden]{display:none}
+
+.navs{display:flex;gap:12px;font-size:14px;flex-wrap:wrap}.navs a{color:#c9dbea;text-decoration:none}.navs a.here{color:#7ff0f1;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.fact{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fact .q{font-weight:700}.fact .v{font:700 20px "Space Grotesk",sans-serif;margin:4px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:12px}
+.res div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}.res b{display:block;font:700 18px "Space Grotesk",sans-serif}
+table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}table.t th{background:var(--panel)}
+.flow{stroke-dasharray:6 10;animation:flw .5s linear infinite}@keyframes flw{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion: reduce){.flow{animation:none}}
+.glow{filter:drop-shadow(0 0 6px #00b8bb)}
+
+input[type=range]{min-height:0;padding:0}
+.wrap li,.pit{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a><nav class="navs"><a href="../#clock">클럭</a><a href="../#core">CPU 코어</a><a href="../#gpio">GPIO</a><a href="../irq/">인터럽트</a><a href="../uart/">UART</a><a href="../timer/">타이머</a><a href="../dma/">DMA</a><a href="../adc/">ADC</a><a href="../i2c/">I2C</a><a href="../spi/">SPI</a><a href="../can/">CAN</a><a href="../rtc/" class=here>RTC·워치독</a><a href="../power/">저전력</a><a href="../ethernet/">이더넷</a><a href="../esp8266/">ESP8266</a><a href="../motor/">모터</a><a href="../course/">3일 실습</a></nav></div></header><a class="homefab" href="../">☰ 주제 목록</a>
+<div class="thead"><div class="wrap">
+  <div class="crumb"><a href="../">주제</a> › RTC · 워치독</div>
+  <h1>RTC와 워치독: 멈추지 않는 시계와 멈춘 프로그램을 깨우는 개</h1>
+  <p>세 가지 모두 「CPU와 따로 도는 카운터」입니다. <b>독립 워치독(IWDG)</b>은 자기만의 저속 RC(LSI)로 세다가 0이 되면 칩을 리셋하고, <b>창 워치독(WWDG)</b>은 APB1 클럭으로 세며 너무 늦게도 너무 일찍도 새로 고치면 리셋합니다(RM0090 21.1, p.704). <b>RTC</b>는 32.768 kHz 같은 느린 클럭을 1초로 나눠 BCD 달력을 세고, 리셋이 걸려도 멈추지 않습니다(26.1, p.794). 숫자는 ST RM0090 Rev 23, DS8626, UM1472에서 쪽 번호와 함께 가져왔고, 그림·설명·코드는 이 사이트가 새로 만들었습니다.</p>
+  <nav class="toc"><a href="#iwdg">독립 워치독</a><a href="#iwdgcalc">IWDG 계산기</a><a href="#wwdg">창 워치독</a><a href="#compare">둘 비교</a><a href="#rtc">RTC 클럭 나누기</a><a href="#bcd">BCD 달력</a><a href="#backup">백업 도메인</a><a href="#code">코드</a><a href="#pitfalls">자주 틀리는 것</a><a href="#sources">출처</a></nav>
+</div></div>
+
+<div class="wrap">
+  <div class="facts" style="margin-top:18px">
+    <div class="fact"><div class="q">IWDG 카운터</div><div class="v">12비트 · ÷4~÷256</div><span class="cite">LSI로 셈, RM0090 p.705</span></div>
+    <div class="fact"><div class="q">LSI 주파수</div><div class="v">17 ~ 32 ~ 47 kHz</div><span class="cite">최소·보통·최대, DS8626 표 35 p.105</span></div>
+    <div class="fact"><div class="q">WWDG 카운터</div><div class="v">7비트 · 0x40 아래로 가면 리셋</div><span class="cite">RM0090 p.709</span></div>
+    <div class="fact"><div class="q">RTC 1초 만들기</div><div class="v">32 768 ÷ 128 ÷ 256</div><span class="cite">PREDIV_A·PREDIV_S, RM0090 p.797</span></div>
+    <div class="fact"><div class="q">백업 레지스터</div><div class="v">20개 (80바이트)</div><span class="cite">+ 백업 SRAM 4 KB, DS8626 p.31~32</span></div>
+    <div class="fact"><div class="q">디스커버리 32 kHz 크리스털</div><div class="v">없음 (자리만)</div><span class="cite">UM1472 7.11.2 p.23</span></div>
+  </div>
+
+  <h2 id="iwdg">독립 워치독: 0이 되기 전에 0xAAAA를 써라</h2>
+  <p>IWDG_KR에 <b>0xCCCC</b>를 쓰면 12비트 카운터가 0xFFF부터 내려가기 시작하고, 0x000에 닿으면 리셋이 걸립니다. 그 전에 <b>0xAAAA</b>를 쓰면 IWDG_RLR 값으로 다시 채워집니다(21.3, p.704). 클럭이 따로라 메인 클럭이 죽어도 돌고, Stop·Standby 모드에서도 돕니다(p.704~705). 아래에서 프로그램의 큰 고리가 한 바퀴 돌 때마다 0xAAAA를 씁니다. 「무한 루프에 빠뜨리기」를 눌러 보세요.</p>
+  <div class="anim">
+    <svg id="iwSvg" viewBox="0 0 1000 300" role="img" aria-label="메인 루프가 돌 때마다 IWDG 카운터를 다시 채우고, 루프가 멈추면 카운터가 0에 닿아 리셋되는 애니메이션"></svg>
+    <div class="ctrl"><button id="iwHang">무한 루프에 빠뜨리기</button></div>
+    <div class="cap" id="iwCap"></div>
+  </div>
+
+  <h2 id="iwdgcalc">IWDG 시간 계산기: LSI가 흔들리는 만큼 시간도 흔들린다</h2>
+  <p>카운터 한 칸 = 나눔(PR) ÷ LSI이고, 리셋까지 시간 = 나눔 × (RL + 1) ÷ LSI입니다. RM0090 표 108(p.705)은 LSI 32 kHz일 때 ÷4·RL 0xFFF에서 512 ms, ÷256·0xFFF에서 32 768 ms로 적고, 「RC 주파수는 달라질 수 있으니 데이터시트의 최소·최대를 보라」고 덧붙입니다. DS8626은 LSI를 17~47 kHz로 적습니다(p.105). 같은 설정도 칩마다 시간이 크게 다르므로, 0xAAAA는 <b>가장 짧은 경우(47 kHz)</b>보다 먼저 써야 합니다.</p>
+  <div class="calc">
+    <label>나눔 PR <select id="iP"><option value="0">000 ÷4</option><option value="1">001 ÷8</option><option value="2">010 ÷16</option><option value="3">011 ÷32</option><option value="4" selected>100 ÷64</option><option value="5">101 ÷128</option><option value="6">110 ÷256</option></select></label>
+    <label>다시 채울 값 RL (0~4095) <input id="iR" type="number" value="499" min="0" max="4095"></label>
+    <label>프로그램이 새로 고치는 간격 (ms) <input id="iK" type="number" value="400" min="0"></label>
+    <div class="res" id="iRes"></div>
+  </div>
+
+  <h2 id="wwdg">창 워치독: 늦어도, 일러도 리셋</h2>
+  <p>WWDG는 7비트 카운터 T[6:0]이 PCLK1 ÷ 4096 ÷ 2<sup>WDGTB</sup>마다 하나씩 내려갑니다(p.713). <b>0x40에서 0x3F로 넘어가면(T6이 0이 되면) 리셋</b>이고, 카운터가 창 값 W보다 <b>클 때</b> 새로 고쳐도 리셋입니다(22.3, p.709). 즉 새로 고치기는 W 아래, 0x3F 위의 「창」 안에서만 허락됩니다(p.710). 카운터가 0x40이 되는 순간 EWI 인터럽트로 마지막 기회를 줄 수 있습니다. 아래에서 직접 「새로 고침」을 눌러 창 안에 맞혀 보세요.</p>
+  <div class="anim">
+    <svg id="wwSvg" viewBox="0 0 1000 320" role="img" aria-label="WWDG 카운터가 내려가는 그래프에서 창 값 W 위는 새로 고침 금지, W와 0x3F 사이는 허용, 0x3F 아래는 리셋 구간으로 표시"></svg>
+    <div class="ctrl"><button id="wwKick" class="on">새로 고침 (WWDG_CR에 T 쓰기)</button><button id="wwAuto">자동: 창 안에서 고치기</button></div>
+    <div class="cap" id="wwCap"></div>
+  </div>
+  <div class="calc">
+    <label>APB1 (MHz) <input id="wP" type="number" value="42" min="1" max="42"></label>
+    <label>WDGTB <select id="wB"><option value="0">00 ÷1</option><option value="1">01 ÷2</option><option value="2">10 ÷4</option><option value="3" selected>11 ÷8</option></select></label>
+    <label>시작 값 T (0x40~0x7F) <input id="wT" type="text" value="7F" maxlength="2"></label>
+    <label>창 값 W (0x40~0x7F) <input id="wW" type="text" value="5F" maxlength="2"></label>
+    <div class="res" id="wRes"></div>
+  </div>
+
+  <h2 id="compare">IWDG와 WWDG 비교</h2>
+  <div style="overflow-x:auto"><table class="t" id="cmpTable"></table></div>
+
+  <h2 id="rtc">RTC: 32 768번을 세어 1초</h2>
+  <p>RTC 클럭(RTCCLK)은 LSE, LSI, HSE ÷ RTCPRE 중에서 고르고(RCC_BDCR RTCSEL, p.260), 두 단계로 나눕니다. 7비트 비동기 나눔(PREDIV_A + 1)이 ck_apre를, 15비트 동기 나눔(PREDIV_S + 1)이 1 Hz ck_spre를 만듭니다. LSE 32.768 kHz면 128 × 256 = 32 768으로 정확히 1 Hz이고, 리셋 기본값도 이것입니다(26.3.1, p.797, RTC_PRER p.819). 전류를 줄이려면 비동기 쪽을 크게 하라고 권합니다(p.797). 디스커버리 보드에는 32 kHz 크리스털이 달려 있지 않아(UM1472 p.23) 그대로 쓰면 LSI를 써야 하는데, LSI는 17~47 kHz로 흔들립니다. 그러면 시계가 얼마나 틀어지는지 계산해 보세요.</p>
+  <div class="anim">
+    <svg id="rtcSvg" viewBox="0 0 1000 210" role="img" aria-label="RTCCLK가 비동기 나눔과 동기 나눔을 거쳐 1 Hz가 되어 달력을 움직이는 흐름"></svg>
+    <div class="calc" style="margin:0">
+      <label>RTC 클럭 <select id="rS"><option value="lse">LSE 32.768 kHz (크리스털을 달았을 때)</option><option value="lsi" selected>LSI (디스커버리 그대로)</option></select></label>
+      <label>실제 LSI (kHz): <b id="rFv">32</b> <input id="rF" type="range" min="17" max="47" step="0.5" value="32"></label>
+      <label>PREDIV_A (0~127) <input id="rA" type="number" value="127" min="0" max="127"></label>
+      <label>PREDIV_S (0~32767) <input id="rB" type="number" value="249" min="0" max="32767"></label>
+      <div class="res" id="rRes"></div>
+    </div>
+  </div>
+
+  <h2 id="bcd">BCD 달력: 숫자 자리마다 4비트</h2>
+  <p>RTC_TR·RTC_DR은 시·분·초·날짜를 2진수가 아니라 <b>BCD</b>(10진 한 자리를 4비트로)로 담습니다. 예를 들어 초 「37」은 십의 자리 ST = 3, 일의 자리 SU = 7입니다(RTC_TR p.812, RTC_DR p.813). 아래는 이 브라우저의 시계를 RTC_TR 비트 배치대로 옮긴 그림입니다. 레지스터 값을 16진수로 읽으면 사람이 읽는 시각이 그대로 보이는 것이 BCD의 장점입니다.</p>
+  <div class="anim">
+    <svg id="bcdSvg" viewBox="0 0 1000 220" role="img" aria-label="현재 시각을 RTC_TR 레지스터의 BCD 비트 배치로 보여 주는 그림"></svg>
+    <div class="cap" id="bcdCap"></div>
+  </div>
+
+  <h2 id="backup">백업 도메인: 무엇이 리셋에도 남나</h2>
+  <p>RTC, 백업 레지스터 20개, 백업 SRAM 4 KB는 VDD가 있으면 VDD로, 없으면 VBAT 핀으로 전원을 받는 백업 도메인에 있습니다(DS8626 p.32~33). 시스템 리셋은 RTC의 그림자 레지스터만 되돌리고, 달력·설정·백업 레지스터는 <b>백업 도메인 리셋</b>에서만 지워집니다(RM0090 26.3.7, p.802). 그래서 함부로 써지지 않게 두 겹의 잠금이 있습니다. PWR_CR의 <b>DBP</b>를 1로 해야 백업 도메인에 쓸 수 있고(p.141), RTC 레지스터는 다시 RTC_WPR에 <b>0xCA, 0x53</b>을 차례로 써야 풀립니다(p.799).</p>
+  <div style="overflow-x:auto"><table class="t" id="bkTable"></table></div>
+
+  <h2 id="code">코드: IWDG · WWDG · RTC (LSI)</h2>
+  <p>IWDG는 키 순서(p.704~706), WWDG는 T6을 늘 1로 쓰는 규칙(p.711), RTC는 쓰기 잠금 풀기(p.799)와 달력 초기화 순서(p.800)를 따랐습니다. RTC는 디스커버리에 크리스털이 없으므로 LSI로 잡았고, 그래서 시계가 틀어집니다. 정확한 시계가 필요하면 X3 자리에 32.768 kHz 크리스털을 달고 RTCSEL을 LSE로 바꿉니다.</p>
+  <pre data-copy><code id="codeOut"></code></pre>
+
+  <h2 id="pitfalls">자주 틀리는 것</h2>
+  <div class="pit"><b>디버거로 멈췄더니 리셋됨</b>코어를 멈춰도 IWDG·WWDG는 DBG 모듈의 DBG_IWDG_STOP·DBG_WWDG_STOP 설정에 따라 계속 셀 수 있습니다(p.705, p.712). 디버깅 중에는 이 비트를 켜 두세요.</div>
+  <div class="pit"><b>WWDG를 너무 일찍 새로 고침</b>카운터가 W보다 클 때 쓰면 리셋입니다(p.709). 「자주 고칠수록 안전하다」가 WWDG에서는 틀립니다.</div>
+  <div class="pit"><b>WWDG_CR에 T6 = 0을 씀</b>T6이 0이면 곧바로 리셋입니다. 쓸 값은 늘 0xC0~0xFF 사이여야 합니다(p.710, p.711 경고). 반대로 일부러 소프트웨어 리셋을 걸 때 쓰기도 합니다(p.710 주석).</div>
+  <div class="pit"><b>WWDG를 끄려고 함</b>WDGA를 한 번 켜면 리셋 전까지 끌 수 없습니다(p.710).</div>
+  <div class="pit"><b>IWDG 시간을 32 kHz로만 계산</b>LSI는 17~47 kHz입니다(DS8626 p.105). 47 kHz에서 가장 짧아지므로 그때도 늦지 않게 새로 고치세요.</div>
+  <div class="pit"><b>RTC 레지스터가 안 써짐</b>PWR 클럭 켜기 → PWR_CR DBP = 1 → RTC_WPR에 0xCA, 0x53 → RTC_ISR INIT = 1 → INITF 기다리기 순서를 지켜야 합니다(p.799~800). RTC_PRER은 동기 → 비동기 순서로 두 번 따로 씁니다(p.800).</div>
+  <div class="pit"><b>RTC 클럭 원천을 바꿀 수 없음</b>RTCSEL은 한 번 고르면 백업 도메인을 리셋(BDRST)하기 전까지 못 바꿉니다(p.260). BDRST는 달력과 백업 레지스터도 지웁니다.</div>
+  <div class="pit"><b>날짜가 멈춤</b>RTC_TR이나 RTC_SSR을 읽으면 RTC_DR을 읽을 때까지 위쪽 값이 잠깁니다(p.801). 시각을 읽었으면 날짜도 꼭 읽으세요. 리셋·초기화·저전력에서 깨어난 뒤에는 RSF가 설 때까지 기다린 뒤 읽습니다.</div>
+  <div class="pit"><b>어떤 리셋이었는지 모름</b>RCC_CSR의 IWDGRSTF(비트 29)·WWDGRSTF(비트 30)로 워치독 리셋인지 알 수 있고, RMVF(비트 24)로 지웁니다(p.261~262). 부팅할 때 확인해 기록해 두면 현장 고장 원인을 찾기 쉽습니다.</div>
+
+  <h2 id="sources">출처와 저작권</h2>
+  <p>숫자·레지스터 이름·핀 이름은 사실 정보로, 아래 공식 문서에서 확인했습니다. 문서의 글·표·그림은 옮기지 않았고 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다. 이 사이트는 ST와 관계가 없습니다.</p>
+  <ul>
+    <li>ST RM0090 Rev 23, 21장 IWDG: 21.1~21.3 p.704~705, 표 108 p.705, IWDG_KR·PR p.706, RLR·SR p.707. 22장 WWDG: 22.1~22.3 p.709~710, 22.4 시간 식과 표 110 p.711~712, WWDG_CR p.713, CFR·SR p.714. 26장 RTC: 26.1~26.2 p.794~795, 26.3.1 나눔 p.797, 26.3.2~26.3.4 p.798~799, 26.3.5 쓰기 잠금·초기화 p.799~800, 26.3.6 읽기 p.801, 26.3.7 리셋 p.802, RTC_TR p.812, RTC_DR p.813, RTC_ISR p.816~818, RTC_PRER p.819, RTC_WPR p.823. PWR_CR DBP p.141. RCC_BDCR p.260, RCC_CSR p.261~262. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+    <li>ST DS8626 Rev 12: 3.18 RTC·백업 p.31~32, 3.19~3.20 저전력·VBAT p.32~33, 3.21 워치독 p.35, 표 33 LSE p.104, 표 35 LSI p.105. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
+    <li>ST UM1472 Rev 9: 7.11.2 32 kHz 클럭 p.23, 표 6 납땜 다리 SB15·16 p.24.</li>
+  </ul>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("pre[data-copy]").forEach(pre => {
+  const b = document.createElement("button"); b.className = "copy"; b.textContent = "복사";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch { b.textContent = "복사 안 됨"; } };
+  pre.append(b);
+});
+const f = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString();
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const loopRaf = fn => { let last = 0; const g = now => { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; fn(dt); requestAnimationFrame(g); }; requestAnimationFrame(g); };
+const card = (q, v, w) => `<div${w ? ' style="grid-column:1/-1"' : ""}>${q}<b>${v}</b></div>`;
+const note = (t, c) => `<div style="grid-column:1/-1;font-size:14px${c ? `;color:${c}` : ""}">${t}</div>`;
+const hx = (v, n = 2) => "0x" + (v >>> 0).toString(16).toUpperCase().padStart(n, "0");
+const ms = s => s >= 1 ? `${f(s, 2)} s` : s >= 1e-3 ? `${f(s * 1e3, 2)} ms` : `${f(s * 1e6, 1)} µs`;
+const MC = "#00b8bb", AC = "#e0a020", OK = "#3fbf8f", BAD = "#d9483b", PU = "#5a6fd6", GR = "#8a9bb0";
+
+// ---------- 1. IWDG loop ----------
+(() => {
+  const svg = $("#iwSvg"), cap = $("#iwCap"), btn = $("#iwHang");
+  let cnt = 1, ang = 0, hang = false, kicks = 0, reset = 0, flash = 0;
+  btn.onclick = () => { if (reset) return; hang = !hang; btn.classList.toggle("on", hang); btn.textContent = hang ? "루프 되살리기" : "무한 루프에 빠뜨리기"; };
+  const CX = 200, CY = 150, R = 95, STEPS = ["센서 읽기", "계산", "모터 출력", "통신"];
+  function draw() {
+    let o = `<text x="${CX}" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">main()의 큰 고리</text>`;
+    o += `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="10"/>`;
+    STEPS.forEach((s, i) => { const a = -Math.PI / 2 + (i + .5) * Math.PI / 2, x = CX + Math.cos(a) * (R + 2), y = CY + Math.sin(a) * (R + 2); o += `<rect x="${x - 42}" y="${y - 13}" width="84" height="26" rx="6" fill="${GR}" fill-opacity=".25"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="11" fill="currentColor">${s}</text>`; });
+    o += `<rect x="${CX - 52}" y="${CY - R - 15}" width="104" height="28" rx="6" fill="${OK}" fill-opacity=".35" stroke="${OK}"/><text x="${CX}" y="${CY - R + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">KR = 0xAAAA</text>`;
+    if (!reset) {
+      const a = hang ? 0.35 * Math.PI + Math.sin(ang * 6) * .08 : ang - Math.PI / 2, x = CX + Math.cos(a) * R, y = CY + Math.sin(a) * R;
+      o += `<circle cx="${x}" cy="${y}" r="11" fill="${hang ? BAD : PU}"/>`;
+      if (hang) o += `<text x="${CX}" y="${CY + 6}" text-anchor="middle" font-size="13" font-weight="700" fill="${BAD}">while (센서 응답 == 0) { }</text>`;
+      else o += `<text x="${CX}" y="${CY + 6}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">한 바퀴 = 한 번 새로 고침</text>`;
+    }
+    // counter bar
+    const BX = 470, BW = 460, BY = 120, BH = 46;
+    o += `<text x="${BX}" y="${BY - 40}" font-size="13" font-weight="700" fill="currentColor">IWDG 12비트 카운터 (LSI로 내려감)</text>`;
+    o += `<rect x="${BX}" y="${BY}" width="${BW}" height="${BH}" rx="8" fill="none" stroke="currentColor" stroke-opacity=".35"/>`;
+    const c = cnt < .25 ? BAD : cnt < .5 ? AC : MC;
+    o += `<rect x="${BX + 2}" y="${BY + 2}" width="${Math.max(0, (BW - 4) * cnt)}" height="${BH - 4}" rx="6" fill="${c}" fill-opacity=".6"/>`;
+    o += `<text x="${BX + BW}" y="${BY - 10}" text-anchor="end" font-size="12" fill="currentColor">RL</text><text x="${BX}" y="${BY - 10}" font-size="12" fill="currentColor">0x000 → 리셋</text>`;
+    o += `<text x="${BX}" y="${BY + 80}" font-size="12" fill="currentColor">새로 고친 횟수 ${kicks}</text>`;
+    if (reset) o += `<rect x="0" y="0" width="1000" height="300" fill="${BAD}" opacity="${.12 + .25 * flash}"/><text x="${BX + BW / 2}" y="${BY + 130}" text-anchor="middle" font-size="22" font-weight="700" fill="${BAD}">IWDG 리셋 → 처음부터 다시 시작</text>`;
+    svg.innerHTML = o;
+    cap.innerHTML = reset ? "카운터가 0에 닿아 칩 전체가 리셋되었습니다. 부팅 때 RCC_CSR의 IWDGRSTF(비트 29)가 1이면 워치독 때문에 다시 켜진 것입니다(p.261)." :
+      hang ? "고리가 한 곳에 갇혀 0xAAAA를 못 씁니다. CPU가 멈춰도, 메인 클럭이 죽어도 IWDG는 LSI로 계속 내려갑니다." :
+      "고리가 정상으로 돌면 한 바퀴마다 0xAAAA를 써서 카운터를 RL로 다시 채웁니다. 카운터는 0에 닿지 않습니다.";
+  }
+  function step(dt) {
+    if (reset) { reset -= dt; flash = Math.abs(Math.sin(reset * 6)); if (reset <= 0) { reset = 0; hang = false; cnt = 1; ang = 0; kicks = 0; btn.classList.remove("on"); btn.textContent = "무한 루프에 빠뜨리기"; } return; }
+    cnt -= dt / 2.6;
+    if (!hang) { const before = ang; ang += dt * 2 * Math.PI / 1.6; if (Math.floor(ang / (2 * Math.PI)) > Math.floor(before / (2 * Math.PI))) { cnt = 1; kicks++; } } else ang += dt;
+    if (cnt <= 0) { cnt = 0; reset = 3; }
+  }
+  if (still) { draw(); return; }
+  loopRaf(dt => { step(dt); draw(); });
+})();
+
+// ---------- 2. IWDG calculator ----------
+(() => {
+  function calc() {
+    const pr = +$("#iP").value, div = 4 << pr, rl = Math.max(0, Math.min(4095, Math.round(+$("#iR").value || 0))), k = +$("#iK").value / 1000;
+    const t = fk => div * (rl + 1) / (fk * 1000);
+    const tmin = t(47), ttyp = t(32), tmax = t(17);
+    $("#iRes").innerHTML = card("LSI 47 kHz (가장 짧음)", ms(tmin)) + card("LSI 32 kHz (보통)", ms(ttyp)) + card("LSI 17 kHz (가장 김)", ms(tmax)) + card("한 칸 (32 kHz)", ms(div / 32000)) +
+      (k > 0 ? note(k < tmin ? `새로 고치는 간격 ${ms(k)} &lt; 가장 짧은 시간 ${ms(tmin)}: 어느 칩에서도 늦지 않습니다. 남는 여유 ${ms(tmin - k)}.` : k < tmax ? `새로 고치는 간격 ${ms(k)}: LSI가 빠른 칩에서는 늦어 리셋될 수 있습니다(가장 짧은 시간 ${ms(tmin)}).` : `새로 고치는 간격 ${ms(k)}: 어느 칩에서도 늦습니다. 리셋됩니다.`, k < tmin ? OK : BAD) : "") +
+      note(`32 kHz 기준으로 RM0090 표 108과 견줘 보세요: 이 나눔에서 RL 0x000이면 ${ms(div / 32000)}, 0xFFF이면 ${ms(div * 4096 / 32000)}.`);
+  }
+  ["#iP", "#iR", "#iK"].forEach(s => $(s).addEventListener("input", calc)); calc();
+})();
+
+// ---------- 3. WWDG window ----------
+const WW = {T: 0x7F, W: 0x5F, tick: 0};
+(() => {
+  const svg = $("#wwSvg"), cap = $("#wwCap");
+  let c = WW.T, acc = 0, hist = [], msg = "", msgT = 0, auto = false, dead = 0, ok = 0;
+  $("#wwKick").onclick = () => kick(false);
+  $("#wwAuto").onclick = () => { auto = !auto; $("#wwAuto").classList.toggle("on", auto); };
+  function kick(isAuto) {
+    if (dead) return;
+    if (c > WW.W) { msg = `너무 이름: 카운터 ${hx(c)} &gt; W ${hx(WW.W)} 일 때 새로 고침 → 리셋 (p.709)`; dead = 2.5; hist.push([c, "x"]); }
+    else { msg = `창 안에서 새로 고침 (${hx(c)}) → 카운터를 ${hx(WW.T)}로`; c = WW.T; ok++; hist.push([WW.T, "k"]); }
+    msgT = 2.5;
+  }
+  const X0 = 80, X1 = 960, Y0 = 40, Y1 = 270, N = 110, yv = v => Y1 - (v - 0x38) / (0x80 - 0x38) * (Y1 - Y0);
+  function draw() {
+    let o = "";
+    o += `<rect x="${X0}" y="${yv(0x7F)}" width="${X1 - X0}" height="${yv(WW.W) - yv(0x7F)}" fill="${BAD}" opacity=".08"/><rect x="${X0}" y="${yv(WW.W)}" width="${X1 - X0}" height="${yv(0x40) - yv(WW.W)}" fill="${OK}" opacity=".14"/><rect x="${X0}" y="${yv(0x3F)}" width="${X1 - X0}" height="${Y1 - yv(0x3F)}" fill="${BAD}" opacity=".18"/>`;
+    [[0x7F, "0x7F"], [WW.W, `W = ${hx(WW.W)}`], [0x40, "0x40 EWI"], [0x3F, "0x3F"]].forEach(([v, t]) => o += `<path d="M${X0} ${yv(v)} H${X1}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="${v === WW.W ? "6 4" : ""}"/><text x="${X0 - 6}" y="${yv(v) + (v === 0x40 ? -2 : v === 0x3F ? 12 : 4)}" text-anchor="end" font-size="10" fill="currentColor">${t}</text>`);
+    o += `<text x="${X1 - 6}" y="${yv(0x7F) + 16}" text-anchor="end" font-size="11" font-weight="700" fill="${BAD}">새로 고침 금지 (일찍)</text><text x="${X1 - 6}" y="${(yv(WW.W) + yv(0x40)) / 2 + 4}" text-anchor="end" font-size="11" font-weight="700" fill="${OK}">창: 새로 고침 허용</text><text x="${X1 - 6}" y="${Y1 - 4}" text-anchor="end" font-size="11" font-weight="700" fill="${BAD}">리셋 (늦음)</text>`;
+    const pts = hist.slice(-N), dx = (X1 - X0) / N;
+    let d = "";
+    pts.forEach(([v, k], i) => { const x = X0 + i * dx, y = yv(v); d += (i ? "L" : "M") + x + " " + y; if (k === "k") o += `<circle cx="${x}" cy="${y}" r="4" fill="${OK}"/>`; if (k === "x") o += `<text x="${x}" y="${y - 8}" text-anchor="middle" font-size="16" font-weight="700" fill="${BAD}">✕</text>`; });
+    o += `<path d="${d}" stroke="${PU}" stroke-width="2.5" fill="none"/>`;
+    o += `<text x="${X0}" y="24" font-size="13" font-weight="700" fill="currentColor">T[6:0] = ${hx(c)} · 창 안 새로 고침 ${ok}번</text>`;
+    if (dead) o += `<rect x="0" y="0" width="1000" height="320" fill="${BAD}" opacity=".12"/><text x="520" y="170" text-anchor="middle" font-size="22" font-weight="700" fill="${BAD}">WWDG 리셋</text>`;
+    if (msgT > 0) o += `<text x="520" y="300" text-anchor="middle" font-size="12" fill="currentColor">${msg}</text>`;
+    svg.innerHTML = o;
+    cap.innerHTML = `카운터는 ${WW.tick ? `${ms(WW.tick)}마다` : ""} 하나씩 내려갑니다(아래 계산기 값, 그림은 천천히 돌림). W보다 클 때 누르면 너무 일러서, 0x3F까지 못 누르면 너무 늦어서 리셋입니다. 0x40에서는 EWIF가 서서 EWI 인터럽트로 알릴 수 있습니다(p.710).`;
+  }
+  function step(dt) {
+    if (msgT > 0) msgT -= dt;
+    if (dead) { dead -= dt; if (dead <= 0) { dead = 0; c = WW.T; hist.push([c, ""]); } return; }
+    acc += dt; if (acc < .07) return; acc = 0;
+    c--; hist.push([c, ""]); if (hist.length > 400) hist.splice(0, 200);
+    if (auto && c <= Math.floor((WW.W + 0x40) / 2)) kick(true);
+    if (c < 0x40) { msg = "너무 늦음: 0x40 → 0x3F로 넘어가 T6이 0 → 리셋 (p.709)"; msgT = 2.5; dead = 2.5; }
+  }
+  WW.reset = () => { c = WW.T; hist = []; };
+  if (still) { for (let i = 0; i < 40; i++) { acc = 1; step(0); } draw(); WW.redraw = draw; return; }
+  WW.redraw = () => {};
+  loopRaf(dt => { step(dt); draw(); });
+})();
+(() => {
+  const rd = s => { const v = parseInt($(s).value, 16); return isNaN(v) ? 0x7F : Math.max(0x40, Math.min(0x7F, v)); };
+  function calc() {
+    const P = Math.max(.1, +$("#wP").value || 42), B = +$("#wB").value, T = rd("#wT"), W = rd("#wW");
+    const tick = 4096 * (1 << B) / (P * 1e6);
+    Object.assign(WW, {T, W, tick}); WW.reset(); WW.redraw();
+    const open = Math.max(0, T - W), end = T - 0x3F;
+    $("#wRes").innerHTML = card("한 칸 = 4096 × 2^WDGTB ÷ PCLK1", ms(tick)) + card(`리셋까지 (T[5:0] + 1 = ${end}칸)`, ms(end * tick)) + card(`창이 열리기까지 (약 ${open}칸)`, ms(open * tick)) + card("창의 길이", ms((end - open) * tick)) +
+      card(`WWDG_CFR = ${hx((B << 7) | W, 3)}`, `WDGTB ${B} · W ${hx(W)}`) + card(`WWDG_CR = ${hx(0x80 | T)}`, `WDGA 1 · T ${hx(T)}`) +
+      (W >= T ? note("W가 T보다 크거나 같으면 쓰자마자 창 안이라 「너무 이름」 검사가 의미가 없습니다.", AC) : "") +
+      note("새로 쓴 순간 나눔기 상태를 몰라 실제 시간은 한 칸 안에서 달라집니다(p.710). RM0090 표 110의 30 MHz 값과 견줘 보세요: WDGTB 0, T[5:0] 0이면 136.53 µs.");
+  }
+  ["#wP", "#wB", "#wT", "#wW"].forEach(s => $(s).addEventListener("input", calc)); calc();
+})();
+
+// ---------- 4. compare ----------
+$("#cmpTable").innerHTML = `<tr><th></th><th>독립 워치독 IWDG</th><th>창 워치독 WWDG</th></tr>` + [
+  ["클럭", "자기 LSI (17~47 kHz). 메인 클럭이 죽어도 돎", "APB1 (PCLK1) ÷ 4096 ÷ 1·2·4·8"],
+  ["카운터", "12비트, 나눔 ÷4~÷256", "7비트 T[6:0]"],
+  ["리셋 조건", "0x000에 닿으면", "0x40 → 0x3F로 넘어가거나, W보다 클 때 새로 고치면"],
+  ["새로 고침", "IWDG_KR = 0xAAAA", "WWDG_CR에 T 다시 쓰기 (T6 = 1)"],
+  ["미리 알림", "없음", "0x40에서 EWI 인터럽트"],
+  ["저전력", "Stop·Standby에서도 돎 (p.705)", "—"],
+  ["켜기·끄기", "KR = 0xCCCC 또는 옵션 바이트의 하드웨어 워치독(전원 켜면 바로)", "WDGA = 1, 켠 뒤엔 리셋 전까지 못 끔"],
+  ["맞는 쓰임 (p.704)", "메인 프로그램과 완전히 따로 감시, 시간 정밀도는 덜 중요", "정해진 시간 창 안에서 동작했는지 정확히 확인"]].map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+
+// ---------- 5. RTC prescaler + drift ----------
+(() => {
+  const svg = $("#rtcSvg");
+  let real = 0, rtc = 0, rate = 1, ph = 0;
+  function calc() {
+    const lse = $("#rS").value === "lse", fk = lse ? 32.768 : +$("#rF").value, A = Math.max(0, Math.min(127, Math.round(+$("#rA").value || 0))), S = Math.max(0, Math.min(32767, Math.round(+$("#rB").value || 0)));
+    $("#rF").disabled = lse; $("#rFv").textContent = lse ? "—" : fk;
+    const fa = fk * 1000 / (A + 1), fs = fa / (S + 1);
+    rate = fs; real = 0; rtc = 0;
+    const day = (fs - 1) * 86400;
+    $("#rRes").innerHTML = card("ck_apre = RTCCLK ÷ (PREDIV_A + 1)", `${f(fa, 1)} Hz`) + card("ck_spre = ck_apre ÷ (PREDIV_S + 1)", `${f(fs, 4)} Hz`) + card("하루 동안 틀어짐", Math.abs(day) < 1e-6 ? "0 초" : `${day >= 0 ? "+" : "−"}${ms(Math.abs(day)).replace(" s", " 초")}${Math.abs(day) >= 60 ? ` (${f(Math.abs(day) / 60, 1)}분)` : ""}`) + card("초 아래 단위 1 / (PREDIV_S + 1)", ms(1 / (S + 1))) +
+      card(`RTC_PRER = ${hx((A << 16) | S, 8)}`, `A ${A} · S ${S}`) +
+      note(lse ? "LSE 32.768 kHz에 기본값 127·255면 정확히 1 Hz입니다(p.797). 남는 오차는 크리스털 자체의 오차입니다." : `LSI를 32 kHz로 보고 127·249로 나눈 설정입니다. 실제 LSI가 ${fk} kHz면 RTC 1초가 ${f(1 / fs, 3)} 초가 됩니다. DS8626의 LSI 범위(17~47 kHz)를 슬라이더로 움직여 보세요.`, lse ? "" : (Math.abs(day) > 60 ? BAD : "")) +
+      (S < 3 ? note("알람에서 초 필드를 쓰려면 PREDIV_S가 3 이상이어야 합니다(p.798).", AC) : "");
+  }
+  ["#rS", "#rF", "#rA", "#rB"].forEach(s => $(s).addEventListener("input", calc));
+  $("#rS").addEventListener("change", () => { if ($("#rS").value === "lse") { $("#rA").value = 127; $("#rB").value = 255; } else { $("#rA").value = 127; $("#rB").value = 249; } calc(); });
+  $("#rS").value = "lsi"; calc();
+  const clock = (cx, t, label, c) => {
+    const h = (t / 3600) % 12, m = (t / 60) % 60;
+    let o = `<circle cx="${cx}" cy="120" r="52" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/>`;
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; o += `<path d="M${cx + Math.sin(a) * 46} ${120 - Math.cos(a) * 46} L${cx + Math.sin(a) * 52} ${120 - Math.cos(a) * 52}" stroke="currentColor" stroke-opacity=".4"/>`; }
+    const ha = h * Math.PI / 6, ma = m * Math.PI / 30;
+    o += `<path d="M${cx} 120 L${cx + Math.sin(ha) * 28} ${120 - Math.cos(ha) * 28}" stroke="${c}" stroke-width="5" stroke-linecap="round"/><path d="M${cx} 120 L${cx + Math.sin(ma) * 44} ${120 - Math.cos(ma) * 44}" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="120" r="4" fill="${c}"/>`;
+    const hh = Math.floor(t / 3600) % 24, mm = Math.floor(t / 60) % 60;
+    o += `<text x="${cx}" y="195" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${label} ${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}</text>`;
+    return o;
+  };
+  function draw() {
+    let o = "";
+    const B = [[20, "RTCCLK", $("#rS").value === "lse" ? "LSE" : "LSI"], [210, "÷ (A+1)", "비동기 7비트"], [400, "÷ (S+1)", "동기 15비트"], [590, "달력", "1 Hz로 셈"]];
+    B.forEach(([x, a, b], i) => { o += `<rect x="${x}" y="22" width="150" height="54" rx="8" fill="${[GR, MC, AC, OK][i]}" fill-opacity=".25" stroke="currentColor" stroke-opacity=".3"/><text x="${x + 75}" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${a}</text><text x="${x + 75}" y="65" text-anchor="middle" font-size="10" fill="currentColor" opacity=".8">${b}</text>`; if (i < 3) o += `<path d="M${x + 152} 49 H${x + 188}" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/>`; });
+    for (let k = 0; k < 3; k++) { const n = [10, 4, 1][k], x0 = [172, 362, 552][k]; for (let j = 0; j < n; j++) { const p = (ph * [10, 4, 1][k] / n + j / n) % 1; o += `<circle cx="${x0 + p * 36}" cy="49" r="3" fill="${PU}"/>`; } }
+    o += `<text x="20" y="102" font-size="11" fill="currentColor" opacity=".75">하루를 약 12초로 줄여 돌림 · 왼쪽 = 진짜 시간, 오른쪽 = 이 설정의 RTC</text>`;
+    o += clock(800, real, "진짜", PU) + clock(930, rtc, "RTC", Math.abs(rate - 1) > .001 ? BAD : OK);
+    svg.innerHTML = o;
+  }
+  draw();
+  if (still) return;
+  loopRaf(dt => { ph = (ph + dt) % 1; real += dt * 7200; rtc += dt * 7200 * rate; if (real > 86400) { real = 0; rtc = 0; } draw(); });
+})();
+
+// ---------- 6. BCD RTC_TR ----------
+(() => {
+  const svg = $("#bcdSvg"), cap = $("#bcdCap");
+  function draw() {
+    const d = new Date(), H = d.getHours(), M = d.getMinutes(), S = d.getSeconds();
+    const F = [["PM", 22, 1, 0, GR], ["HT", 20, 2, Math.floor(H / 10), PU], ["HU", 16, 4, H % 10, PU], ["MNT", 12, 3, Math.floor(M / 10), MC], ["MNU", 8, 4, M % 10, MC], ["ST", 4, 3, Math.floor(S / 10), AC], ["SU", 0, 4, S % 10, AC]];
+    let v = 0; F.forEach(([, lo, , val]) => v |= val << lo);
+    const X0 = 30, CW = 39;
+    let o = "";
+    for (let b = 23; b >= 0; b--) {
+      const x = X0 + (23 - b) * CW, fld = F.find(([, lo, w]) => b >= lo && b < lo + w), bit = (v >> b) & 1;
+      o += `<rect x="${x}" y="70" width="${CW - 3}" height="44" rx="5" fill="${fld ? fld[4] : "currentColor"}" fill-opacity="${fld ? (bit ? .55 : .12) : .04}" stroke="currentColor" stroke-opacity=".25"/>`;
+      o += `<text x="${x + CW / 2 - 1}" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" opacity="${fld ? 1 : .3}" font-family="IBM Plex Mono">${fld ? bit : "·"}</text>`;
+      o += `<text x="${x + CW / 2 - 1}" y="62" text-anchor="middle" font-size="9" fill="currentColor" opacity=".6">${b}</text>`;
+    }
+    F.forEach(([n, lo, w, val, c]) => { const x0 = X0 + (23 - (lo + w - 1)) * CW, x1 = X0 + (23 - lo) * CW + CW - 3; o += `<path d="M${x0} 124 H${x1}" stroke="${c}" stroke-width="3"/><text x="${(x0 + x1) / 2}" y="142" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${n}</text><text x="${(x0 + x1) / 2}" y="164" text-anchor="middle" font-size="18" font-weight="700" fill="${c}">${n === "PM" ? "0" : val}</text>`; });
+    o += `<text x="30" y="30" font-size="14" font-weight="700" fill="currentColor">RTC_TR = ${hx(v, 8)}</text><text x="970" y="30" text-anchor="end" font-size="22" font-weight="700" fill="currentColor" font-family="IBM Plex Mono">${String(H).padStart(2, "0")}:${String(M).padStart(2, "0")}:${String(S).padStart(2, "0")}</text>`;
+    o += `<text x="30" y="200" font-size="11" fill="currentColor" opacity=".7">비트 23 이상과 15·7은 비어 있음(Reserved). 24시간 형식이라 PM = 0 (RTC_CR FMT = 0).</text>`;
+    svg.innerHTML = o;
+    const p6 = v.toString(16).padStart(6, "0");
+    cap.innerHTML = `16진수 ${hx(v, 8)}를 두 자리씩 끊으면 ${p6.slice(0, 2)} · ${p6.slice(2, 4)} · ${p6.slice(4, 6)}, 곧 시·분·초가 그대로 보입니다. 2진수로 하루의 초를 담았다면 ${H * 3600 + M * 60 + S}초 = ${hx(H * 3600 + M * 60 + S, 5)}처럼 사람이 바로 읽기 어렵습니다.`;
+  }
+  draw(); if (!still) setInterval(draw, 1000);
+})();
+
+// ---------- 7. backup table ----------
+$("#bkTable").innerHTML = `<tr><th>무엇</th><th>시스템 리셋 (NRST, 워치독 등)</th><th>백업 도메인 리셋 (BDRST)</th><th>VDD 꺼짐, VBAT 있음</th></tr>` + [
+  ["RTC 달력·알람·RTC_PRER·RTC_CR", "남음, LSE면 계속 셈 (RM p.802)", "지워지고 RTC 멈춤 (p.802)", "VBAT로 계속 돎 (DS p.33)"],
+  ["RTC_TR·RTC_DR 그림자 (읽는 값)", "기본값으로 → RSF 기다린 뒤 읽기 (p.801)", "기본값", "—"],
+  ["백업 레지스터 RTC_BKPxR 20개", "남음 (DS p.32)", "지워짐 (p.802)", "남음 (DS p.32). 탬퍼 감지 때는 지워짐 (RM p.795)"],
+  ["백업 SRAM 4 KB", "문서에 따로 적혀 있지 않음", "—", "켜 두었다면 남음 (DS p.32)"]].map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
+
+// ---------- 8. code ----------
+$("#codeOut").innerHTML = esc(`#include "stm32f4xx.h"
+
+// ===== 독립 워치독 IWDG =====
+// ÷64, RL = 499 → 64 × 500 / LSI = 32 kHz면 1.0 s, 47 kHz면 0.68 s, 17 kHz면 1.88 s
+void iwdg_start(void) {
+  IWDG->KR  = 0xCCCC;                 // 시작 (p.704)
+  IWDG->KR  = 0x5555;                 // PR·RLR 잠금 풀기 (p.704)
+  IWDG->PR  = 4;                      // 100 = ÷64 (p.706)
+  IWDG->RLR = 499;                    // (p.707)
+  while (IWDG->SR) { }                // PVU·RVU가 내려갈 때까지 (p.707)
+  IWDG->KR  = 0xAAAA;                 // 새 값으로 다시 채우기
+}
+static inline void iwdg_kick(void) { IWDG->KR = 0xAAAA; }
+
+// ===== 창 워치독 WWDG (APB1 42 MHz) =====
+// 한 칸 = 4096 × 8 / 42 MHz ≈ 780 µs · 창 열림 ≈ (0x7F − 0x5F) = 32칸 ≈ 25 ms · 리셋 = 64칸 ≈ 49.9 ms
+void wwdg_start(void) {
+  RCC->APB1ENR |= RCC_APB1ENR_WWDGEN;
+  WWDG->CFR = (3u << 7) | 0x5Fu;      // WDGTB = 11 (÷8), W = 0x5F (p.714)
+  WWDG->CR  = 0x80u | 0x7Fu;          // WDGA = 1, T = 0x7F (T6 = 1 꼭, p.711)
+}
+static inline void wwdg_kick(void) {
+  if ((WWDG->CR & 0x7Fu) < 0x5Fu)     // 창 안일 때만 (p.710)
+    WWDG->CR = 0x7Fu;                 // WDGA는 쓰기로 안 꺼짐
+}
+
+// ===== RTC: LSI로 (디스커버리엔 32 kHz 크리스털이 없음, UM1472 p.23) =====
+void rtc_init_lsi(void) {
+  RCC->CSR |= RCC_CSR_LSION;
+  while (!(RCC->CSR & RCC_CSR_LSIRDY)) { }
+  RCC->APB1ENR |= RCC_APB1ENR_PWREN;
+  PWR->CR |= PWR_CR_DBP;              // 백업 도메인 쓰기 허용 (p.141)
+
+  if (!(RCC->BDCR & RCC_BDCR_RTCEN)) {
+    RCC->BDCR |= RCC_BDCR_RTCSEL_1;   // 10 = LSI (p.260), 한 번 고르면 BDRST 전까지 못 바꿈
+    RCC->BDCR |= RCC_BDCR_RTCEN;
+  }
+  if (RTC->ISR & RTC_ISR_INITS) return;   // 이미 달력이 있으면 건드리지 않음 (p.800 주석)
+
+  RTC->WPR = 0xCA; RTC->WPR = 0x53;   // 쓰기 잠금 풀기 (p.799)
+  RTC->ISR |= RTC_ISR_INIT;
+  while (!(RTC->ISR & RTC_ISR_INITF)) { }
+  RTC->PRER = (RTC->PRER & ~0x7FFFu) | 249u;  // 동기 먼저 (p.800 3번)
+  RTC->PRER = (127u << 16) | 249u;            // 그다음 비동기 → 32 kHz ÷ 128 ÷ 250 = 1 Hz
+  RTC->CR  &= ~RTC_CR_FMT;            // 24시간
+  RTC->TR   = 0x00123000u;            // 12:30:00 (BCD, p.812)
+  RTC->DR   = 0x00263221u;            // 26년 · 월요일(001) · 12월 · 21일 (p.813)
+  RTC->ISR &= ~RTC_ISR_INIT;          // 4 RTCCLK 뒤 셈 시작 (p.800)
+  RTC->WPR = 0xFF;                    // 아무 값 = 다시 잠금
+}
+
+void rtc_read(uint8_t *h, uint8_t *m, uint8_t *s) {
+  while (!(RTC->ISR & RTC_ISR_RSF)) { } // 리셋·초기화 뒤엔 그림자 값이 찰 때까지 (p.801)
+  uint32_t tr = RTC->TR;
+  (void)RTC->DR;                      // TR을 읽으면 DR을 읽을 때까지 잠김 (p.801)
+  *h = ((tr >> 20) & 3) * 10 + ((tr >> 16) & 0xF);
+  *m = ((tr >> 12) & 7) * 10 + ((tr >> 8) & 0xF);
+  *s = ((tr >> 4) & 7) * 10 + (tr & 0xF);
+}
+
+// 부팅 때: 워치독 때문에 다시 켜졌나? (RCC_CSR p.261~262)
+//   if (RCC->CSR & (RCC_CSR_IWDGRSTF | RCC_CSR_WWDGRSTF)) { /* 기록 */ }
+//   RCC->CSR |= RCC_CSR_RMVF;`);
+}
+
+</script>
+</body>
+</html>
