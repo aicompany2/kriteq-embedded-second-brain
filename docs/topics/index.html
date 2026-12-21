@@ -18,7 +18,17 @@ a{color:var(--tdk)}
 code,pre,.mono{font-family:"IBM Plex Mono",monospace}
 code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 pre{background:#0d1b2a;color:#dbe7f3;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
 pre .c{color:#7fd6c8}
+.brainbox{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#b8e6e6,#1f5a5c);background:light-dark(#effafa,#0f2a30);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.brainbox b{color:var(--tdk)}
+.cite{font-size:12px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.anim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.anim svg{width:100%;height:auto;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctrl button.on{background:var(--teal);color:#04222a;border-color:var(--teal)}
+.cap{font-size:15px;min-height:48px;margin-top:8px}
+.bit{transition:fill .25s}
 input,select,button{font:inherit;font-size:16px}
 input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
 button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
@@ -104,13 +114,15 @@ footer a{color:#c9dbea}
 <section class="page" id="p-home">
   <div class="hero"><div class="wrap">
     <h1>데이터시트를 다 읽지 말고,<br>주제로 찾아 공부하세요</h1>
-    <p>클럭, CPU 코어, GPIO처럼 개발할 때 실제로 찾는 주제별로 정리했습니다. 무엇이고 왜 필요한지, 설정 순서, 예제 코드, 계산기, 자주 틀리는 것까지 한 쪽에. 레지스터 이름과 숫자는 원문 그대로, 설명은 한국어입니다.</p>
+    <p>클럭, CPU 코어, GPIO처럼 개발할 때 실제로 찾는 주제별로 정리했습니다. 무엇이고 왜 필요한지, 설정 순서, 예제 코드, 계산기, 자주 틀리는 것까지 한 쪽에. 레지스터 이름과 숫자는 원문 그대로, 설명은 한국어입니다. 그림은 움직이며 보여 줍니다.</p>
     <div class="topics" id="topics"></div>
     <div class="intents" id="intents"></div>
   </div></div>
   <div class="wrap">
     <h2>이 사이트의 내용</h2>
     <p>모든 설명·그림·코드·계산기는 이 사이트가 새로 쓴 것입니다. 레지스터 이름, 주소, 한계값 같은 사실은 ST 공식 문서(RM0090 Rev 23, STM32F407 데이터시트, PM0214)로 확인했고, 각 주제 끝에 공식 문서의 해당 절을 적었습니다. 문서 원문은 옮겨 싣지 않습니다.</p>
+    <h2>숫자는 Second Brain OS 볼트에서 옵니다</h2>
+    <p>클럭 한계값은 사람이 이 페이지에 손으로 적지 않았습니다. 우리 지식 볼트(Second Brain OS 방식, <span id="brainPages"></span>쪽)에 한계마다 한 쪽씩, 쪽 번호 근거를 붙여 기계가 읽을 수 있게 적어 두었고, 사이트는 그 값을 그대로 가져와 계산기와 표를 만듭니다. 예제 설정은 볼트의 검사기(게이트)로 다시 확인합니다. 볼트를 고치면 사이트 숫자도 같이 바뀝니다.</p>
   </div>
 </section>
 
@@ -125,7 +137,7 @@ footer a{color:#c9dbea}
   <div class="wrap">
     <h2 id="clock-tree">클럭 트리 한눈에</h2>
     <div class="grid2">
-      <figure class="fig"><svg id="treeSvg" viewBox="0 0 560 330" role="img" aria-label="클럭 트리 그림"></svg><figcaption>숫자는 아래 계산기 값을 따라 바뀝니다. 이 그림은 이 사이트가 그린 단순화 그림입니다.</figcaption></figure>
+      <figure class="fig"><svg id="treeSvg" viewBox="0 0 560 330" role="img" aria-label="클럭 트리 그림"></svg><figcaption>점이 흐르는 빠르기가 클럭 주파수입니다(빠를수록 높음). 숫자는 아래 계산기 값을 따라 바뀌고, 한계를 넘으면 빨갛게 됩니다.</figcaption></figure>
       <div>
         <h3>클럭 소스 넷</h3>
         <table><tr><th>이름</th><th>무엇</th><th>주로 쓰는 곳</th></tr>
@@ -176,6 +188,7 @@ RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_SW) | RCC_CFGR_SW_PLL;   <span class="c">// 7
 while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {}</code></pre>
 
     <h2 id="clock-calc">계산기: 내 설정이 한계 안에 있나</h2>
+    <div class="brainbox"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4" aria-hidden="true"><circle cx="16" cy="16" r="11"/><path d="M11.5 16.5l3 3 6-7"/></svg><div id="brainNote"></div></div>
     <div class="calc">
       <div class="fields">
         <label>HSE MHz<input id="hse" type="number" value="8"></label>
@@ -194,24 +207,14 @@ while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {}</code></pre>
     </div>
 
     <h2 id="clock-limits">한계값 (STM32F405/407)</h2>
-    <div class="scroll"><table>
-      <tr><th>항목</th><th>범위</th><th>메모</th></tr>
-      <tr><td>VCO 입력 (HSE/PLLM)</td><td>1 ~ 2 MHz</td><td>지터를 줄이려면 2 MHz 권장</td></tr>
-      <tr><td>VCO 출력</td><td>100 ~ 432 MHz</td><td></td></tr>
-      <tr><td>PLLM</td><td>2 ~ 63</td><td></td></tr>
-      <tr><td>PLLN</td><td>50 ~ 432</td><td></td></tr>
-      <tr><td>PLLP</td><td>2, 4, 6, 8</td><td>레지스터 값은 00, 01, 10, 11</td></tr>
-      <tr><td>PLLQ</td><td>2 ~ 15</td><td>USB OTG FS는 정확히 48 MHz, SDIO·RNG는 48 MHz 이하</td></tr>
-      <tr><td>SYSCLK / AHB (HCLK)</td><td>최대 168 MHz</td><td>Scale 1에서. Scale 2면 144 MHz</td></tr>
-      <tr><td>APB2 (PCLK2)</td><td>최대 84 MHz</td><td>타이머 클럭은 분주가 1이 아니면 ×2</td></tr>
-      <tr><td>APB1 (PCLK1)</td><td>최대 42 MHz</td><td>같음</td></tr>
-      <tr><td>플래시 대기 (2.7~3.6 V)</td><td>30 MHz마다 1 WS</td><td>0 WS ≤30, 1 ≤60, 2 ≤90, 3 ≤120, 4 ≤150, 5 ≤168 MHz</td></tr>
-    </table></div>
+    <p>표의 값과 근거 쪽은 볼트의 한계 쪽에서 가져온 것입니다. 플래시 대기 줄만 볼트에 아직 없어 이 사이트가 따로 확인했습니다.</p>
+    <div class="scroll"><table id="limTable"></table></div>
 
     <h2 id="clock-pitfalls">자주 틀리는 것</h2>
     <div class="pit"><b>클럭을 올린 뒤에 플래시 대기를 바꿈</b>순서가 거꾸로면 전환하는 순간 플래시에서 잘못 읽어 HardFault가 납니다. LATENCY가 먼저, SW 전환이 나중입니다.</div>
     <div class="pit"><b>APB1을 /2로 둠</b>168 / 2 = 84 MHz로 APB1 한계 42 MHz의 두 배입니다. 다른 값이 다 맞아도 이 한 줄로 UART·I2C 보율이 틀어집니다. APB1은 /4.</div>
     <div class="pit"><b>PLL이 켜진 채로 PLLCFGR을 씀</b>PLL이 돌고 있으면 쓴 값이 반영되지 않습니다. PLLON=0 상태에서 쓰고 켭니다. 이미 PLL로 돌고 있다면 먼저 HSI로 돌아간 뒤 바꿉니다.</div>
+    <div class="pit"><b>매뉴얼 글과 그림이 다른 곳이 있음</b>볼트를 만들면서 RM0090 Rev 23의 RCC 절에서 글과 같은 쪽 레지스터 그림이 어긋나는 곳을 찾았습니다. 예: RCC_CFGR의 MCO2PRE·MCO1PRE 비트 범위가 글에서는 거꾸로 적혀 있고(그림 기준 29:27, 26:24, p.229), RCC_CIR의 예약 비트 범위가 바로 아래 비트 설명과 맞지 않습니다(p.231~232). 이런 곳은 헤더 파일이나 그림으로 한 번 더 확인하세요.</div>
     <div class="pit"><b>보드의 크리스털 값을 확인하지 않음</b>예제는 8 MHz 기준입니다. 25 MHz 크리스털 보드에서 PLLM=4를 쓰면 VCO 입력이 6.25 MHz로 한계를 넘습니다. 계산기에 보드 값을 넣어 보세요.</div>
     <div class="pit"><b>타이머 클럭을 PCLK로 계산</b>APB 분주가 1이 아니면 타이머 클럭은 PCLK의 2배입니다(APB1 /4이면 타이머 84 MHz).</div>
     <p class="src">공식 문서에서 더 보기: <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf" target="_blank" rel="noopener">RM0090</a> 7.2절(클럭), 7.3.2절(RCC_PLLCFGR), 3.5.1절(플래시 대기 상태), 5.4.1절(PWR_CR). <a class="dl" data-md="clock" href="#">옵시디언 노트로 받기 (.md)</a></p>
@@ -224,7 +227,7 @@ while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {}</code></pre>
     <div class="crumb"><a href="#">주제</a> › GPIO</div>
     <h1>GPIO: 핀 하나를 출력·입력·대체 기능으로</h1>
     <p>핀마다 레지스터 몇 개의 비트 2개 또는 4개를 정하면 됩니다. 순서는 늘 같습니다: 포트 클럭 켜기 → 모드 → 출력 형태·속도·풀업 → 읽거나 쓰기.</p>
-    <nav class="toc"><a href="#gpio-regs">레지스터 지도</a><a href="#gpio-builder">핀 설정기</a><a href="#gpio-led">LED·버튼 예제</a><a href="#gpio-af">대체 기능(AF)</a><a href="#gpio-pitfalls">자주 틀리는 것</a></nav>
+    <nav class="toc"><a href="#gpio-regs">레지스터 지도</a><a href="#gpio-builder">핀 설정기</a><a href="#gpio-anim">움직이는 그림</a><a href="#gpio-led">LED·버튼 예제</a><a href="#gpio-af">대체 기능(AF)</a><a href="#gpio-pitfalls">자주 틀리는 것</a></nav>
   </div></div>
   <div class="wrap">
     <h2 id="gpio-regs">레지스터 지도</h2>
@@ -272,6 +275,13 @@ while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {}</code></pre>
       <pre data-copy><code id="gCode"></code></pre>
     </div>
 
+    <h2 id="gpio-anim">움직이는 그림: 레지스터 한 줄이 핀을 바꾸는 순간</h2>
+    <div class="anim">
+      <svg id="gpioAnim" viewBox="0 0 600 300" role="img" aria-label="BSRR에 쓰면 ODR이 바뀌고 PD12 LED가 켜지는 애니메이션"></svg>
+      <div class="cap" id="gpioCap"></div>
+      <div class="ctrl"><button id="gOn">PD12 켜기</button><button id="gOff">PD12 끄기</button><button id="gBlink" class="on">자동 깜빡이기</button><button id="gBtn">PA0 버튼 누르기 (누르고 있기)</button></div>
+    </div>
+
     <h2 id="gpio-led">LED 켜기·버튼 읽기 (STM32F4 Discovery)</h2>
     <p>STM32F4 Discovery 보드는 초록 LED가 <code>PD12</code>, 사용자 버튼이 <code>PA0</code>(누르면 High)입니다. 다른 보드는 회로도에서 핀을 확인하세요.</p>
     <pre data-copy><code>RCC->AHB1ENR |= RCC_AHB1ENR_GPIODEN | RCC_AHB1ENR_GPIOAEN;   <span class="c">// 포트 D, A 클럭</span>
@@ -306,7 +316,7 @@ GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFu << (2*4))) | (7u << (2*4)); <span class=
     <div class="crumb"><a href="#">주제</a> › CPU 코어</div>
     <h1>CPU 코어: Cortex-M4F가 켜져서 main까지</h1>
     <p>STM32F407 안에는 ARM Cortex-M4 코어(단정밀도 FPU 포함, 최대 168 MHz)가 있습니다. 메모리 지도, 부트, 인터럽트(NVIC), FPU만 알면 대부분의 "왜 안 돌지?"가 풀립니다.</p>
-    <nav class="toc"><a href="#core-map">메모리 지도</a><a href="#core-boot">부트와 리셋</a><a href="#core-nvic">인터럽트(NVIC)</a><a href="#core-fpu">FPU 켜기</a><a href="#core-pitfalls">자주 틀리는 것</a></nav>
+    <nav class="toc"><a href="#core-map">메모리 지도</a><a href="#core-boot">부트와 리셋</a><a href="#core-boot-anim">부트 애니메이션</a><a href="#core-nvic">인터럽트(NVIC)</a><a href="#core-fpu">FPU 켜기</a><a href="#core-pitfalls">자주 틀리는 것</a></nav>
   </div></div>
   <div class="wrap">
     <h2 id="core-map">메모리 지도</h2>
@@ -332,6 +342,12 @@ GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFu << (2*4))) | (7u << (2*4)); <span class=
       <li><b>리셋 핸들러로 점프</b>0x0000 0004의 값(벡터 표의 Reset_Handler 주소)으로 갑니다.</li>
       <li><b>스타트업 코드</b>.data를 플래시에서 RAM으로 복사, .bss를 0으로, <code>SystemInit()</code>(FPU·클럭 기본 설정) 후 <code>main()</code>.</li>
     </ol>
+    <h3 id="core-boot-anim">움직이는 그림: 리셋에서 main까지</h3>
+    <div class="anim">
+      <svg id="bootAnim" viewBox="0 0 600 300" role="img" aria-label="리셋 후 벡터 표에서 SP와 PC를 읽고 main으로 가는 애니메이션"></svg>
+      <div class="cap" id="bootCap"></div>
+      <div class="ctrl"><button id="bPlay" class="on">처음부터 재생</button><button id="bPrev">← 이전</button><button id="bNext">다음 →</button><label style="display:flex;align-items:center;gap:6px;font-size:14px"><input id="bBoot0" type="checkbox" style="width:auto;min-height:0"> BOOT0 = 1 (내장 부트로더로)</label></div>
+    </div>
 
     <h2 id="core-nvic">인터럽트(NVIC)</h2>
     <ul>
@@ -384,6 +400,8 @@ const INTENTS = [
   ["버스 클럭 한계", "clock-limits", "apb1 apb2 ahb pclk 42 84 버스"],
   ["클럭 트리", "clock-tree", "hse hsi lse lsi 클럭 소스 크리스털"],
   ["타이머 클럭이 왜 2배", "clock-pitfalls", "타이머 클럭 2배 tim"],
+  ["BSRR이 핀을 바꾸는 순간 (애니메이션)", "gpio-anim", "애니메이션 움직이는 그림 bsrr odr led 깜빡"],
+  ["리셋에서 main까지 (애니메이션)", "core-boot-anim", "애니메이션 부트 리셋 sp pc 벡터 main"],
   ["LED 켜기", "gpio-led", "led 켜기 출력 핀 output 깜빡"],
   ["버튼 읽기", "gpio-led", "버튼 입력 input 읽기 idr"],
   ["핀을 출력으로", "gpio-builder", "출력 moder output 핀 설정"],
@@ -450,7 +468,20 @@ document.querySelectorAll("pre[data-copy]").forEach(pre => {
 });
 
 // clock calculator + tree drawing
-const LIM = {vin: [1, 2], vco: [100, 432], m: [2, 63], n: [50, 432], q: [2, 15], sys: 168, pclk2: 84, pclk1: 42, hse: [4, 26]};
+const BRAIN = /*BRAIN*/{"limits": {"hse_mhz": {"min": 4, "max": 26, "cite": "RM0090 p.217", "page": "hse_mhz.md"}, "pllm": {"min": 2, "max": 63, "cite": "RM0090 p.228", "page": "pllm.md"}, "plln": {"min": 50, "max": 432, "cite": "RM0090 p.228", "page": "plln.md"}, "pllp": {"allowed": [2, 4, 6, 8], "cite": "RM0090 p.228", "page": "pllp.md"}, "pllq": {"min": 2, "max": 15, "cite": "RM0090 p.227", "page": "pllq.md"}, "vco_input_mhz": {"min": 1, "max": 2, "cite": "RM0090 p.228", "page": "vco_input_mhz.md"}, "vco_output_mhz": {"min": 100, "max": 432, "cite": "RM0090 p.228", "page": "vco_output_mhz.md"}, "sysclk_mhz": {"max": 168, "cite": "RM0090 p.228", "page": "sysclk_mhz.md"}, "hclk_mhz": {"max": 168, "cite": "RM0090 p.218", "page": "hclk_mhz.md"}, "pclk1_mhz": {"max": 42, "cite": "RM0090 p.218", "page": "pclk1_mhz.md"}, "pclk2_mhz": {"max": 84, "cite": "RM0090 p.218", "page": "pclk2_mhz.md"}, "pll48ck_mhz": {"max": 48, "cite": "RM0090 p.227", "page": "pll48ck_mhz.md"}}, "gate": {"verdict": "PASS", "passed": 12, "total": 12}, "pages": 35, "built": "2026-12-21"}/*END*/;
+const BL = BRAIN.limits || {};
+const lo = k => BL[k].min, hi = k => BL[k].max, ct = k => BL[k].cite;
+$("#brainPages").textContent = BRAIN.pages;
+$("#brainNote").innerHTML = `이 계산기의 한계값 ${Object.keys(BL).length}개는 <b>Second Brain OS 볼트</b>의 한계 쪽에서 가져왔습니다(쪽마다 RM0090 근거 쪽 번호). 위 예제 설정(8 MHz → 168 MHz)은 볼트의 클럭 검사기로 다시 돌려 <b>${BRAIN.gate.passed}/${BRAIN.gate.total} 통과</b>했습니다. <span class="cite">볼트 기준 ${BRAIN.built}</span>`;
+{
+  const R = [["HSE 크리스털", "hse_mhz", "MHz", ""], ["PLLM", "pllm", "", "정수"], ["PLLN", "plln", "", "정수"], ["PLLP", "pllp", "", "레지스터 값은 00, 01, 10, 11"], ["PLLQ", "pllq", "", "정수"],
+    ["VCO 입력 (HSE/PLLM)", "vco_input_mhz", "MHz", "지터를 줄이려면 2 MHz 권장"], ["VCO 출력", "vco_output_mhz", "MHz", ""], ["SYSCLK", "sysclk_mhz", "MHz", "Scale 1에서. Scale 2면 144 MHz"],
+    ["AHB (HCLK)", "hclk_mhz", "MHz", ""], ["APB2 (PCLK2)", "pclk2_mhz", "MHz", "타이머 클럭은 분주가 1이 아니면 ×2"], ["APB1 (PCLK1)", "pclk1_mhz", "MHz", "같음"],
+    ["PLL48CK (/Q)", "pll48ck_mhz", "MHz", "USB OTG FS는 정확히 48, SDIO·RNG는 48 이하"]];
+  const rg = (k, u) => { const L = BL[k]; return L.allowed ? L.allowed.join(", ") : L.min != null ? `${L.min} ~ ${L.max} ${u}` : `최대 ${L.max} ${u}`; };
+  $("#limTable").innerHTML = `<tr><th>항목</th><th>범위</th><th>근거</th><th>메모</th></tr>` + R.map(([t, k, u, m]) => `<tr><td>${t}</td><td>${rg(k, u)}</td><td class="cite">${ct(k)}<br>볼트: ${BL[k].page}</td><td>${m}</td></tr>`).join("") +
+    `<tr><td>플래시 대기 (2.7~3.6 V)</td><td>30 MHz마다 1 WS</td><td class="cite">RM0090 3.5.1<br>(볼트에 아직 없음)</td><td>0 WS ≤30, 1 ≤60, 2 ≤90, 3 ≤120, 4 ≤150, 5 ≤168 MHz</td></tr>`;
+}
 const num = id => parseFloat($("#" + id).value);
 const f = x => (Math.round(x * 1000) / 1000).toString();
 function clock() {
@@ -458,42 +489,47 @@ function clock() {
   const vin = hse / m, vco = vin * n, sys = vco / p, u48 = vco / qq, hclk = sys / ahb, p1 = hclk / a1, p2 = hclk / a2;
   const ws = Math.min(7, Math.max(0, Math.ceil(hclk / 30) - 1));
   const C = [];
-  const rng = (name, v, [lo, hi], unit = " MHz") => C.push([v >= lo && v <= hi, `${name} ${f(v)}${unit}`, `${lo}~${hi}${unit}`]);
-  rng("HSE", hse, LIM.hse);
-  C.push([Number.isInteger(m) && m >= 2 && m <= 63, `PLLM ${m}`, "2~63 정수"]);
-  C.push([Number.isInteger(n) && n >= 50 && n <= 432, `PLLN ${n}`, "50~432 정수"]);
-  C.push([Number.isInteger(qq) && qq >= 2 && qq <= 15, `PLLQ ${qq}`, "2~15 정수"]);
-  rng("VCO 입력", vin, LIM.vin); rng("VCO 출력", vco, LIM.vco);
-  C.push([sys <= LIM.sys, `SYSCLK ${f(sys)} MHz`, `최대 ${LIM.sys}`]);
-  C.push([hclk <= LIM.sys, `AHB (HCLK) ${f(hclk)} MHz`, `최대 ${LIM.sys}`]);
-  C.push([p2 <= LIM.pclk2, `APB2 (PCLK2) ${f(p2)} MHz`, `최대 ${LIM.pclk2}`]);
-  C.push([p1 <= LIM.pclk1, `APB1 (PCLK1) ${f(p1)} MHz`, `최대 ${LIM.pclk1}`]);
-  C.push(usb ? [Math.abs(u48 - 48) < 1e-9, `PLL48CK ${f(u48)} MHz`, "USB는 정확히 48"] : [u48 <= 48, `PLL48CK ${f(u48)} MHz`, "48 이하 (SDIO·RNG)"]);
-  $("#checks").innerHTML = C.map(([ok, a, b]) => `<li><span class="${ok ? "ok" : "no"}">${ok ? "통과" : "넘음"}</span> ${a} <span style="color:var(--muted)">(${b})</span></li>`).join("") +
+  const rng = (name, k, v, unit = " MHz", int = false) => C.push([(!int || Number.isInteger(v)) && v >= lo(k) && v <= hi(k), `${name} ${f(v)}${unit}`, `${lo(k)}~${hi(k)}${unit}${int ? " 정수" : ""}`, ct(k)]);
+  const mx = (name, k, v) => C.push([v <= hi(k) + 1e-9, `${name} ${f(v)} MHz`, `최대 ${hi(k)}`, ct(k)]);
+  rng("HSE", "hse_mhz", hse);
+  rng("PLLM", "pllm", m, "", true); rng("PLLN", "plln", n, "", true); rng("PLLQ", "pllq", qq, "", true);
+  C.push([BL.pllp.allowed.includes(p), `PLLP ${p}`, BL.pllp.allowed.join("·"), ct("pllp")]);
+  rng("VCO 입력", "vco_input_mhz", vin); rng("VCO 출력", "vco_output_mhz", vco);
+  mx("SYSCLK", "sysclk_mhz", sys); mx("AHB (HCLK)", "hclk_mhz", hclk); mx("APB2 (PCLK2)", "pclk2_mhz", p2); mx("APB1 (PCLK1)", "pclk1_mhz", p1);
+  C.push(usb ? [Math.abs(u48 - 48) < 1e-9, `PLL48CK ${f(u48)} MHz`, "USB는 정확히 48", ct("pll48ck_mhz")] : [u48 <= hi("pll48ck_mhz"), `PLL48CK ${f(u48)} MHz`, "48 이하 (SDIO·RNG)", ct("pll48ck_mhz")]);
+  $("#checks").innerHTML = C.map(([ok, a, b, c]) => `<li><span class="${ok ? "ok" : "no"}">${ok ? "통과" : "넘음"}</span> ${a} <span style="color:var(--muted)">(${b})</span> <span class="cite">${c}</span></li>`).join("") +
     `<li>필요한 플래시 대기: <b>${ws} WS</b> (3.3 V 기준) · 타이머 클럭 APB1 ${f(a1 === 1 ? p1 : p1 * 2)} MHz, APB2 ${f(a2 === 1 ? p2 : p2 * 2)} MHz</li>`;
   const bad = C.filter(c => !c[0]).length;
   $("#verdict").innerHTML = bad ? `<span class="no">이대로 쓰면 안 됩니다 (${bad}개 넘음)</span>` : `<span class="ok">모든 한계 안입니다</span>`;
   const pll = ((m & 63) | ((n & 511) << 6) | ((({2: 0, 4: 1, 6: 2, 8: 3})[p] ?? 0) << 16) | (1 << 22) | ((qq & 15) << 24)) >>> 0;
   $("#regs").textContent = `RCC_PLLCFGR = 0x${pll.toString(16).toUpperCase().padStart(8, "0")} (소스 HSE) · FLASH_ACR.LATENCY = ${ws}`;
-  drawTree({hse, m, n, p, qq, vin, vco, sys, u48, hclk, p1, p2, ahb, a1, a2, ok: C.map(c => c[0])});
+  drawTree({hse, m, n, p, qq, vin, vco, sys, u48, hclk, p1, p2, ahb, a1, a2, usbok: C[C.length - 1][0]});
 }
 function drawTree(d) {
   const box = (x, y, w, h, t, s, ok = true, fill = "none") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${fill}" stroke="${ok ? "currentColor" : "#d9483b"}" stroke-width="${ok ? 1.2 : 2.5}"/><text x="${x + w / 2}" y="${y + h / 2 - (s ? 3 : -5)}" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${t}</text>${s ? `<text x="${x + w / 2}" y="${y + h / 2 + 14}" text-anchor="middle" font-size="12" fill="${ok ? "currentColor" : "#d9483b"}">${s}</text>` : ""}`;
-  const ar = (x1, y1, x2, y2) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="currentColor" fill="none" marker-end="url(#ta)"/>`;
-  const okv = d.vin >= 1 && d.vin <= 2, okc = d.vco >= 100 && d.vco <= 432;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // a wire with clock pulses running along it: faster for a higher frequency
+  const ar = (x1, y1, x2, y2, mhz, ok = true) => {
+    const path = `M${x1} ${y1} L${x2} ${y2}`, col = ok ? "#00b8bb" : "#d9483b";
+    const dur = Math.max(0.3, 3.2 - Math.log10(Math.max(mhz, 1)) * 1.25).toFixed(2);
+    const dots = still || !isFinite(mhz) ? "" : [0, 1, 2].map(i => `<circle r="3.2" fill="${col}"><animateMotion dur="${dur}s" begin="${(-i * dur / 3).toFixed(2)}s" repeatCount="indefinite" path="${path}"/></circle>`).join("");
+    return `<path d="${path}" stroke="${ok ? "currentColor" : "#d9483b"}" stroke-opacity=".55" fill="none" marker-end="url(#ta)"/>${dots}`;
+  };
+  const okv = d.vin >= lo("vco_input_mhz") && d.vin <= hi("vco_input_mhz"), okc = d.vco >= lo("vco_output_mhz") && d.vco <= hi("vco_output_mhz");
+  const oks = d.sys <= hi("sysclk_mhz"), okh = d.hclk <= hi("hclk_mhz"), ok2 = d.p2 <= hi("pclk2_mhz"), ok1 = d.p1 <= hi("pclk1_mhz");
   $("#treeSvg").innerHTML = `<defs><marker id="ta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
     ${box(10, 120, 80, 50, "HSE", f(d.hse) + " MHz", true, "rgba(0,184,187,.18)")}
     ${box(120, 120, 70, 50, "/M " + d.m, f(d.vin) + " MHz", okv)}
     ${box(220, 110, 90, 70, "VCO ×N " + d.n, f(d.vco) + " MHz", okc, "rgba(124,108,240,.15)")}
-    ${box(340, 60, 80, 50, "/P " + d.p, "SYSCLK " + f(d.sys), d.sys <= 168)}
-    ${box(340, 200, 80, 50, "/Q " + d.qq, f(d.u48) + " MHz", d.ok[d.ok.length - 1])}
-    ${box(450, 20, 100, 44, "AHB /" + d.ahb, f(d.hclk) + " MHz", d.hclk <= 168)}
-    ${box(450, 76, 100, 44, "APB2 /" + d.a2, f(d.p2) + " MHz", d.p2 <= 84)}
-    ${box(450, 132, 100, 44, "APB1 /" + d.a1, f(d.p1) + " MHz", d.p1 <= 42)}
+    ${box(340, 60, 80, 50, "/P " + d.p, "SYSCLK " + f(d.sys), oks)}
+    ${box(340, 200, 80, 50, "/Q " + d.qq, f(d.u48) + " MHz", d.usbok)}
+    ${box(450, 20, 100, 44, "AHB /" + d.ahb, f(d.hclk) + " MHz", okh)}
+    ${box(450, 76, 100, 44, "APB2 /" + d.a2, f(d.p2) + " MHz", ok2)}
+    ${box(450, 132, 100, 44, "APB1 /" + d.a1, f(d.p1) + " MHz", ok1)}
     ${box(450, 210, 100, 44, "USB·SDIO", "48 MHz 필요", true)}
-    ${ar(90, 145, 118, 145)}${ar(190, 145, 218, 145)}${ar(310, 130, 338, 90)}${ar(310, 165, 338, 220)}
-    ${ar(420, 80, 448, 42)}${ar(420, 85, 448, 98)}${ar(420, 90, 448, 152)}${ar(420, 225, 448, 232)}
-    <text x="10" y="300" font-size="12" fill="currentColor" opacity=".75">빨간 테두리 = 한계를 넘은 곳</text>`;
+    ${ar(90, 145, 118, 145, d.hse)}${ar(190, 145, 218, 145, d.vin, okv)}${ar(310, 130, 338, 90, d.vco, okc)}${ar(310, 165, 338, 220, d.vco, okc)}
+    ${ar(420, 80, 448, 42, d.hclk, okh)}${ar(420, 85, 448, 98, d.p2, ok2)}${ar(420, 90, 448, 152, d.p1, ok1)}${ar(420, 225, 448, 232, d.u48, d.usbok)}
+    <text x="10" y="300" font-size="12" fill="currentColor" opacity=".75">점이 빠를수록 높은 주파수 · 빨간 곳 = 한계를 넘음</text>`;
 }
 document.querySelectorAll("#p-clock .calc input, #p-clock .calc select").forEach(e => e.addEventListener("input", clock));
 clock();
@@ -523,6 +559,129 @@ function gpio() {
 }
 document.querySelectorAll("#p-gpio .calc select").forEach(e => e.addEventListener("input", gpio));
 gpio();
+
+// GPIO animation: BSRR write -> ODR bit -> pin -> LED, with a scrolling scope trace
+(() => {
+  const svg = $("#gpioAnim"), cap = $("#gpioCap"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const W = 14, X0 = 70, bx = k => X0 + (31 - k) * W, ox = k => X0 + 16 * W + (15 - k) * W;
+  let cells = "";
+  for (let k = 31; k >= 0; k--) cells += `<rect class="bit" id="bs${k}" x="${bx(k)}" y="58" width="${W - 2}" height="22" rx="3" fill="${k >= 16 ? "rgba(217,72,59,.18)" : "rgba(0,184,187,.18)"}"/>`;
+  for (let k = 15; k >= 0; k--) cells += `<rect class="bit" id="od${k}" x="${ox(k)}" y="128" width="${W - 2}" height="22" rx="3" fill="rgba(128,128,128,.18)"/>`;
+  svg.innerHTML = `<defs><filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="7"/></filter><marker id="ga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <text id="gLine" x="${X0}" y="28" font-size="15" font-family="IBM Plex Mono, monospace" font-weight="600" fill="currentColor"></text>
+    <text x="8" y="74" font-size="13" font-weight="700" fill="currentColor">BSRR</text><text x="8" y="144" font-size="13" font-weight="700" fill="currentColor">ODR</text>
+    <text x="${bx(31)}" y="52" font-size="11" fill="currentColor" opacity=".75">위 16비트 BR15…BR0 = 끄기</text><text x="${bx(15)}" y="52" font-size="11" fill="currentColor" opacity=".75">아래 16비트 BS15…BS0 = 켜기</text>
+    <text x="${bx(28) + 6}" y="95" text-anchor="middle" font-size="10" fill="currentColor">28</text><text x="${bx(12) + 6}" y="95" text-anchor="middle" font-size="10" fill="currentColor">12</text><text x="${ox(12) + 12}" y="166" font-size="10" fill="currentColor">12</text>
+    ${cells}
+    <path id="gArrow" d="M${bx(12) + 6} 82 L${ox(12) + 6} 126" stroke="currentColor" fill="none" marker-end="url(#ga)" opacity="0"/>
+    <path d="M${ox(12) + 6} 150 V196 H392" stroke="currentColor" fill="none" opacity=".6"/>
+    <circle cx="${ox(12) + 6}" cy="196" r="4" fill="currentColor"/><text x="${ox(12) - 40}" y="214" font-size="12" font-weight="700" fill="currentColor">PD12 핀</text>
+    <circle id="gGlow" cx="410" cy="196" r="20" fill="#2fd36b" opacity="0" filter="url(#glow)"/>
+    <circle id="gLed" cx="410" cy="196" r="14" fill="rgba(128,128,128,.25)" stroke="currentColor"/><text x="410" y="230" text-anchor="middle" font-size="12" fill="currentColor">LED (초록)</text>
+    <rect id="gKey" x="500" y="150" width="84" height="46" rx="10" fill="rgba(128,128,128,.18)" stroke="currentColor"/><text x="542" y="178" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">PA0 버튼</text>
+    <text x="542" y="216" text-anchor="middle" font-size="12" font-family="IBM Plex Mono, monospace" fill="currentColor">GPIOA->IDR</text><text id="gIdr" x="542" y="233" text-anchor="middle" font-size="12" font-family="IBM Plex Mono, monospace" fill="currentColor">0번 = 0</text>
+    <rect x="${X0}" y="244" width="300" height="46" rx="6" fill="rgba(128,128,128,.10)"/><text x="8" y="262" font-size="11" fill="currentColor">PD12</text><text x="8" y="276" font-size="11" fill="currentColor">전압</text>
+    <text x="${X0 + 304}" y="252" font-size="10" fill="currentColor" opacity=".7">3.3 V</text><text x="${X0 + 304}" y="290" font-size="10" fill="currentColor" opacity=".7">0 V</text>
+    <polyline id="gTrace" fill="none" stroke="#00b8bb" stroke-width="2"/>`;
+  const N = 150, trace = Array(N).fill(0);
+  let level = 0, flashT = 0, flashBit = -1, blink = true, lastBlink = 0, key = 0;
+  const say = (line, text) => { $("#gLine").textContent = line; cap.innerHTML = text; };
+  function write(on) {
+    level = on ? 1 : 0; flashBit = on ? 12 : 28; flashT = performance.now();
+    say(on ? "GPIOD->BSRR = 1u << 12;" : "GPIOD->BSRR = 1u << (12 + 16);",
+      on ? "BSRR의 <b>아래쪽 12번(BS12)</b>에 1을 쓰면 ODR 12번이 1이 되고, PD12가 3.3 V가 되어 LED가 켜집니다. 다른 핀은 건드리지 않으므로 읽고-고쳐-쓰기가 필요 없습니다."
+         : "BSRR의 <b>위쪽 28번(BR12)</b>에 1을 쓰면 ODR 12번이 0이 되고 LED가 꺼집니다. 끄기용 비트가 따로 있어서 '0을 쓴다'가 아니라 '끄기 비트에 1을 쓴다'입니다.");
+    paint();
+  }
+  function paint() {
+    const now = performance.now(), fl = flashBit >= 0 && now - flashT < 700;
+    for (let k = 31; k >= 0; k--) $("#bs" + k).setAttribute("fill", fl && k === flashBit ? (k >= 16 ? "#d9483b" : "#00b8bb") : (k >= 16 ? "rgba(217,72,59,.18)" : "rgba(0,184,187,.18)"));
+    $("#gArrow").setAttribute("opacity", fl ? 1 : 0);
+    $("#gArrow").setAttribute("d", `M${bx(flashBit < 0 ? 12 : flashBit) + 6} 82 L${ox(12) + 6} 126`);
+    $("#od12").setAttribute("fill", level ? "#00b8bb" : "rgba(128,128,128,.18)");
+    $("#gLed").setAttribute("fill", level ? "#2fd36b" : "rgba(128,128,128,.25)");
+    $("#gGlow").setAttribute("opacity", level ? .85 : 0);
+    $("#gKey").setAttribute("fill", key ? "#e0a020" : "rgba(128,128,128,.18)");
+    $("#gIdr").textContent = `0번 = ${key}`;
+    $("#gTrace").setAttribute("points", trace.map((v, i) => `${X0 + i * 2},${v ? 250 : 284}`).join(" "));
+  }
+  function loop(t) {
+    if (blink && t - lastBlink > 800) { lastBlink = t; write(!level); }
+    trace.push(level); trace.shift(); paint();
+    if (!still) requestAnimationFrame(loop);
+  }
+  const btns = [$("#gOn"), $("#gOff"), $("#gBlink")];
+  const mark = b => btns.forEach(x => x.classList.toggle("on", x === b));
+  $("#gOn").onclick = () => { blink = false; mark($("#gOn")); write(1); };
+  $("#gOff").onclick = () => { blink = false; mark($("#gOff")); write(0); };
+  $("#gBlink").onclick = () => { blink = true; mark($("#gBlink")); };
+  const press = v => { key = v; blink = false; mark(null); say(`int pressed = (GPIOA->IDR >> 0) & 1u;  // ${v}`, v ? "버튼을 누르면 PA0이 3.3 V에 붙어 <b>IDR 0번이 1</b>이 됩니다(Discovery 보드는 버튼에 풀다운 저항이 있어 떼면 0). 입력은 쓰는 게 아니라 IDR을 읽어서 압니다." : "버튼을 떼면 풀다운 때문에 IDR 0번이 0으로 돌아옵니다."); paint(); };
+  const k = $("#gBtn");
+  k.addEventListener("pointerdown", () => press(1)); ["pointerup", "pointerleave"].forEach(e => k.addEventListener(e, () => key && press(0)));
+  k.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); press(1); } });
+  k.addEventListener("keyup", () => press(0));
+  write(1);
+  if (still) { blink = false; mark($("#gOn")); } else requestAnimationFrame(loop);
+})();
+
+// Boot animation: reset -> BOOT pins -> SP from 0x0 -> PC from 0x4 -> startup -> main
+(() => {
+  const svg = $("#bootAnim"), cap = $("#bootCap"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const S = [["리셋", "전원이 들어오거나 리셋 핀이 눌리면 CPU는 멈춘 채로 시작합니다. 아직 아무 코드도 돌지 않습니다."],
+    ["BOOT 핀", "", "boot"],
+    ["SP 읽기", "", "sp"],
+    ["PC 읽기", "", "pc"],
+    ["스타트업", "Reset_Handler가 .data를 플래시에서 RAM으로 복사하고, .bss를 0으로 채우고, <code>SystemInit()</code>으로 FPU와 기본 클럭을 맞춥니다.", "start"],
+    ["main()", "이제야 <code>main()</code>이 불립니다. 여기서부터가 우리가 쓴 코드입니다. (클럭 쪽의 168 MHz 설정은 보통 여기서 합니다.)", "main"]];
+  let i = 0, timer = 0, tok = null;
+  const b0 = () => $("#bBoot0").checked;
+  function text(n) {
+    const sys = b0();
+    if (n === 1) return sys ? "BOOT0 = 1, BOOT1 = 0 이면 <b>시스템 메모리(0x1FFF 0000, ST 내장 부트로더)</b>가 0x0000 0000 자리에 보입니다. UART나 USB로 펌웨어를 구울 때 씁니다." : "BOOT0 = 0 이면 <b>플래시(0x0800 0000)</b>가 0x0000 0000 자리에 그대로 비쳐 보입니다. 평소에 우리가 구운 프로그램으로 시작하는 경우입니다.";
+    if (n === 2) return sys ? "0x0000 0000의 첫 4바이트를 읽어 <b>SP</b>에 넣습니다. 값은 ST 부트로더가 정한 것이라 여기서는 적지 않습니다." : "0x0000 0000의 첫 4바이트를 읽어 <b>SP</b>(스택 꼭대기)에 넣습니다. 이 값은 링커 스크립트가 정하고, 보통 SRAM 끝(예: 0x2002 0000 = SRAM1 112 KB + SRAM2 16 KB 끝)입니다.";
+    if (n === 3) return sys ? "다음 4바이트(0x0000 0004)를 <b>PC</b>에 넣고 부트로더 코드로 갑니다." : "다음 4바이트(0x0000 0004)는 <b>Reset_Handler 주소</b>입니다. PC에 넣고 그리로 뜁니다. 주소의 맨 끝 비트가 1(홀수)인 것은 Thumb 명령이라는 표시입니다.";
+    return S[n][1];
+  }
+  function draw() {
+    const sys = b0(), st = S[i][2] || "";
+    const hl = (on) => on ? "#00b8bb" : "currentColor";
+    const vec = sys ? ["(부트로더의 SP 값)", "(부트로더 시작 주소)"] : ["예: 0x2002 0000", "예: 0x0800 0189"];
+    const sp = i >= 2 ? vec[0] : "?", pc = i >= 3 ? (i >= 5 ? "main" : i >= 4 ? "Reset_Handler…" : vec[1]) : "?";
+    svg.innerHTML = `<defs><marker id="ba" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g opacity="${i >= 1 ? 1 : .4}"><rect x="14" y="40" width="96" height="86" rx="10" fill="none" stroke="${hl(st === "boot")}" stroke-width="${st === "boot" ? 3 : 1.2}"/>
+      <text x="62" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">BOOT 핀</text>
+      <text x="62" y="88" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="currentColor">BOOT0=${sys ? 1 : 0}</text><text x="62" y="108" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="currentColor">BOOT1=0</text></g>
+      <text x="200" y="28" text-anchor="middle" font-size="12" fill="currentColor" opacity=".8">0x0000 0000 자리에 보이는 것</text>
+      <rect x="140" y="40" width="200" height="40" rx="6" fill="${st === "sp" ? "rgba(0,184,187,.3)" : "rgba(128,128,128,.12)"}" stroke="${hl(st === "sp")}"/>
+      <text x="148" y="57" font-size="11" font-family="IBM Plex Mono, monospace" fill="currentColor">+0x00 첫 SP</text><text x="148" y="73" font-size="12" font-family="IBM Plex Mono, monospace" font-weight="600" fill="currentColor">${vec[0]}</text>
+      <rect x="140" y="86" width="200" height="40" rx="6" fill="${st === "pc" ? "rgba(0,184,187,.3)" : "rgba(128,128,128,.12)"}" stroke="${hl(st === "pc")}"/>
+      <text x="148" y="103" font-size="11" font-family="IBM Plex Mono, monospace" fill="currentColor">+0x04 Reset_Handler</text><text x="148" y="119" font-size="12" font-family="IBM Plex Mono, monospace" font-weight="600" fill="currentColor">${vec[1]}</text>
+      <text x="240" y="146" text-anchor="middle" font-size="12" fill="currentColor" opacity="${i >= 1 ? .9 : .35}">= ${sys ? "시스템 메모리 0x1FFF 0000" : "플래시 0x0800 0000"} 의 앞부분</text>
+      ${i >= 1 ? `<path d="M110 83 H136" stroke="currentColor" fill="none" marker-end="url(#ba)"/>` : ""}
+      <rect x="400" y="30" width="186" height="120" rx="12" fill="rgba(124,108,240,.12)" stroke="currentColor"/>
+      <text x="493" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">Cortex-M4 CPU</text>
+      <text x="416" y="88" font-size="13" font-family="IBM Plex Mono, monospace" fill="currentColor">SP = <tspan font-weight="700" fill="${hl(st === "sp")}">${sp}</tspan></text>
+      <text x="416" y="118" font-size="13" font-family="IBM Plex Mono, monospace" fill="currentColor">PC = <tspan font-weight="700" fill="${hl(st === "pc" || st === "main")}">${pc}</tspan></text>
+      <g id="tok" opacity="0"><rect x="-46" y="-12" width="92" height="24" rx="12" fill="#00b8bb"/><text y="5" text-anchor="middle" font-size="11" font-weight="700" fill="#04222a">${st === "pc" ? "PC ←" : "SP ←"}</text></g>
+      ${S.map(([t], k) => `<g><rect x="${14 + k * 96}" y="186" width="88" height="44" rx="22" fill="${k === i ? "#00b8bb" : k < i ? "rgba(0,184,187,.3)" : "rgba(128,128,128,.12)"}" stroke="${k <= i ? "#00b8bb" : "currentColor"}" stroke-opacity="${k <= i ? 1 : .35}"/><text x="${58 + k * 96}" y="213" text-anchor="middle" font-size="13" font-weight="700" fill="${k === i ? "#04222a" : "currentColor"}">${t}</text></g>${k < S.length - 1 ? `<path d="M${102 + k * 96} 208 H${110 + k * 96}" stroke="currentColor" marker-end="url(#ba)"/>` : ""}`).join("")}
+      <text x="14" y="262" font-size="12" fill="currentColor" opacity=".75">${sys ? "부트로더 모드: 펌웨어를 굽는 길" : "보통 모드: 플래시의 우리 프로그램으로 시작하는 길"} · ${i + 1}/${S.length} 단계</text>`;
+    cap.innerHTML = `<b>${i + 1}. ${S[i][0]}</b> · ${text(i)}`;
+    if ((st === "sp" || st === "pc") && !still) fly(st === "sp" ? [340, 60, 470, 84] : [340, 106, 470, 114]);
+  }
+  function fly([x1, y1, x2, y2]) {
+    cancelAnimationFrame(tok); const g = $("#tok"), t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / 900), e = k * k * (3 - 2 * k); g.setAttribute("opacity", k < 1 ? 1 : 0); g.setAttribute("transform", `translate(${x1 + (x2 - x1) * e},${y1 + (y2 - y1) * e - Math.sin(e * Math.PI) * 26})`); if (k < 1) tok = requestAnimationFrame(step); };
+    tok = requestAnimationFrame(step);
+  }
+  const go = n => { i = Math.max(0, Math.min(S.length - 1, n)); draw(); };
+  function play() { clearInterval(timer); go(0); if (still) return; $("#bPlay").classList.add("on"); timer = setInterval(() => { if (i >= S.length - 1) { clearInterval(timer); $("#bPlay").classList.remove("on"); } else go(i + 1); }, 2600); }
+  const stop = () => { clearInterval(timer); $("#bPlay").classList.remove("on"); };
+  $("#bPlay").onclick = play; $("#bNext").onclick = () => { stop(); go(i + 1); }; $("#bPrev").onclick = () => { stop(); go(i - 1); };
+  $("#bBoot0").onchange = () => draw();
+  let started = false;
+  new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !started) { started = true; play(); } }), {threshold: .4}).observe(svg);
+  draw();
+})();
 
 // memory map drawing
 (() => {
