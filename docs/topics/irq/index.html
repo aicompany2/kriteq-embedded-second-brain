@@ -380,9 +380,9 @@ void button_irq_init(void)
 
     SYSCFG->EXTICR[${reg}] = (SYSCFG->EXTICR[${reg}] & ~(0xFu << ${sh})) | (${pi}u << ${sh}); // EXTI${n} ← P${p}
 
+    EXTI->IMR  |= (1u << ${n});    // 줄 열기 (p.383 순서: IMR → 엣지)
     EXTI->RTSR ${e === "f" ? "&= ~" : "|= "}(1u << ${n});   // 올라가는 엣지 ${e === "f" ? "끔" : "켬"}
     EXTI->FTSR ${e === "r" ? "&= ~" : "|= "}(1u << ${n});   // 내려가는 엣지 ${e === "r" ? "끔" : "켬"}
-    EXTI->IMR  |= (1u << ${n});    // 줄 열기
 
     NVIC_SetPriority(${irq}, ${pri});   // 0~15, 4비트 (RM0090 p.373)
     NVIC_EnableIRQ(${irq});
