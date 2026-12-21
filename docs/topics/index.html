@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>임베디드 주제 학습 · STM32F4</title>
+<meta name="description" content="STM32F4의 클럭, CPU 코어, GPIO를 주제별로 찾아 공부하는 사이트. 설정 순서, 예제 코드, 계산기, 자주 틀리는 것을 한국어로 정리했습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--navy:#0a2242;--teal:#00b8bb;--tdk:light-dark(#00797b,#45d9db);--bg:light-dark(#fff,#0b1626);--panel:light-dark(#f3f7fa,#12233a);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9fb0c2);--line:light-dark(#d9e3ec,#24384f);--warn:light-dark(#fff6e3,#2e2714);--bad:#d9483b;--good:light-dark(#0f8a5f,#4fd39e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif;line-height:1.2}
+h2{font-size:24px;margin:40px 0 10px;scroll-margin-top:80px}
+h3{font-size:18px;margin:22px 0 6px}
+a{color:var(--tdk)}
+code,pre,.mono{font-family:"IBM Plex Mono",monospace}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:#0d1b2a;color:#dbe7f3;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+pre .c{color:#7fd6c8}
+input,select,button{font:inherit;font-size:16px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.brand b{font:700 19px "Space Grotesk",sans-serif}
+.brand span{font-size:13px;color:#a9c3d9}
+.search{flex:1;position:relative;min-width:240px}
+.search input{background:#13345c;border-color:#24507f;color:#fff}
+.search input::placeholder{color:#a9c3d9}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:60vh;overflow:auto}
+.results a{display:block;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.results a:hover,.results a.sel{background:var(--panel)}
+.results small{display:block;color:var(--muted)}
+.chip{font-size:13px;color:#a9c3d9}
+.hero{background:var(--navy);color:#fff;padding:36px 0 44px}
+.hero h1{font-size:clamp(30px,4.5vw,48px);margin:0 0 10px}
+.hero p{color:#c9dbea;max-width:720px;margin:0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:26px}
+.topic{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:18px;text-decoration:none;background:#13345c;color:#fff;border:1px solid #24507f;min-height:150px}
+.topic:hover{border-color:var(--teal)}
+.topic b{font:700 21px "Space Grotesk","IBM Plex Sans KR",sans-serif}
+.topic span{color:#c9dbea;font-size:14px}
+.topic i{font-style:normal;margin-top:auto;font-size:13px;color:#7ff0f1}
+.topic.soon{opacity:.55;pointer-events:none}
+.topic.soon i{color:#a9c3d9}
+.intents{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.intents a{color:#fff;background:transparent;border:1px solid #3a6493;border-radius:20px;padding:5px 12px;text-decoration:none;font-size:14px}
+.intents a:hover{border-color:var(--teal)}
+.page{display:none}.page.on{display:block}
+.thead{background:var(--navy);color:#fff;padding:26px 0 0}
+.thead h1{font-size:clamp(28px,4vw,42px);margin:4px 0 6px}
+.thead p{color:#c9dbea;max-width:760px;margin:0 0 14px}
+.crumb{color:#a9c3d9;font-size:14px}.crumb a{color:#a9c3d9}
+.toc{display:flex;gap:4px;overflow-x:auto}
+.toc a{flex:none;color:#c9dbea;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-size:15px}
+.toc a:hover{background:#13345c}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{background:var(--panel);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#04222a;font-weight:700;display:grid;place-items:center}
+.steps b{display:block}
+.pit{background:var(--warn);border-left:4px solid #e0a020;border-radius:8px;padding:10px 14px;margin:10px 0}
+.pit b{display:block}
+.calc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--muted)}
+.checks{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.checks li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+.verdict{font:700 18px "Space Grotesk",sans-serif;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700}
+.scroll{overflow-x:auto}
+.src{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+.copy{position:absolute;top:8px;right:8px;min-height:30px;font-size:12px;background:#13345c;color:#fff;border-color:#24507f}
+.flash{animation:fl 2s ease-out}
+@keyframes fl{0%{background:light-dark(#c9f3f3,#164a50)}100%{background:transparent}}
+.dl{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9a8f5;color:light-dark(#5a3fd6,#c4b5ff);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px;background:transparent}
+footer{background:var(--navy);color:#a9c3d9;padding:26px 0;font-size:14px;margin-top:50px}
+footer a{color:#c9dbea}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a>
+    <div class="search"><input id="q" placeholder="하고 싶은 일로 찾기: LED 켜기, 168 MHz, 풀업, FPU, 부트…" autocomplete="off" aria-label="주제 검색"><div class="results" id="res" hidden></div></div>
+  </div>
+</header>
+
+<!-- HOME -->
+<section class="page" id="p-home">
+  <div class="hero"><div class="wrap">
+    <h1>데이터시트를 다 읽지 말고,<br>주제로 찾아 공부하세요</h1>
+    <p>클럭, CPU 코어, GPIO처럼 개발할 때 실제로 찾는 주제별로 정리했습니다. 무엇이고 왜 필요한지, 설정 순서, 예제 코드, 계산기, 자주 틀리는 것까지 한 쪽에. 레지스터 이름과 숫자는 원문 그대로, 설명은 한국어입니다.</p>
+    <div class="topics" id="topics"></div>
+    <div class="intents" id="intents"></div>
+  </div></div>
+  <div class="wrap">
+    <h2>이 사이트의 내용</h2>
+    <p>모든 설명·그림·코드·계산기는 이 사이트가 새로 쓴 것입니다. 레지스터 이름, 주소, 한계값 같은 사실은 ST 공식 문서(RM0090 Rev 23, STM32F407 데이터시트, PM0214)로 확인했고, 각 주제 끝에 공식 문서의 해당 절을 적었습니다. 문서 원문은 옮겨 싣지 않습니다.</p>
+  </div>
+</section>
+
+<!-- CLOCK -->
+<section class="page" id="p-clock">
+  <div class="thead"><div class="wrap">
+    <div class="crumb"><a href="#">주제</a> › 클럭</div>
+    <h1>클럭: 8 MHz 크리스털로 168 MHz 만들기</h1>
+    <p>STM32F4의 모든 주변장치는 클럭이 있어야 움직입니다. 리셋 직후에는 내부 HSI 16 MHz로 돌고, 보통은 외부 크리스털(HSE)을 PLL로 키워 168 MHz로 씁니다.</p>
+    <nav class="toc"><a href="#clock-tree">클럭 트리</a><a href="#clock-steps">설정 순서</a><a href="#clock-code">예제 코드</a><a href="#clock-calc">계산기</a><a href="#clock-limits">한계값</a><a href="#clock-pitfalls">자주 틀리는 것</a></nav>
+  </div></div>
+  <div class="wrap">
+    <h2 id="clock-tree">클럭 트리 한눈에</h2>
+    <div class="grid2">
+      <figure class="fig"><svg id="treeSvg" viewBox="0 0 560 330" role="img" aria-label="클럭 트리 그림"></svg><figcaption>숫자는 아래 계산기 값을 따라 바뀝니다. 이 그림은 이 사이트가 그린 단순화 그림입니다.</figcaption></figure>
+      <div>
+        <h3>클럭 소스 넷</h3>
+        <table><tr><th>이름</th><th>무엇</th><th>주로 쓰는 곳</th></tr>
+          <tr><td><b>HSI</b></td><td>내부 RC 16 MHz</td><td>리셋 직후 기본 SYSCLK</td></tr>
+          <tr><td><b>HSE</b></td><td>외부 크리스털 4~26 MHz</td><td>PLL 입력 (정확도가 필요할 때)</td></tr>
+          <tr><td><b>LSE</b></td><td>외부 32.768 kHz</td><td>RTC (시계)</td></tr>
+          <tr><td><b>LSI</b></td><td>내부 약 32 kHz</td><td>독립 워치독(IWDG)</td></tr></table>
+        <h3>PLL이 하는 일</h3>
+        <p>입력을 <code>PLLM</code>으로 나눠 1~2 MHz로 만들고, <code>PLLN</code>배 키워 VCO(100~432 MHz)를 만든 뒤, <code>PLLP</code>로 나눠 SYSCLK, <code>PLLQ</code>로 나눠 USB용 48 MHz를 만듭니다. SYSCLK은 다시 AHB, APB1, APB2 분주기를 거쳐 버스마다 나뉩니다.</p>
+      </div>
+    </div>
+
+    <h2 id="clock-steps">설정 순서</h2>
+    <ol class="steps">
+      <li><b>HSE 켜고 기다리기</b><code>RCC_CR.HSEON = 1</code> 후 <code>HSERDY</code>가 1이 될 때까지 기다립니다.</li>
+      <li><b>전압 스케일 1 확인</b>168 MHz는 <code>PWR_CR.VOS = 1</code>(Scale 1)에서만 됩니다. 리셋 기본값이 1이지만, 쓰려면 먼저 <code>RCC_APB1ENR.PWREN</code>으로 PWR 블록 클럭을 켭니다.</li>
+      <li><b>플래시 대기 상태를 먼저 올리기</b>빨라진 CPU를 플래시가 못 따라가므로 <code>FLASH_ACR.LATENCY</code>를 클럭을 올리기 <u>전에</u> 설정합니다. 3.3 V에서 150~168 MHz는 5 WS입니다. 프리페치·명령/데이터 캐시(<code>PRFTEN</code>, <code>ICEN</code>, <code>DCEN</code>)도 켭니다.</li>
+      <li><b>버스 분주기 정하기</b><code>RCC_CFGR</code>의 <code>HPRE</code>=/1, <code>PPRE1</code>=/4, <code>PPRE2</code>=/2 → AHB 168, APB1 42, APB2 84 MHz.</li>
+      <li><b>PLL 값 쓰기</b>PLL이 꺼져 있을 때만 <code>RCC_PLLCFGR</code>을 바꿀 수 있습니다. M=4, N=168, P=2, Q=7, 소스=HSE.</li>
+      <li><b>PLL 켜고 기다리기</b><code>RCC_CR.PLLON = 1</code> 후 <code>PLLRDY</code>를 기다립니다.</li>
+      <li><b>SYSCLK을 PLL로 바꾸기</b><code>RCC_CFGR.SW = 10</code>(PLL)을 쓰고, <code>SWS</code>가 PLL을 가리킬 때까지 확인합니다.</li>
+    </ol>
+
+    <h2 id="clock-code">예제 코드 (CMSIS 헤더, HAL 없이)</h2>
+    <pre data-copy><code><span class="c">// 8 MHz HSE → 168 MHz SYSCLK, STM32F407, VDD 3.3 V</span>
+RCC->CR |= RCC_CR_HSEON;                         <span class="c">// 1. HSE 켜기</span>
+while (!(RCC->CR & RCC_CR_HSERDY)) {}
+
+RCC->APB1ENR |= RCC_APB1ENR_PWREN;               <span class="c">// 2. PWR 클럭 → Scale 1</span>
+PWR->CR |= PWR_CR_VOS;
+
+FLASH->ACR = FLASH_ACR_LATENCY_5WS               <span class="c">// 3. 플래시 5 WS + 캐시</span>
+           | FLASH_ACR_PRFTEN | FLASH_ACR_ICEN | FLASH_ACR_DCEN;
+
+RCC->CFGR |= RCC_CFGR_HPRE_DIV1                  <span class="c">// 4. AHB /1, APB1 /4, APB2 /2</span>
+           | RCC_CFGR_PPRE1_DIV4 | RCC_CFGR_PPRE2_DIV2;
+
+RCC->PLLCFGR = (4   << RCC_PLLCFGR_PLLM_Pos)     <span class="c">// 5. 8 / 4 = 2 MHz</span>
+             | (168 << RCC_PLLCFGR_PLLN_Pos)     <span class="c">//    × 168 = 336 MHz (VCO)</span>
+             | (0   << RCC_PLLCFGR_PLLP_Pos)     <span class="c">//    00 = /2 → 168 MHz</span>
+             | (7   << RCC_PLLCFGR_PLLQ_Pos)     <span class="c">//    / 7 = 48 MHz (USB)</span>
+             | RCC_PLLCFGR_PLLSRC_HSE;
+
+RCC->CR |= RCC_CR_PLLON;                         <span class="c">// 6. PLL 켜기</span>
+while (!(RCC->CR & RCC_CR_PLLRDY)) {}
+
+RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_SW) | RCC_CFGR_SW_PLL;   <span class="c">// 7. 전환</span>
+while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {}</code></pre>
+
+    <h2 id="clock-calc">계산기: 내 설정이 한계 안에 있나</h2>
+    <div class="calc">
+      <div class="fields">
+        <label>HSE MHz<input id="hse" type="number" value="8"></label>
+        <label>PLLM<input id="m" type="number" value="4"></label>
+        <label>PLLN<input id="n" type="number" value="168"></label>
+        <label>PLLP<select id="p"><option>2</option><option>4</option><option>6</option><option>8</option></select></label>
+        <label>PLLQ<input id="pq" type="number" value="7"></label>
+        <label>AHB 분주<select id="ahb"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option><option>64</option><option>128</option><option>256</option><option>512</option></select></label>
+        <label>APB1 분주<select id="apb1"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option></select></label>
+        <label>APB2 분주<select id="apb2"><option>1</option><option selected>2</option><option>4</option><option>8</option><option>16</option></select></label>
+        <label>USB 씀<select id="usb"><option value="1">예 (정확히 48)</option><option value="0">아니오</option></select></label>
+      </div>
+      <ul class="checks" id="checks"></ul>
+      <div class="verdict" id="verdict"></div>
+      <p class="mono" id="regs" style="font-size:14px;margin:8px 0 0"></p>
+    </div>
+
+    <h2 id="clock-limits">한계값 (STM32F405/407)</h2>
+    <div class="scroll"><table>
+      <tr><th>항목</th><th>범위</th><th>메모</th></tr>
+      <tr><td>VCO 입력 (HSE/PLLM)</td><td>1 ~ 2 MHz</td><td>지터를 줄이려면 2 MHz 권장</td></tr>
+      <tr><td>VCO 출력</td><td>100 ~ 432 MHz</td><td></td></tr>
+      <tr><td>PLLM</td><td>2 ~ 63</td><td></td></tr>
+      <tr><td>PLLN</td><td>50 ~ 432</td><td></td></tr>
+      <tr><td>PLLP</td><td>2, 4, 6, 8</td><td>레지스터 값은 00, 01, 10, 11</td></tr>
+      <tr><td>PLLQ</td><td>2 ~ 15</td><td>USB OTG FS는 정확히 48 MHz, SDIO·RNG는 48 MHz 이하</td></tr>
+      <tr><td>SYSCLK / AHB (HCLK)</td><td>최대 168 MHz</td><td>Scale 1에서. Scale 2면 144 MHz</td></tr>
+      <tr><td>APB2 (PCLK2)</td><td>최대 84 MHz</td><td>타이머 클럭은 분주가 1이 아니면 ×2</td></tr>
+      <tr><td>APB1 (PCLK1)</td><td>최대 42 MHz</td><td>같음</td></tr>
+      <tr><td>플래시 대기 (2.7~3.6 V)</td><td>30 MHz마다 1 WS</td><td>0 WS ≤30, 1 ≤60, 2 ≤90, 3 ≤120, 4 ≤150, 5 ≤168 MHz</td></tr>
+    </table></div>
+
+    <h2 id="clock-pitfalls">자주 틀리는 것</h2>
+    <div class="pit"><b>클럭을 올린 뒤에 플래시 대기를 바꿈</b>순서가 거꾸로면 전환하는 순간 플래시에서 잘못 읽어 HardFault가 납니다. LATENCY가 먼저, SW 전환이 나중입니다.</div>
+    <div class="pit"><b>APB1을 /2로 둠</b>168 / 2 = 84 MHz로 APB1 한계 42 MHz의 두 배입니다. 다른 값이 다 맞아도 이 한 줄로 UART·I2C 보율이 틀어집니다. APB1은 /4.</div>
+    <div class="pit"><b>PLL이 켜진 채로 PLLCFGR을 씀</b>PLL이 돌고 있으면 쓴 값이 반영되지 않습니다. PLLON=0 상태에서 쓰고 켭니다. 이미 PLL로 돌고 있다면 먼저 HSI로 돌아간 뒤 바꿉니다.</div>
+    <div class="pit"><b>보드의 크리스털 값을 확인하지 않음</b>예제는 8 MHz 기준입니다. 25 MHz 크리스털 보드에서 PLLM=4를 쓰면 VCO 입력이 6.25 MHz로 한계를 넘습니다. 계산기에 보드 값을 넣어 보세요.</div>
+    <div class="pit"><b>타이머 클럭을 PCLK로 계산</b>APB 분주가 1이 아니면 타이머 클럭은 PCLK의 2배입니다(APB1 /4이면 타이머 84 MHz).</div>
+    <p class="src">공식 문서에서 더 보기: <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf" target="_blank" rel="noopener">RM0090</a> 7.2절(클럭), 7.3.2절(RCC_PLLCFGR), 3.5.1절(플래시 대기 상태), 5.4.1절(PWR_CR). <a class="dl" data-md="clock" href="#">옵시디언 노트로 받기 (.md)</a></p>
+  </div>
+</section>
+
+<!-- GPIO -->
+<section class="page" id="p-gpio">
+  <div class="thead"><div class="wrap">
+    <div class="crumb"><a href="#">주제</a> › GPIO</div>
+    <h1>GPIO: 핀 하나를 출력·입력·대체 기능으로</h1>
+    <p>핀마다 레지스터 몇 개의 비트 2개 또는 4개를 정하면 됩니다. 순서는 늘 같습니다: 포트 클럭 켜기 → 모드 → 출력 형태·속도·풀업 → 읽거나 쓰기.</p>
+    <nav class="toc"><a href="#gpio-regs">레지스터 지도</a><a href="#gpio-builder">핀 설정기</a><a href="#gpio-led">LED·버튼 예제</a><a href="#gpio-af">대체 기능(AF)</a><a href="#gpio-pitfalls">자주 틀리는 것</a></nav>
+  </div></div>
+  <div class="wrap">
+    <h2 id="gpio-regs">레지스터 지도</h2>
+    <div class="grid2">
+      <div class="scroll"><table>
+        <tr><th>레지스터</th><th>오프셋</th><th>핀당</th><th>값</th></tr>
+        <tr><td><code>MODER</code></td><td>0x00</td><td>2비트</td><td>00 입력 · 01 출력 · 10 대체 기능 · 11 아날로그</td></tr>
+        <tr><td><code>OTYPER</code></td><td>0x04</td><td>1비트</td><td>0 푸시풀 · 1 오픈드레인</td></tr>
+        <tr><td><code>OSPEEDR</code></td><td>0x08</td><td>2비트</td><td>00 낮음 ~ 11 매우 높음</td></tr>
+        <tr><td><code>PUPDR</code></td><td>0x0C</td><td>2비트</td><td>00 없음 · 01 풀업 · 10 풀다운</td></tr>
+        <tr><td><code>IDR</code></td><td>0x10</td><td>1비트</td><td>핀 상태 읽기</td></tr>
+        <tr><td><code>ODR</code></td><td>0x14</td><td>1비트</td><td>출력값</td></tr>
+        <tr><td><code>BSRR</code></td><td>0x18</td><td>1비트×2</td><td>아래 16비트=켜기, 위 16비트=끄기 (한 번에, 끊김 없이)</td></tr>
+        <tr><td><code>LCKR</code></td><td>0x1C</td><td>1비트</td><td>설정 잠금</td></tr>
+        <tr><td><code>AFRL</code> / <code>AFRH</code></td><td>0x20 / 0x24</td><td>4비트</td><td>핀 0~7 / 8~15의 AF0~AF15</td></tr>
+      </table></div>
+      <figure class="fig"><svg viewBox="0 0 520 250" role="img" aria-label="핀 하나의 내부 구조 그림">
+        <rect x="10" y="20" width="150" height="210" rx="12" fill="none" stroke="currentColor" opacity=".35"/>
+        <text x="85" y="44" text-anchor="middle" font-size="14" fill="currentColor">MCU 안쪽</text>
+        <rect x="30" y="60" width="110" height="34" rx="6" fill="#00b8bb"/><text x="85" y="82" text-anchor="middle" font-size="13" fill="#04222a">ODR / BSRR</text>
+        <rect x="30" y="108" width="110" height="34" rx="6" fill="#7c6cf0"/><text x="85" y="130" text-anchor="middle" font-size="13" fill="#fff">대체 기능 AFx</text>
+        <rect x="30" y="170" width="110" height="34" rx="6" fill="#e0a020"/><text x="85" y="192" text-anchor="middle" font-size="13" fill="#1d1300">IDR</text>
+        <rect x="220" y="80" width="110" height="80" rx="10" fill="none" stroke="currentColor"/><text x="275" y="112" text-anchor="middle" font-size="13" fill="currentColor">MODER가</text><text x="275" y="132" text-anchor="middle" font-size="13" fill="currentColor">고르는 스위치</text>
+        <path d="M140 77 H220 M140 125 H220" stroke="currentColor" fill="none" marker-end="url(#ah)"/>
+        <path d="M330 120 H410" stroke="currentColor" fill="none"/><circle cx="430" cy="120" r="18" fill="none" stroke="currentColor" stroke-width="2"/><text x="430" y="125" text-anchor="middle" font-size="12" fill="currentColor">핀</text>
+        <path d="M430 138 V187 H140" stroke="currentColor" fill="none" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+        <text x="370" y="104" font-size="12" fill="currentColor" opacity=".8">OTYPER·OSPEEDR</text>
+        <text x="455" y="80" font-size="12" fill="currentColor" opacity=".8">PUPDR</text><path d="M450 86 V100" stroke="currentColor"/>
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      </svg><figcaption>출력이면 ODR이, 대체 기능이면 UART·SPI 같은 주변장치가 핀을 움직입니다. 입력은 모드와 상관없이 IDR로 읽힙니다.</figcaption></figure>
+    </div>
+
+    <h2 id="gpio-builder">핀 설정기: 고르면 코드가 나옵니다</h2>
+    <div class="calc">
+      <div class="fields">
+        <label>포트<select id="gPort"></select></label>
+        <label>핀<select id="gPin"></select></label>
+        <label>모드<select id="gMode"><option value="1">출력</option><option value="0">입력</option><option value="2">대체 기능</option><option value="3">아날로그</option></select></label>
+        <label>출력 형태<select id="gType"><option value="0">푸시풀</option><option value="1">오픈드레인</option></select></label>
+        <label>속도<select id="gSpeed"><option value="0">낮음</option><option value="1">중간</option><option value="2">높음</option><option value="3">매우 높음</option></select></label>
+        <label>풀업·다운<select id="gPull"><option value="0">없음</option><option value="1">풀업</option><option value="2">풀다운</option></select></label>
+        <label>AF 번호<select id="gAf"></select></label>
+      </div>
+      <div id="gWarn"></div>
+      <pre data-copy><code id="gCode"></code></pre>
+    </div>
+
+    <h2 id="gpio-led">LED 켜기·버튼 읽기 (STM32F4 Discovery)</h2>
+    <p>STM32F4 Discovery 보드는 초록 LED가 <code>PD12</code>, 사용자 버튼이 <code>PA0</code>(누르면 High)입니다. 다른 보드는 회로도에서 핀을 확인하세요.</p>
+    <pre data-copy><code>RCC->AHB1ENR |= RCC_AHB1ENR_GPIODEN | RCC_AHB1ENR_GPIOAEN;   <span class="c">// 포트 D, A 클럭</span>
+
+GPIOD->MODER = (GPIOD->MODER & ~(3u << (12*2))) | (1u << (12*2)); <span class="c">// PD12 출력</span>
+GPIOA->MODER &= ~(3u << (0*2));                                   <span class="c">// PA0 입력 (리셋값)</span>
+
+for (;;) {
+    if (GPIOA->IDR & (1u << 0))   GPIOD->BSRR = (1u << 12);         <span class="c">// 누르면 켜기</span>
+    else                          GPIOD->BSRR = (1u << (12 + 16));  <span class="c">// 떼면 끄기</span>
+}</code></pre>
+
+    <h2 id="gpio-af">대체 기능(AF): 핀을 UART·SPI에 넘기기</h2>
+    <p>MODER를 10(대체 기능)으로 두고, AFRL/AFRH에 AF 번호를 씁니다. <b>어떤 핀이 몇 번 AF인지는 레퍼런스 매뉴얼이 아니라 칩 데이터시트의 핀 표</b>에 있습니다. 예: STM32F407에서 USART2_TX는 <code>PA2</code>의 AF7입니다.</p>
+    <pre data-copy><code>RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
+GPIOA->MODER = (GPIOA->MODER & ~(3u << (2*2))) | (2u << (2*2));   <span class="c">// PA2 = 대체 기능</span>
+GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFu << (2*4))) | (7u << (2*4)); <span class="c">// AF7 = USART2_TX</span></code></pre>
+
+    <h2 id="gpio-pitfalls">자주 틀리는 것</h2>
+    <div class="pit"><b>포트 클럭을 안 켬</b>RCC_AHB1ENR의 GPIOxEN을 켜기 전에는 레지스터에 써도 아무 일도 일어나지 않습니다. 가장 흔한 "LED가 안 켜져요"의 원인입니다.</div>
+    <div class="pit"><b>PA13·PA14를 건드려 디버거가 끊김</b>포트 A의 MODER 리셋값은 0xA800 0000으로, PA13·PA14·PA15가 이미 디버그(SWD/JTAG) 대체 기능입니다. <code>GPIOA->MODER = 값;</code>처럼 통째로 쓰면 디버거 연결이 끊깁니다. 늘 해당 비트만 지우고 씁니다. 포트 B의 PB3·PB4도 같습니다.</div>
+    <div class="pit"><b>ODR을 읽고 고쳐 쓰기(RMW)</b>인터럽트가 사이에 같은 포트를 바꾸면 그 값이 사라집니다. 켜기·끄기는 BSRR로 한 번에 씁니다.</div>
+    <div class="pit"><b>오픈드레인인데 풀업이 없음</b>오픈드레인은 Low만 만들 수 있습니다. I2C처럼 외부 풀업이 없으면 High가 되지 않습니다.</div>
+    <div class="pit"><b>AF 번호를 매뉴얼에서 찾음</b>핀별 AF 표는 칩마다 달라서 데이터시트(STM32F407 데이터시트의 대체 기능 매핑 표)에 있습니다.</div>
+    <p class="src">공식 문서에서 더 보기: <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf" target="_blank" rel="noopener">RM0090</a> 8장(GPIO), <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf" target="_blank" rel="noopener">STM32F407 데이터시트</a> 대체 기능 매핑 표, STM32F4 Discovery 사용자 설명서(UM1472). <a class="dl" data-md="gpio" href="#">옵시디언 노트로 받기 (.md)</a></p>
+  </div>
+</section>
+
+<!-- CORE -->
+<section class="page" id="p-core">
+  <div class="thead"><div class="wrap">
+    <div class="crumb"><a href="#">주제</a> › CPU 코어</div>
+    <h1>CPU 코어: Cortex-M4F가 켜져서 main까지</h1>
+    <p>STM32F407 안에는 ARM Cortex-M4 코어(단정밀도 FPU 포함, 최대 168 MHz)가 있습니다. 메모리 지도, 부트, 인터럽트(NVIC), FPU만 알면 대부분의 "왜 안 돌지?"가 풀립니다.</p>
+    <nav class="toc"><a href="#core-map">메모리 지도</a><a href="#core-boot">부트와 리셋</a><a href="#core-nvic">인터럽트(NVIC)</a><a href="#core-fpu">FPU 켜기</a><a href="#core-pitfalls">자주 틀리는 것</a></nav>
+  </div></div>
+  <div class="wrap">
+    <h2 id="core-map">메모리 지도</h2>
+    <div class="grid2">
+      <figure class="fig"><svg id="mapSvg" viewBox="0 0 520 360" role="img" aria-label="메모리 지도 그림"></svg><figcaption>주소가 낮은 곳이 아래. 크기는 비율이 아닙니다.</figcaption></figure>
+      <div class="scroll"><table>
+        <tr><th>주소</th><th>무엇</th><th>알아 둘 것</th></tr>
+        <tr><td class="mono">0x0000 0000</td><td>부트 별칭</td><td>BOOT 핀에 따라 플래시·시스템 메모리·SRAM이 여기 보임</td></tr>
+        <tr><td class="mono">0x0800 0000</td><td>플래시</td><td>프로그램이 들어가는 곳 (F407VG 1 MB)</td></tr>
+        <tr><td class="mono">0x1000 0000</td><td>CCM RAM 64 KB</td><td>CPU만 접근, <b>DMA는 못 씀</b></td></tr>
+        <tr><td class="mono">0x1FFF 0000</td><td>시스템 메모리 30 KB</td><td>ST 내장 부트로더 (UART·USB로 굽기)</td></tr>
+        <tr><td class="mono">0x2000 0000</td><td>SRAM1 112 KB</td><td>일반 변수·스택</td></tr>
+        <tr><td class="mono">0x2001 C000</td><td>SRAM2 16 KB</td><td>SRAM1 바로 뒤에 이어짐</td></tr>
+        <tr><td class="mono">0x4000 0000</td><td>주변장치</td><td>GPIOA 0x4002 0000, RCC 0x4002 3800</td></tr>
+        <tr><td class="mono">0xE000 0000</td><td>코어 내부</td><td>NVIC, SysTick, SCB(FPU 설정)</td></tr>
+      </table></div>
+    </div>
+
+    <h2 id="core-boot">부트와 리셋: 전원이 들어오면</h2>
+    <ol class="steps">
+      <li><b>BOOT 핀 읽기</b>BOOT0=0이면 플래시, BOOT0=1·BOOT1=0이면 시스템 메모리(내장 부트로더), BOOT0=1·BOOT1=1이면 SRAM에서 시작합니다.</li>
+      <li><b>스택 포인터 읽기</b>코어가 0x0000 0000의 첫 워드를 SP(스택 꼭대기)로 씁니다.</li>
+      <li><b>리셋 핸들러로 점프</b>0x0000 0004의 값(벡터 표의 Reset_Handler 주소)으로 갑니다.</li>
+      <li><b>스타트업 코드</b>.data를 플래시에서 RAM으로 복사, .bss를 0으로, <code>SystemInit()</code>(FPU·클럭 기본 설정) 후 <code>main()</code>.</li>
+    </ol>
+
+    <h2 id="core-nvic">인터럽트(NVIC)</h2>
+    <ul>
+      <li>STM32F405/407은 마스크 가능한 인터럽트 채널이 <b>82개</b>입니다(F42x/43x는 최대 91개).</li>
+      <li>우선순위 비트는 4비트, 즉 <b>16단계</b>이고 <b>숫자가 작을수록 먼저</b>입니다(0이 가장 높음).</li>
+      <li>켜는 순서: 주변장치 쪽 인터럽트 허용 비트 → <code>NVIC_SetPriority()</code> → <code>NVIC_EnableIRQ()</code>.</li>
+      <li>SysTick은 24비트 감소 카운터로, 1 ms 타이머에 많이 씁니다.</li>
+    </ul>
+    <pre data-copy><code>SysTick_Config(SystemCoreClock / 1000);    <span class="c">// 1 ms마다 SysTick_Handler</span>
+
+USART2->CR1 |= USART_CR1_RXNEIE;           <span class="c">// 주변장치 쪽 허용</span>
+NVIC_SetPriority(USART2_IRQn, 5);          <span class="c">// 0~15, 작을수록 먼저</span>
+NVIC_EnableIRQ(USART2_IRQn);</code></pre>
+
+    <h2 id="core-fpu">FPU 켜기</h2>
+    <p>FPU는 리셋 때 꺼져 있습니다. 켜지 않고 <code>float</code> 계산을 하면 HardFault(UsageFault)가 납니다. 보통 <code>SystemInit()</code>이 해 주지만, 직접 스타트업을 쓰면 넣어야 합니다.</p>
+    <pre data-copy><code>SCB->CPACR |= (3UL << 20) | (3UL << 22);   <span class="c">// CP10, CP11 전체 접근 허용</span>
+__DSB(); __ISB();                          <span class="c">// 반영될 때까지 기다림</span></code></pre>
+
+    <h2 id="core-pitfalls">자주 틀리는 것</h2>
+    <div class="pit"><b>DMA 버퍼를 CCM RAM에 둠</b>CCM(0x1000 0000)은 CPU 전용이라 DMA가 읽고 쓰지 못합니다. 링커가 스택이나 변수를 CCM에 두었다면 DMA 버퍼는 SRAM1으로 옮깁니다.</div>
+    <div class="pit"><b>우선순위 숫자를 거꾸로 이해</b>0이 가장 높습니다. 그리고 FreeRTOS 같은 RTOS는 "이 숫자보다 높은(작은) 우선순위 인터럽트에서는 RTOS 함수 금지" 규칙이 있습니다.</div>
+    <div class="pit"><b>FPU를 안 켜고 float 사용</b>컴파일러가 하드웨어 FPU 명령을 쓰도록 설정(<code>-mfpu=fpv4-sp-d16 -mfloat-abi=hard</code>)했는데 CPACR을 안 켜면 첫 float 명령에서 멈춥니다.</div>
+    <div class="pit"><b>BOOT0 핀을 띄워 둠</b>BOOT0가 떠 있으면 가끔 부트로더로 시작해서 "가끔 프로그램이 안 돈다"가 됩니다. 풀다운으로 0에 고정합니다.</div>
+    <p class="src">공식 문서에서 더 보기: <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf" target="_blank" rel="noopener">RM0090</a> 2장(메모리와 버스, 부트 모드), 12장(인터럽트), <a href="https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf" target="_blank" rel="noopener">PM0214</a>(Cortex-M4 프로그래밍: NVIC, SCB, FPU). <a class="dl" data-md="core" href="#">옵시디언 노트로 받기 (.md)</a></p>
+  </div>
+</section>
+
+<footer><div class="wrap">Kriteq 임베디드 주제 학습 · 설명·그림·코드는 이 사이트가 새로 쓴 것입니다(MIT). STM32와 ST는 STMicroelectronics의 상표이며, 이 사이트는 ST와 관계가 없습니다. 값은 공식 문서로 확인하고 쓰세요. · <a href="https://github.com/aicompany2/kriteq-embedded-second-brain">GitHub</a></div></footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const TOPICS = [
+  {id: "clock", name: "클럭", desc: "HSE·PLL로 168 MHz 만들기, 버스 분주, 플래시 대기", ready: true},
+  {id: "core", name: "CPU 코어", desc: "Cortex-M4F, 메모리 지도, 부트, NVIC, FPU", ready: true},
+  {id: "gpio", name: "GPIO", desc: "출력·입력·풀업·대체 기능, 핀 설정기", ready: true},
+  {id: "irq", name: "인터럽트·EXTI", desc: "버튼으로 인터럽트 받기", ready: false},
+  {id: "uart", name: "UART", desc: "보율 계산, printf 연결", ready: false},
+  {id: "timer", name: "타이머·PWM", desc: "주기·듀티 계산", ready: false},
+  {id: "dma", name: "DMA", desc: "스트림·채널 고르기", ready: false},
+  {id: "power", name: "전원·저전력", desc: "Sleep, Stop, Standby", ready: false},
+];
+// "하고 싶은 일" 검색: 말 → 주제의 그 절
+const INTENTS = [
+  ["168 MHz 만들기", "clock-steps", "168 mhz 최대 클럭 pll 설정 sysclk 올리기"],
+  ["PLL 값 계산", "clock-calc", "pllm plln pllp pllq vco 계산기 계산"],
+  ["플래시 대기 상태", "clock-limits", "latency wait state ws 플래시 대기"],
+  ["USB 48 MHz", "clock-limits", "usb 48 pllq sdio rng"],
+  ["버스 클럭 한계", "clock-limits", "apb1 apb2 ahb pclk 42 84 버스"],
+  ["클럭 트리", "clock-tree", "hse hsi lse lsi 클럭 소스 크리스털"],
+  ["타이머 클럭이 왜 2배", "clock-pitfalls", "타이머 클럭 2배 tim"],
+  ["LED 켜기", "gpio-led", "led 켜기 출력 핀 output 깜빡"],
+  ["버튼 읽기", "gpio-led", "버튼 입력 input 읽기 idr"],
+  ["핀을 출력으로", "gpio-builder", "출력 moder output 핀 설정"],
+  ["풀업·풀다운", "gpio-builder", "풀업 풀다운 pull up down pupdr"],
+  ["오픈드레인", "gpio-pitfalls", "오픈드레인 open drain otyper i2c"],
+  ["핀을 UART에 연결(AF)", "gpio-af", "대체 기능 af alternate afrl afrh uart spi 핀 매핑"],
+  ["BSRR로 끊김 없이", "gpio-regs", "bsrr odr atomic 원자적"],
+  ["디버거가 끊겨요", "gpio-pitfalls", "디버거 swd jtag pa13 pa14 끊김"],
+  ["메모리 지도", "core-map", "메모리 맵 주소 flash sram ccm 0x2000"],
+  ["CCM과 DMA", "core-pitfalls", "ccm dma 안됨 버퍼"],
+  ["부트 모드", "core-boot", "boot0 boot1 부트로더 부트 시작"],
+  ["리셋하면 무슨 일이", "core-boot", "리셋 reset handler 벡터 스택 startup"],
+  ["인터럽트 우선순위", "core-nvic", "nvic 우선순위 priority irq 인터럽트"],
+  ["SysTick 1 ms", "core-nvic", "systick 1ms 타이머 tick"],
+  ["FPU 켜기", "core-fpu", "fpu float hardfault cpacr 부동소수점"],
+].map(([t, a, k]) => ({t, a, k, topic: a.split("-")[0]}));
+const TNAME = Object.fromEntries(TOPICS.map(t => [t.id, t.name]));
+
+$("#topics").innerHTML = TOPICS.map(t => `<a class="topic ${t.ready ? "" : "soon"}" href="#${t.id}"><b>${t.name}</b><span>${t.desc}</span><i>${t.ready ? "공부하기 →" : "준비 중"}</i></a>`).join("");
+$("#intents").innerHTML = INTENTS.slice(0, 10).map(i => `<a href="#${i.a}">${i.t}</a>`).join("");
+
+// search
+const q = $("#q"), res = $("#res");
+let sel = 0, hits = [];
+function find(s) {
+  s = s.trim().toLowerCase();
+  if (!s) return [];
+  const words = s.split(/\s+/);
+  return INTENTS.map(i => [words.reduce((n, w) => n + ((i.t + " " + i.k).toLowerCase().includes(w) ? 1 : 0), 0), i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).map(x => x[1]).slice(0, 8);
+}
+function drawRes() {
+  res.hidden = !hits.length && !q.value.trim();
+  res.innerHTML = hits.length ? hits.map((h, i) => `<a href="#${h.a}" class="${i === sel ? "sel" : ""}">${h.t}<small>${TNAME[h.topic]}</small></a>`).join("") : (q.value.trim() ? `<a href="#">아직 없는 주제입니다. 주제 목록으로<small>준비 중인 주제는 곧 추가됩니다</small></a>` : "");
+}
+q.addEventListener("input", () => { hits = find(q.value); sel = 0; drawRes(); });
+q.addEventListener("keydown", e => {
+  if (e.key === "ArrowDown") { sel = Math.min(sel + 1, hits.length - 1); drawRes(); e.preventDefault(); }
+  if (e.key === "ArrowUp") { sel = Math.max(sel - 1, 0); drawRes(); e.preventDefault(); }
+  if (e.key === "Enter" && hits[sel]) { location.hash = hits[sel].a; }
+  if (e.key === "Escape") { res.hidden = true; }
+});
+res.addEventListener("click", () => { res.hidden = true; q.value = ""; q.blur(); });
+document.addEventListener("click", e => { if (!e.target.closest(".search")) res.hidden = true; });
+
+// routing: #clock, #clock-steps ...
+function route() {
+  const h = location.hash.slice(1) || "home";
+  const topic = TOPICS.find(t => t.ready && (h === t.id || h.startsWith(t.id + "-")));
+  const pid = topic ? topic.id : "home";
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + pid));
+  document.title = (topic ? topic.name + " · " : "") + "임베디드 주제 학습 · STM32F4";
+  const target = topic && h !== topic.id ? document.getElementById(h) : null;
+  if (target) { target.scrollIntoView({block: "start"}); target.classList.remove("flash"); void target.offsetWidth; target.classList.add("flash"); }
+  else window.scrollTo(0, 0);
+  res.hidden = true; q.value = ""; hits = [];
+}
+addEventListener("hashchange", route);
+
+// copy buttons
+document.querySelectorAll("pre[data-copy]").forEach(pre => {
+  const b = document.createElement("button"); b.className = "copy"; b.textContent = "복사";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch { b.textContent = "복사 안 됨"; } };
+  pre.append(b);
+});
+
+// clock calculator + tree drawing
+const LIM = {vin: [1, 2], vco: [100, 432], m: [2, 63], n: [50, 432], q: [2, 15], sys: 168, pclk2: 84, pclk1: 42, hse: [4, 26]};
+const num = id => parseFloat($("#" + id).value);
+const f = x => (Math.round(x * 1000) / 1000).toString();
+function clock() {
+  const hse = num("hse"), m = num("m"), n = num("n"), p = num("p"), qq = num("pq"), ahb = num("ahb"), a1 = num("apb1"), a2 = num("apb2"), usb = $("#usb").value === "1";
+  const vin = hse / m, vco = vin * n, sys = vco / p, u48 = vco / qq, hclk = sys / ahb, p1 = hclk / a1, p2 = hclk / a2;
+  const ws = Math.min(7, Math.max(0, Math.ceil(hclk / 30) - 1));
+  const C = [];
+  const rng = (name, v, [lo, hi], unit = " MHz") => C.push([v >= lo && v <= hi, `${name} ${f(v)}${unit}`, `${lo}~${hi}${unit}`]);
+  rng("HSE", hse, LIM.hse);
+  C.push([Number.isInteger(m) && m >= 2 && m <= 63, `PLLM ${m}`, "2~63 정수"]);
+  C.push([Number.isInteger(n) && n >= 50 && n <= 432, `PLLN ${n}`, "50~432 정수"]);
+  C.push([Number.isInteger(qq) && qq >= 2 && qq <= 15, `PLLQ ${qq}`, "2~15 정수"]);
+  rng("VCO 입력", vin, LIM.vin); rng("VCO 출력", vco, LIM.vco);
+  C.push([sys <= LIM.sys, `SYSCLK ${f(sys)} MHz`, `최대 ${LIM.sys}`]);
+  C.push([hclk <= LIM.sys, `AHB (HCLK) ${f(hclk)} MHz`, `최대 ${LIM.sys}`]);
+  C.push([p2 <= LIM.pclk2, `APB2 (PCLK2) ${f(p2)} MHz`, `최대 ${LIM.pclk2}`]);
+  C.push([p1 <= LIM.pclk1, `APB1 (PCLK1) ${f(p1)} MHz`, `최대 ${LIM.pclk1}`]);
+  C.push(usb ? [Math.abs(u48 - 48) < 1e-9, `PLL48CK ${f(u48)} MHz`, "USB는 정확히 48"] : [u48 <= 48, `PLL48CK ${f(u48)} MHz`, "48 이하 (SDIO·RNG)"]);
+  $("#checks").innerHTML = C.map(([ok, a, b]) => `<li><span class="${ok ? "ok" : "no"}">${ok ? "통과" : "넘음"}</span> ${a} <span style="color:var(--muted)">(${b})</span></li>`).join("") +
+    `<li>필요한 플래시 대기: <b>${ws} WS</b> (3.3 V 기준) · 타이머 클럭 APB1 ${f(a1 === 1 ? p1 : p1 * 2)} MHz, APB2 ${f(a2 === 1 ? p2 : p2 * 2)} MHz</li>`;
+  const bad = C.filter(c => !c[0]).length;
+  $("#verdict").innerHTML = bad ? `<span class="no">이대로 쓰면 안 됩니다 (${bad}개 넘음)</span>` : `<span class="ok">모든 한계 안입니다</span>`;
+  const pll = ((m & 63) | ((n & 511) << 6) | ((({2: 0, 4: 1, 6: 2, 8: 3})[p] ?? 0) << 16) | (1 << 22) | ((qq & 15) << 24)) >>> 0;
+  $("#regs").textContent = `RCC_PLLCFGR = 0x${pll.toString(16).toUpperCase().padStart(8, "0")} (소스 HSE) · FLASH_ACR.LATENCY = ${ws}`;
+  drawTree({hse, m, n, p, qq, vin, vco, sys, u48, hclk, p1, p2, ahb, a1, a2, ok: C.map(c => c[0])});
+}
+function drawTree(d) {
+  const box = (x, y, w, h, t, s, ok = true, fill = "none") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${fill}" stroke="${ok ? "currentColor" : "#d9483b"}" stroke-width="${ok ? 1.2 : 2.5}"/><text x="${x + w / 2}" y="${y + h / 2 - (s ? 3 : -5)}" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${t}</text>${s ? `<text x="${x + w / 2}" y="${y + h / 2 + 14}" text-anchor="middle" font-size="12" fill="${ok ? "currentColor" : "#d9483b"}">${s}</text>` : ""}`;
+  const ar = (x1, y1, x2, y2) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="currentColor" fill="none" marker-end="url(#ta)"/>`;
+  const okv = d.vin >= 1 && d.vin <= 2, okc = d.vco >= 100 && d.vco <= 432;
+  $("#treeSvg").innerHTML = `<defs><marker id="ta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    ${box(10, 120, 80, 50, "HSE", f(d.hse) + " MHz", true, "rgba(0,184,187,.18)")}
+    ${box(120, 120, 70, 50, "/M " + d.m, f(d.vin) + " MHz", okv)}
+    ${box(220, 110, 90, 70, "VCO ×N " + d.n, f(d.vco) + " MHz", okc, "rgba(124,108,240,.15)")}
+    ${box(340, 60, 80, 50, "/P " + d.p, "SYSCLK " + f(d.sys), d.sys <= 168)}
+    ${box(340, 200, 80, 50, "/Q " + d.qq, f(d.u48) + " MHz", d.ok[d.ok.length - 1])}
+    ${box(450, 20, 100, 44, "AHB /" + d.ahb, f(d.hclk) + " MHz", d.hclk <= 168)}
+    ${box(450, 76, 100, 44, "APB2 /" + d.a2, f(d.p2) + " MHz", d.p2 <= 84)}
+    ${box(450, 132, 100, 44, "APB1 /" + d.a1, f(d.p1) + " MHz", d.p1 <= 42)}
+    ${box(450, 210, 100, 44, "USB·SDIO", "48 MHz 필요", true)}
+    ${ar(90, 145, 118, 145)}${ar(190, 145, 218, 145)}${ar(310, 130, 338, 90)}${ar(310, 165, 338, 220)}
+    ${ar(420, 80, 448, 42)}${ar(420, 85, 448, 98)}${ar(420, 90, 448, 152)}${ar(420, 225, 448, 232)}
+    <text x="10" y="300" font-size="12" fill="currentColor" opacity=".75">빨간 테두리 = 한계를 넘은 곳</text>`;
+}
+document.querySelectorAll("#p-clock .calc input, #p-clock .calc select").forEach(e => e.addEventListener("input", clock));
+clock();
+
+// GPIO builder
+const PORTS = "ABCDEFGHI".split("");
+$("#gPort").innerHTML = PORTS.map(p => `<option ${p === "D" ? "selected" : ""}>${p}</option>`).join("");
+$("#gPin").innerHTML = [...Array(16).keys()].map(i => `<option ${i === 12 ? "selected" : ""}>${i}</option>`).join("");
+$("#gAf").innerHTML = [...Array(16).keys()].map(i => `<option value="${i}" ${i === 7 ? "selected" : ""}>AF${i}</option>`).join("");
+function gpio() {
+  const P = $("#gPort").value, n = +$("#gPin").value, mode = +$("#gMode").value, ty = +$("#gType").value, sp = +$("#gSpeed").value, pu = +$("#gPull").value, af = +$("#gAf").value;
+  const g = `GPIO${P}`, out = mode === 1 || mode === 2;
+  const L = [`RCC->AHB1ENR |= RCC_AHB1ENR_GPIO${P}EN;   // 포트 ${P} 클럭 (먼저!)`, `(void)RCC->AHB1ENR;                      // 클럭이 켜질 때까지 한 번 읽기`, "",
+    `${g}->MODER   = (${g}->MODER   & ~(3u << (${n}*2))) | (${mode}u << (${n}*2));   // ${["입력", "출력", "대체 기능", "아날로그"][mode]}`];
+  if (out) {
+    L.push(`${g}->OTYPER  = (${g}->OTYPER  & ~(1u << ${n})) | (${ty}u << ${n});           // ${ty ? "오픈드레인" : "푸시풀"}`);
+    L.push(`${g}->OSPEEDR = (${g}->OSPEEDR & ~(3u << (${n}*2))) | (${sp}u << (${n}*2));   // 속도 ${["낮음", "중간", "높음", "매우 높음"][sp]}`);
+  }
+  if (mode !== 3) L.push(`${g}->PUPDR   = (${g}->PUPDR   & ~(3u << (${n}*2))) | (${pu}u << (${n}*2));   // ${["풀업·다운 없음", "풀업", "풀다운"][pu]}`);
+  if (mode === 2) { const r = n < 8 ? 0 : 1, s = n % 8; L.push(`${g}->AFR[${r}]  = (${g}->AFR[${r}]  & ~(0xFu << (${s}*4))) | (${af}u << (${s}*4)); // AF${af} (AFR${r ? "H" : "L"})`); }
+  if (mode === 1) L.push("", `${g}->BSRR = (1u << ${n});          // P${P}${n} High`, `${g}->BSRR = (1u << (${n} + 16));   // P${P}${n} Low`);
+  if (mode === 0) L.push("", `int pressed = (${g}->IDR >> ${n}) & 1u;   // P${P}${n} 읽기`);
+  $("#gCode").textContent = L.join("\n");
+  const dbg = (P === "A" && [13, 14, 15].includes(n)) || (P === "B" && [3, 4].includes(n));
+  $("#gWarn").innerHTML = (dbg ? `<div class="pit"><b>P${P}${n}는 디버그 핀입니다</b>리셋 때부터 SWD/JTAG에 쓰이고 있어서, 바꾸면 디버거 연결이 끊길 수 있습니다${n === 13 || n === 14 ? " (PA13=SWDIO, PA14=SWCLK)" : ""}.</div>` : "") +
+    (out && ty === 1 && pu === 0 ? `<div class="pit"><b>오픈드레인인데 풀업이 없습니다</b>외부 풀업 저항이 없으면 High가 되지 않습니다.</div>` : "");
+}
+document.querySelectorAll("#p-gpio .calc select").forEach(e => e.addEventListener("input", gpio));
+gpio();
+
+// memory map drawing
+(() => {
+  const R = [["0xE000 0000", "코어 내부 (NVIC·SysTick·SCB)", "#7c6cf0"], ["0x4000 0000", "주변장치 (GPIO·RCC·UART…)", "#e0a020"], ["0x2001 C000", "SRAM2 16 KB", "#00b8bb"], ["0x2000 0000", "SRAM1 112 KB", "#00b8bb"],
+    ["0x1FFF 0000", "시스템 메모리 (부트로더)", "#8a9bb0"], ["0x1000 0000", "CCM RAM 64 KB · CPU 전용", "#3fbf8f"], ["0x0800 0000", "플래시", "#0a62c2"], ["0x0000 0000", "부트 별칭", "#8a9bb0"]];
+  $("#mapSvg").innerHTML = R.map(([a, t, c], i) => `<rect x="130" y="${10 + i * 43}" width="370" height="38" rx="6" fill="${c}" opacity=".85"/><text x="315" y="${34 + i * 43}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${t}</text><text x="120" y="${34 + i * 43}" text-anchor="end" font-size="13" fill="currentColor" font-family="IBM Plex Mono, monospace">${a}</text>`).join("");
+})();
+
+// Obsidian note download (this site's own text)
+document.querySelectorAll("a[data-md]").forEach(a => a.addEventListener("click", e => {
+  e.preventDefault();
+  const sec = document.getElementById("p-" + a.dataset.md);
+  const h1 = sec.querySelector("h1").textContent;
+  const lines = [`---\ntitle: ${h1}\nsource: Kriteq 임베디드 주제 학습\ntags: [stm32f4, ${a.dataset.md}]\n---`, `# ${h1}`, "", sec.querySelector(".thead p").textContent, ""];
+  sec.querySelector(":scope > .wrap").querySelectorAll(":scope > h2, :scope > p, :scope > ul, :scope > ol, :scope > pre, :scope > .pit, .grid2 table, :scope > .scroll table, .grid2 h3, .grid2 > div > p").forEach(el => {
+    if (el.matches("h2")) lines.push("", "## " + el.textContent, "");
+    else if (el.matches("h3")) lines.push("", "### " + el.textContent, "");
+    else if (el.matches("pre")) lines.push("```c", el.querySelector("code").innerText, "```", "");
+    else if (el.matches(".pit")) lines.push(`> [!warning] ${el.querySelector("b").textContent}`, `> ${el.textContent.replace(el.querySelector("b").textContent, "").trim()}`, "");
+    else if (el.matches("ol")) el.querySelectorAll("li").forEach((li, i) => lines.push(`${i + 1}. **${li.querySelector("b")?.textContent || ""}** ${li.textContent.replace(li.querySelector("b")?.textContent || "", "").trim()}`));
+    else if (el.matches("ul")) el.querySelectorAll("li").forEach(li => lines.push("- " + li.textContent.trim()));
+    else if (el.matches("table")) { const rows = [...el.rows].map(r => "| " + [...r.cells].map(c => c.textContent.trim().replace(/\|/g, "\\|")).join(" | ") + " |"); rows.splice(1, 0, "|" + " --- |".repeat(el.rows[0].cells.length)); lines.push(...rows, ""); }
+    else if (!el.classList.contains("src")) lines.push(el.textContent.trim(), "");
+  });
+  lines.push("", "공식 문서: " + sec.querySelector(".src").textContent.replace("옵시디언 노트로 받기 (.md)", "").replace("공식 문서에서 더 보기:", "").trim());
+  const url = URL.createObjectURL(new Blob([lines.join("\n")], {type: "text/markdown"}));
+  const dl = Object.assign(document.createElement("a"), {href: url, download: `STM32F4 ${TNAME[a.dataset.md]}.md`});
+  document.body.append(dl); dl.click(); dl.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}));
+
+route();
+}
+</script>
+</body>
+</html>
