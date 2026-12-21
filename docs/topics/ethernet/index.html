@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이더넷과 이더넷 DMA · 임베디드 주제 학습 · STM32F4</title>
+<meta name="description" content="STM32F407 이더넷 MAC이 자기 DMA와 디스크립터로 프레임을 SRAM에 주고받는 원리, RMII 핀, 프레임 모양, MDC 클럭을 RM0090 값으로 확인하며 움직이는 그림으로 배웁니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--navy:#0a2242;--teal:#00b8bb;--tdk:light-dark(#00797b,#45d9db);--bg:light-dark(#fff,#0b1626);--panel:light-dark(#f3f7fa,#12233a);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9fb0c2);--line:light-dark(#d9e3ec,#24384f);--warn:light-dark(#fff6e3,#2e2714);--bad:#d9483b;--good:light-dark(#0f8a5f,#4fd39e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif;line-height:1.2}
+h2{font-size:24px;margin:40px 0 10px;scroll-margin-top:80px}
+h3{font-size:18px;margin:22px 0 6px}
+a{color:var(--tdk)}
+code,pre,.mono{font-family:"IBM Plex Mono",monospace}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:#0d1b2a;color:#dbe7f3;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
+pre .c{color:#7fd6c8}
+.brainbox{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#b8e6e6,#1f5a5c);background:light-dark(#effafa,#0f2a30);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.brainbox b{color:var(--tdk)}
+.cite{font-size:12px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.anim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.anim svg{width:100%;height:auto;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctrl button.on{background:var(--teal);color:#04222a;border-color:var(--teal)}
+.cap{font-size:15px;min-height:48px;margin-top:8px}
+.bit{transition:fill .25s}
+input,select,button{font:inherit;font-size:16px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.brand b{font:700 19px "Space Grotesk",sans-serif}
+.brand span{font-size:13px;color:#a9c3d9}
+.search{flex:1;position:relative;min-width:240px}
+.search input{background:#13345c;border-color:#24507f;color:#fff}
+.search input::placeholder{color:#a9c3d9}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:60vh;overflow:auto}
+.results a{display:block;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.results a:hover,.results a.sel{background:var(--panel)}
+.results small{display:block;color:var(--muted)}
+.chip{font-size:13px;color:#a9c3d9}
+.hero{background:var(--navy);color:#fff;padding:36px 0 44px}
+.hero h1{font-size:clamp(30px,4.5vw,48px);margin:0 0 10px}
+.hero p{color:#c9dbea;max-width:720px;margin:0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:26px}
+.topic{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:18px;text-decoration:none;background:#13345c;color:#fff;border:1px solid #24507f;min-height:150px}
+.topic:hover{border-color:var(--teal)}
+.topic b{font:700 21px "Space Grotesk","IBM Plex Sans KR",sans-serif}
+.topic span{color:#c9dbea;font-size:14px}
+.topic i{font-style:normal;margin-top:auto;font-size:13px;color:#7ff0f1}
+.topic.soon{opacity:.55;pointer-events:none}
+.topic.soon i{color:#a9c3d9}
+.intents{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.intents a{color:#fff;background:transparent;border:1px solid #3a6493;border-radius:20px;padding:5px 12px;text-decoration:none;font-size:14px}
+.intents a:hover{border-color:var(--teal)}
+.page{display:none}.page.on{display:block}
+.thead{background:var(--navy);color:#fff;padding:26px 0 0}
+.thead h1{font-size:clamp(28px,4vw,42px);margin:4px 0 6px}
+.thead p{color:#c9dbea;max-width:760px;margin:0 0 14px}
+.crumb{color:#a9c3d9;font-size:14px}.crumb a{color:#a9c3d9}
+.toc{display:flex;gap:4px;overflow-x:auto}
+.toc a{flex:none;color:#c9dbea;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-size:15px}
+.toc a:hover{background:#13345c}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{background:var(--panel);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#04222a;font-weight:700;display:grid;place-items:center}
+.steps b{display:block}
+.pit{background:var(--warn);border-left:4px solid #e0a020;border-radius:8px;padding:10px 14px;margin:10px 0}
+.pit b{display:block}
+.calc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--muted)}
+.checks{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.checks li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+.verdict{font:700 18px "Space Grotesk",sans-serif;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700}
+.scroll{overflow-x:auto}
+.src{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+.copy{position:absolute;top:8px;right:8px;min-height:30px;font-size:12px;background:#13345c;color:#fff;border-color:#24507f}
+.flash{animation:fl 2s ease-out}
+@keyframes fl{0%{background:light-dark(#c9f3f3,#164a50)}100%{background:transparent}}
+.dl{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9a8f5;color:light-dark(#5a3fd6,#c4b5ff);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px;background:transparent}
+footer{background:var(--navy);color:#a9c3d9;padding:26px 0;font-size:14px;margin-top:50px}
+footer a{color:#c9dbea}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.chipscroll{overflow-x:auto}.chipscroll svg{min-width:820px;display:block}.chiphint{display:none;text-align:center}@media(max-width:820px){.chiphint{display:block}}
+
+.navs{display:flex;gap:12px;font-size:14px;flex-wrap:wrap}.navs a{color:#c9dbea;text-decoration:none}.navs a.here{color:#7ff0f1;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.fact{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fact .q{font-weight:700}.fact .v{font:700 20px "Space Grotesk",sans-serif;margin:4px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:12px}
+.res div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}.res b{display:block;font:700 18px "Space Grotesk",sans-serif}
+table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}table.t th{background:var(--panel)}
+.flow{stroke-dasharray:6 10;animation:flw .5s linear infinite}@keyframes flw{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion: reduce){.flow{animation:none}}
+.glow{filter:drop-shadow(0 0 6px #00b8bb)}
+
+input[type=range]{min-height:0;padding:0}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a><nav class="navs"><a href="../#clock">클럭</a><a href="../#core">CPU 코어</a><a href="../#gpio">GPIO</a><a href="../irq/">인터럽트</a><a href="../uart/">UART</a><a href="../timer/">타이머</a><a href="../dma/">DMA</a><a href="../power/">저전력</a><a href="../ethernet/" class=here>이더넷</a><a href="../esp8266/">ESP8266</a><a href="../motor/">모터</a></nav></div></header>
+<div class="thead"><div class="wrap">
+  <div class="crumb"><a href="../">주제</a> › 이더넷</div>
+  <h1>랜선으로 들어온 프레임이 SRAM에 닿기까지</h1>
+  <p>STM32F407의 이더넷은 MAC(802.3)과 <b>전용 DMA</b>로 이루어져 있고, 바깥의 PHY 칩과 MII 또는 RMII로 연결됩니다(RM0090 33.4). 일반 DMA1·2와 달리 이더넷 DMA는 스트림·채널이 아니라 SRAM에 놓인 <b>디스크립터 목록</b>을 따라 프레임을 옮깁니다(33.6). 숫자는 RM0090 Rev 23과 DS8626에서 쪽 번호와 함께 가져왔고, 그림·설명·코드는 이 사이트가 새로 만들었습니다.</p>
+  <nav class="toc"><a href="#path">프레임이 가는 길</a><a href="#ring">디스크립터 링</a><a href="#frame">프레임 모양과 속도</a><a href="#pins">RMII 핀과 겹침</a><a href="#mdc">PHY 관리(MDC)</a><a href="#code">설정 순서</a><a href="#pitfalls">자주 틀리는 것</a><a href="#sources">출처</a></nav>
+</div></div>
+
+<div class="wrap">
+  <h2 id="path">프레임이 가는 길: PHY → MAC → 이더넷 DMA → SRAM → CPU</h2>
+  <p>MAC 안에는 2 KB 수신 FIFO와 2 KB 송신 FIFO가 있고(그림 350, p.1117), 이더넷 DMA는 <b>자기만의 버스 마스터</b>로 버스 매트릭스에 붙어 SRAM·플래시·FSMC에 닿습니다(2.1.6, p.63). CPU는 프레임 하나가 다 들어온 뒤에만 인터럽트(ETH, 위치 61, 표 62 p.376)를 받습니다.</p>
+  <div class="anim">
+    <svg id="pathSvg" viewBox="0 0 1000 400" role="img" aria-label="이더넷 프레임이 PHY, RMII, MAC FIFO, 이더넷 DMA, 버스 매트릭스를 지나 SRAM 버퍼로 가고 CPU가 처리하는 애니메이션"></svg>
+    <div class="ctrl" id="dirBtns"><button data-d="rx" class="on">받기 (수신)</button><button data-d="tx">보내기 (송신)</button></div>
+    <div class="cap" id="pathCap"></div>
+  </div>
+
+  <h2 id="ring">디스크립터 링: OWN 비트 하나로 주고받기</h2>
+  <p>디스크립터마다 OWN 비트(RDES0·TDES0의 31번)가 있습니다. 1이면 DMA 차례, 0이면 CPU 차례입니다(p.1163·1172). 수신 DMA는 프레임을 채운 뒤 OWN을 0으로 돌려주고, CPU는 처리한 뒤 다시 1로 줍니다. 다음 디스크립터가 CPU 것(OWN=0)이면 DMA는 「수신 버퍼 없음」(ETH_DMASR 7번 비트 RBUS)을 세우고 멈춥니다(33.6.8, p.1169).</p>
+  <div class="anim">
+    <svg id="ringSvg" viewBox="0 0 1000 380" role="img" aria-label="수신 디스크립터 4개가 링으로 이어지고 OWN 비트에 따라 DMA와 CPU가 번갈아 쓰는 애니메이션"></svg>
+    <div class="grid2" style="margin-top:6px">
+      <label>프레임이 들어오는 빠르기 <b id="vIn"></b><input id="sIn" type="range" min="1" max="10" value="4"></label>
+      <label>CPU가 처리하는 빠르기 <b id="vCpu"></b><input id="sCpu" type="range" min="1" max="10" value="6"></label>
+    </div>
+    <div class="cap" id="ringCap"></div>
+  </div>
+
+  <h2 id="frame">프레임 모양과 100 Mbit/s에서 걸리는 시간</h2>
+  <p>802.3 프레임은 프리앰블 7바이트, SFD 1바이트, 목적지·출발지 주소 각 6바이트, 길이·종류 2바이트, 데이터 46~1500바이트, CRC 4바이트입니다(33.5.1, p.1125~1127). 프레임 사이에는 기본 96비트 시간의 간격(IFG)을 둡니다(ETH_MACCR IFG=000, p.1182). 아래 시간은 이 숫자로 계산한 값입니다.</p>
+  <div class="anim">
+    <svg id="frameSvg" viewBox="0 0 1000 220" role="img" aria-label="이더넷 프레임 필드별 바이트 막대와 전송 시간"></svg>
+    <label style="display:block;margin-top:6px">데이터 길이 <b id="vPay"></b> 바이트 <input id="sPay" type="range" min="0" max="1500" value="512"></label>
+    <div class="res" id="frameRes"></div>
+  </div>
+
+  <h2 id="pins">RMII 핀과 다른 기능과의 겹침</h2>
+  <p>RMII는 MII의 16개 대신 7개 핀으로 10/100 Mbit/s를 다룹니다(33.4.3, p.1122). 기준 클럭은 50 MHz이고 MAC과 PHY에 같은 클럭이 들어가야 합니다(p.1123). 이더넷 신호는 모두 AF11입니다(33.3, p.1116). 같은 핀의 다른 기능은 DS8626 표 9(p.64~66)에서 확인했습니다.</p>
+  <div class="grid2">
+    <div class="anim"><svg id="pinSvg" viewBox="0 0 520 360" role="img" aria-label="STM32와 PHY 사이 RMII 신호선과 MDC, MDIO"></svg></div>
+    <div style="overflow-x:auto"><table class="t" id="pinTable"></table></div>
+  </div>
+
+  <h2 id="mdc">PHY 관리선 MDC: 2.5 MHz를 넘기지 않기</h2>
+  <p>MDC·MDIO(SMI)로 PHY 레지스터를 읽고 씁니다. MDC는 최대 2.5 MHz이고(33.4.1, p.1117), HCLK 범위에 따라 ETH_MACMIIAR의 CR 값으로 나눔 수를 고릅니다(표 188, p.1120). 이더넷을 쓸 때 AHB 클럭은 25 MHz 이상이어야 합니다(p.1117 주석).</p>
+  <div class="calc"><label>HCLK (MHz) <input id="mH" type="number" value="168"></label><div class="res" id="mRes"></div></div>
+
+  <h2 id="code">설정 순서 (RM0090 33.6.1을 따라)</h2>
+  <p>아래는 레지스터 단계를 보여 주는 뼈대입니다. 실제 제품에서는 PHY 자동 협상, 디스크립터 초기화, TCP/IP 스택(lwIP 등)까지 붙여야 합니다.</p>
+  <pre data-copy><code id="codeOut"></code></pre>
+
+  <h2 id="pitfalls">자주 틀리는 것</h2>
+  <div class="pit"><b>MII/RMII 선택을 늦게 함</b>SYSCFG_PMC의 MII_RMII_SEL(23번 비트)은 이더넷이 리셋 중이거나 클럭을 켜기 전에 정해야 합니다(p.1123). 클럭부터 켜면 RMII로 바뀌지 않습니다.</div>
+  <div class="pit"><b>USART2와 핀이 겹침</b>PA2는 ETH_MDIO(AF11)이자 USART2_TX(AF7)입니다(DS8626 표 9). 이더넷과 ESP8266 같은 UART 모듈을 함께 쓰려면 UART를 다른 핀으로 옮기세요(<a href="../esp8266/">ESP8266 쪽</a>).</div>
+  <div class="pit"><b>CPU가 디스크립터를 늦게 돌려줌</b>모든 디스크립터가 CPU 것(OWN=0)이 되면 수신이 멈추고 RBUS가 섭니다(p.1169). 위 링 그림에서 CPU를 느리게 해 보세요. 디스크립터를 다시 주고 ETH_DMARPDR에 아무 값이나 써서 깨웁니다(p.1212).</div>
+  <div class="pit"><b>디스크립터·버퍼를 CCM에 둠</b>이더넷 DMA의 대상은 SRAM·플래시·FSMC입니다(2.1.6). CCM RAM은 닿지 않습니다.</div>
+  <div class="pit"><b>REF_CLK 50 MHz가 없음</b>RMII는 50 MHz 기준 클럭이 필요합니다. 외부 50 MHz 발진기를 쓰거나 PLL이 있는 PHY로 만들어야 합니다(p.1123).</div>
+
+  <h2 id="sources">출처와 저작권</h2>
+  <p>숫자와 레지스터 이름은 사실 정보로, 아래 공식 문서에서 쪽 번호와 함께 확인했습니다. RM0090 이더넷 장에는 Synopsys 저작권 부분이 포함되어 있어 글·표·그림은 전혀 옮기지 않았고, 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다.</p>
+  <ul>
+    <li>ST RM0090 Rev 23: 2.1.6 이더넷 DMA 버스 p.63, 표 62 ETH 인터럽트 p.376, 33.3 핀 p.1116, 33.4 SMI·MII·RMII p.1117~1123, 표 188 MDC p.1120, 33.5.1 프레임 p.1125~1127, IFG p.1182, 33.6 DMA p.1154~1155, TDES0 p.1163, RDES0 p.1172, 33.6.8 수신 순서 p.1169, ETH_DMABMR SR p.1212, ETH_DMARPDR p.1212, RBUS p.1216, ETH_DMAOMR ST·SR p.1218~1219, SYSCFG_PMC p.292, RCC_AHB1ENR ETHMACEN p.181. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+    <li>ST DS8626 Rev 12: 표 9 대체 기능 p.64~66. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
+  </ul>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("pre[data-copy]").forEach(pre => {
+  const b = document.createElement("button"); b.className = "copy"; b.textContent = "복사";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch { b.textContent = "복사 안 됨"; } };
+  pre.append(b);
+});
+const f = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toString();
+const box = (x, y, w, h, c, a, b, on) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${c}" fill-opacity="${on ? .33 : .12}" stroke="${on ? "#00b8bb" : c}" stroke-width="${on ? 3 : 1.4}" ${on ? 'class="glow"' : ""}/><text x="${x + w / 2}" y="${y + 22}" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">${a}</text>${b ? `<text x="${x + w / 2}" y="${y + 39}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".8">${b}</text>` : ""}`;
+const along = (pts, p) => { let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } let d = Math.max(0, Math.min(1, p)) * L, i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; } const a = pts[i], b = pts[i + 1], r = seg[i] ? Math.min(1, d / seg[i]) : 0; return [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r]; };
+const P = pts => "M" + pts.map(p => p.join(" ")).join(" L");
+
+// ---------- 1. frame path ----------
+(() => {
+  const svg = $("#pathSvg"), cap = $("#pathCap");
+  let d = "rx", t = 0, last = 0;
+  // stages for RX: [t0, t1, caption, active block, path]
+  const RX = [
+    [0, 1.4, "<b>1.</b> 랜선의 신호를 PHY 칩이 비트로 바꿔 <b>RMII</b>로 넘깁니다. 2비트씩(RXD[1:0]) 50 MHz 기준 클럭에 맞춰 들어옵니다(p.1123).", "phy", [[20, 200], [250, 200]]],
+    [1.4, 2.8, "<b>2.</b> <b>MAC</b>이 프레임을 모으며 CRC와 주소 필터를 확인하고 2 KB <b>수신 FIFO</b>에 쌓습니다(그림 350).", "mac", [[250, 200], [400, 200]]],
+    [2.8, 4.0, "<b>3.</b> <b>이더넷 DMA</b>가 지금 디스크립터를 읽습니다. OWN=1(DMA 차례)이므로 그 디스크립터가 가리키는 버퍼 주소를 씁니다(33.6.8).", "dma", [[475, 200], [580, 200], [580, 130], [760, 130]]],
+    [4.0, 5.6, "<b>4.</b> DMA가 <b>자기 버스 마스터</b>로 버스 매트릭스를 지나 SRAM 버퍼에 프레임을 씁니다. CPU는 이 동안 손대지 않습니다.", "mtx", [[475, 200], [580, 200], [580, 250], [760, 250]]],
+    [5.6, 6.8, "<b>5.</b> 다 쓰면 디스크립터에 프레임 길이(FL, RDES0 29:16)와 상태를 적고 <b>OWN=0</b>으로 CPU에 돌려줍니다(p.1172). 그리고 ETH 인터럽트를 올립니다.", "desc", [[580, 200], [580, 130], [760, 130]]],
+    [6.8, 8.4, "<b>6.</b> CPU가 버퍼의 프레임을 TCP/IP 스택(lwIP 등)에 넘기고, 디스크립터를 다시 <b>OWN=1</b>로 DMA에 돌려줍니다.", "cpu", [[760, 250], [580, 250], [580, 90]]]];
+  const TX = [
+    [0, 1.4, "<b>1.</b> CPU가 보낼 프레임을 SRAM 버퍼에 만들고, 송신 디스크립터에 버퍼 주소·길이를 적은 뒤 <b>OWN=1</b>로 DMA에 넘깁니다(TDES0 31번, p.1163).", "cpu", [[580, 90], [580, 250], [760, 250]]],
+    [1.4, 2.8, "<b>2.</b> 송신 DMA가 디스크립터를 읽어 OWN=1을 확인하고 버퍼 주소를 얻습니다.", "dma", [[760, 130], [580, 130], [580, 200], [475, 200]]],
+    [2.8, 4.4, "<b>3.</b> DMA가 버스 매트릭스를 지나 SRAM 버퍼를 읽어 MAC의 2 KB <b>송신 FIFO</b>로 옮깁니다.", "mtx", [[760, 250], [580, 250], [580, 200], [400, 200]]],
+    [4.4, 5.8, "<b>4.</b> MAC이 프리앰블·SFD를 붙이고 CRC를 계산해 프레임을 완성합니다(33.5.1).", "mac", [[400, 200], [250, 200]]],
+    [5.8, 7.0, "<b>5.</b> RMII TXD[1:0]로 2비트씩 PHY에 넘기고, PHY가 랜선 신호로 바꿉니다.", "phy", [[250, 200], [20, 200]]],
+    [7.0, 8.4, "<b>6.</b> 다 보내면 DMA가 디스크립터의 OWN을 0으로 돌려 CPU에 알립니다(p.1163). 이제 그 버퍼를 다시 쓸 수 있습니다.", "desc", [[475, 200], [580, 200], [580, 130], [760, 130]]]];
+  function draw() {
+    const S = d === "rx" ? RX : TX, st = S.find(x => t >= x[0] && t < x[1]) || S[S.length - 1], act = st[3];
+    let s = "";
+    // wire
+    s += `<path d="M20 200 H60" stroke="currentColor" stroke-opacity=".4" stroke-width="5"/><text x="18" y="186" font-size="11" fill="currentColor" opacity=".8">랜선</text>`;
+    s += box(60, 160, 130, 80, "#8a9bb0", "PHY 칩", "칩 밖 · 10/100 Mbit/s", act === "phy");
+    s += `<text x="196" y="150" font-size="10.5" font-weight="700" fill="#c9a227">RMII 7핀</text><text x="62" y="258" font-size="10" fill="currentColor" opacity=".75">REF_CLK 50 MHz (MAC·PHY 공용)</text>`;
+    for (let i = 0; i < 4; i++) s += `<line x1="190" y1="${182 + i * 12}" x2="250" y2="${182 + i * 12}" stroke="#c9a227" stroke-width="2"/>`;
+    s += `<rect x="240" y="8" width="752" height="374" rx="16" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="6 5"/><text x="252" y="372" font-size="11" fill="currentColor" opacity=".7">STM32F407</text>`;
+    s += box(260, 150, 140, 110, "#7c6cf0", "MAC 802.3", "CRC · 주소 필터", act === "mac");
+    const fifo = (t % 1) * 6;
+    s += `<text x="270" y="216" font-size="10" fill="currentColor">${d === "rx" ? "RX" : "TX"} FIFO 2 KB</text>`;
+    for (let i = 0; i < 6; i++) s += `<rect x="${270 + i * 20}" y="224" width="16" height="22" rx="2" fill="${(act === "mac" || act === (d === "rx" ? "dma" : "mtx")) && i < fifo ? "#7c6cf0" : "transparent"}" fill-opacity=".6" stroke="currentColor" stroke-opacity=".4"/>`;
+    s += box(420, 150, 110, 100, "#e0a020", "이더넷 DMA", "자기 버스 마스터", act === "dma");
+    s += `<path d="M400 200 H420 M530 200 H560 M600 130 H760 M600 250 H760 M580 90 V100" stroke="currentColor" stroke-opacity=".45" stroke-width="3"/><rect x="560" y="100" width="40" height="270" rx="8" fill="#5a6fd6" fill-opacity="${act === "mtx" ? .35 : .15}" stroke="#5a6fd6"/><text x="580" y="260" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" transform="rotate(-90 580 260)">버스 매트릭스</text>`;
+    s += box(470, 20, 170, 70, "#7c6cf0", "Cortex-M4", act === "cpu" ? (d === "rx" ? "프레임 처리 중" : "프레임 준비 중") : "다른 일", act === "cpu");
+    s += ``;
+    // SRAM: descriptor + buffer
+    s += `<rect x="740" y="20" width="240" height="300" rx="14" fill="#00b8bb" fill-opacity=".08" stroke="#00b8bb"/><text x="860" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">SRAM1</text>`;
+    const own = d === "rx" ? (t < 5.6 || t >= 8.0 ? 1 : 0) : (t >= 1.4 && t < 7.0 ? 1 : 0);
+    s += `<rect x="760" y="100" width="200" height="60" rx="8" fill="${act === "desc" ? "#00b8bb" : "transparent"}" fill-opacity=".3" stroke="currentColor" stroke-opacity=".5"/><text x="772" y="122" font-size="12" font-weight="700" fill="currentColor">${d === "rx" ? "수신" : "송신"} 디스크립터 0</text><text x="772" y="144" font-size="12" fill="currentColor">OWN = <tspan font-weight="700" fill="${own ? "#e0a020" : "#7c6cf0"}">${own} (${own ? "DMA" : "CPU"} 차례)</tspan></text>`;
+    const filled = d === "rx" ? Math.max(0, Math.min(1, (t - 4.0) / 1.6)) : (t < 2.8 ? 1 : Math.max(0, 1 - (t - 2.8) / 1.6));
+    s += `<rect x="760" y="220" width="200" height="60" rx="8" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="760" y="220" width="${200 * (d === "tx" && t < 1.4 ? t / 1.4 : filled)}" height="60" rx="8" fill="#00b8bb" fill-opacity=".4"/><text x="772" y="244" font-size="12" font-weight="700" fill="currentColor">버퍼 (프레임 데이터)</text><text x="772" y="266" font-size="11" fill="currentColor" opacity=".8">디스크립터 하나에 최대 8 KB (p.1115)</text>`;
+    s += `<path d="M860 160 V220" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 3"/><text x="866" y="196" font-size="10" fill="currentColor" opacity=".75">버퍼 주소</text>`;
+    if (d === "rx" && t >= 5.6 && t < 6.8) s += `<path d="M475 150 C475 110 520 110 520 92" fill="none" stroke="#e0a020" stroke-width="3" class="flow"/><text x="300" y="112" font-size="11" font-weight="700" fill="#e0a020">ETH 인터럽트 (위치 61)</text>`;
+    // packet
+    const p = (t - st[0]) / (st[1] - st[0]);
+    const [x, y] = along(st[4], p);
+    s += `<g transform="translate(${x},${y})"><rect x="-16" y="-9" width="32" height="18" rx="4" fill="#00b8bb" stroke="#fff" stroke-width="2" class="glow"/><text y="4" text-anchor="middle" font-size="9" font-weight="700" fill="#04222a">프레임</text></g>`;
+    svg.innerHTML = s;
+    cap.innerHTML = st[2];
+  }
+  function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt; if (t > 9.4) t = 0; draw(); requestAnimationFrame(loop); }
+  $("#dirBtns").onclick = e => { const b = e.target.closest("button"); if (!b) return; d = b.dataset.d; t = 0; [...$("#dirBtns").children].forEach(c => c.classList.toggle("on", c === b)); draw(); };
+  if (still) { t = 4.5; draw(); } else requestAnimationFrame(loop);
+})();
+
+// ---------- 2. descriptor ring ----------
+(() => {
+  const svg = $("#ringSvg"), cap = $("#ringCap");
+  const N = 4;
+  let own = [1, 1, 1, 1], dmaI = 0, cpuI = 0, inR = 4, cpuR = 6, ta = 0, tc = 0, last = 0, got = 0, lost = 0, rbus = false, flash = -1, flashT = 0;
+  const cx = 300, cy = 190, R = 130;
+  function draw() {
+    let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="2" stroke-dasharray="6 6"/>`;
+    for (let i = 0; i < N; i++) {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / N, x = cx + R * Math.cos(a), y = cy + R * Math.sin(a), o = own[i];
+      s += `<g><rect x="${x - 62}" y="${y - 30}" width="124" height="60" rx="10" fill="${o ? "#e0a020" : "#7c6cf0"}" fill-opacity="${flash === i ? .6 : .25}" stroke="${o ? "#e0a020" : "#7c6cf0"}" stroke-width="2"/><text x="${x}" y="${y - 8}" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">디스크립터 ${i}</text><text x="${x}" y="${y + 12}" text-anchor="middle" font-size="12" fill="currentColor">OWN=${o} · ${o ? "빈 칸 (DMA)" : "프레임 (CPU)"}</text></g>`;
+    }
+    const mark = (i, lab, col, off) => { const a = -Math.PI / 2 + i * 2 * Math.PI / N, x = cx + (R - 108) * Math.cos(a), y = cy + (R - 100) * Math.sin(a) + off; return `<text x="${x}" y="${y}" text-anchor="middle" font-size="12" font-weight="700" fill="${col}">● ${lab}</text>`; };
+    s += mark(dmaI, "DMA 다음", "#e0a020", -6) + mark(cpuI, "CPU 다음", "#7c6cf0", 12);
+    s += `<rect x="600" y="40" width="370" height="250" rx="12" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".2"/>
+      <text x="620" y="74" font-size="15" font-weight="700" fill="currentColor">받은 프레임 ${got}개</text>
+      <text x="620" y="104" font-size="15" font-weight="700" fill="${lost ? "#d9483b" : "currentColor"}">놓친 프레임 ${lost}개</text>
+      <text x="620" y="140" font-size="13" fill="currentColor">ETH_DMASR RBUS (7번 비트) = <tspan font-weight="700" fill="${rbus ? "#d9483b" : "var(--good)"}">${rbus ? 1 : 0}</tspan></text>
+      <text x="620" y="166" font-size="12" fill="currentColor" opacity=".8">${rbus ? "모든 칸이 CPU 차례 → 수신 DMA 멈춤 (p.1169)" : "DMA가 쓸 빈 칸이 있음"}</text>
+      <rect x="620" y="190" width="16" height="16" fill="#e0a020" fill-opacity=".5"/><text x="644" y="203" font-size="12" fill="currentColor">OWN=1: DMA가 채울 차례</text>
+      <rect x="620" y="216" width="16" height="16" fill="#7c6cf0" fill-opacity=".5"/><text x="644" y="229" font-size="12" fill="currentColor">OWN=0: CPU가 처리할 차례</text>
+      <text x="620" y="266" font-size="11" fill="currentColor" opacity=".7">놓친 프레임 수는 그림 속 흉내입니다 (실측 아님)</text>`;
+    svg.innerHTML = s;
+    $("#vIn").textContent = inR; $("#vCpu").textContent = cpuR;
+    cap.innerHTML = rbus ? "CPU가 따라가지 못해 링이 꽉 찼습니다. 들어오는 프레임은 FIFO가 넘치면 버려집니다. CPU를 빠르게 하거나 디스크립터 수를 늘리세요." : "DMA는 OWN=1인 칸을 채워 0으로 돌리고, CPU는 OWN=0인 칸을 처리해 1로 돌려줍니다. 두 화살표가 링을 따라 돕니다.";
+  }
+  function loop(now) {
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    ta += dt * inR / 3; tc += dt * cpuR / 3;
+    if (ta >= 1) { ta = 0; if (own[dmaI]) { own[dmaI] = 0; flash = dmaI; flashT = .3; got++; dmaI = (dmaI + 1) % N; rbus = false; } else { rbus = true; lost++; } }
+    if (tc >= 1) { tc = 0; if (!own[cpuI]) { own[cpuI] = 1; cpuI = (cpuI + 1) % N; if (rbus) rbus = false; } }
+    if (flashT > 0) { flashT -= dt; if (flashT <= 0) flash = -1; }
+    draw(); requestAnimationFrame(loop);
+  }
+  $("#sIn").oninput = e => { inR = +e.target.value; };
+  $("#sCpu").oninput = e => { cpuR = +e.target.value; };
+  if (still) draw(); else requestAnimationFrame(loop);
+})();
+
+// ---------- 3. frame format ----------
+(() => {
+  function upd() {
+    const pay = +$("#sPay").value, data = Math.max(46, pay), pad = data - pay;
+    const F = [["프리앰블", 7, "#8a9bb0"], ["SFD", 1, "#8a9bb0"], ["목적지 주소", 6, "#7c6cf0"], ["출발지 주소", 6, "#7c6cf0"], ["길이·종류", 2, "#e0a020"], ["데이터", pay, "#00b8bb"], ["채움", pad, "#c9a227"], ["CRC", 4, "#d9483b"]].filter(x => x[1] > 0);
+    const tot = F.reduce((a, b) => a + b[1], 0), W = 940; let x = 30, s = "";
+    const scale = W / (8 + 12 + 2 + 1500 + 4); // fixed scale to the largest frame
+    F.forEach(([t, n, c]) => { const w = Math.max(n * scale, 3); s += `<rect x="${x}" y="40" width="${w}" height="60" fill="${c}" fill-opacity=".55" stroke="#fff"/>`; if (w > 40) s += `<text x="${x + w / 2}" y="66" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${t}</text><text x="${x + w / 2}" y="84" text-anchor="middle" font-size="11" fill="currentColor">${n} B</text>`; x += w; });
+    s += `<text x="30" y="28" font-size="12" font-weight="700" fill="currentColor">한 프레임 ${tot} 바이트 (프리앰블·SFD 포함)${pad ? ` · 데이터가 46바이트보다 짧아 ${pad}바이트를 채움` : ""}</text>`;
+    s += `<text x="30" y="122" font-size="11" fill="currentColor">왼쪽 가는 줄: 프리앰블 7 · SFD 1 · 목적지 6 · 출발지 6 · 길이·종류 2 바이트, 오른쪽 끝: CRC 4 바이트</text><text x="30" y="138" font-size="11" fill="currentColor" opacity=".7">막대 폭은 가장 큰 프레임(1526 B) 기준 같은 비율입니다.</text>`;
+    const bits = tot * 8, us = bits / 100, ifg = 96 / 100, fps = 1e6 / (us + ifg), eff = pay * 8 / 100 / (us + ifg) * 100;
+    s += `<rect x="30" y="150" width="${(us / (1526 * 8 / 100 + .96)) * 900}" height="26" rx="4" fill="#00b8bb"/><rect x="${30 + (us / (1526 * 8 / 100 + .96)) * 900}" y="150" width="${(ifg / (1526 * 8 / 100 + .96)) * 900}" height="26" fill="#d9483b" fill-opacity=".5"/><text x="30" y="200" font-size="11" fill="currentColor" opacity=".8">파랑: 프레임 ${f(us, 2)} µs · 빨강: 프레임 사이 간격 96비트 = 0.96 µs (100 Mbit/s)</text>`;
+    $("#frameSvg").innerHTML = s;
+    $("#vPay").textContent = pay;
+    $("#frameRes").innerHTML = `<div><b>${f(us, 2)} µs</b>프레임 하나 (100 Mbit/s)</div><div><b>${Math.floor(fps).toLocaleString()}개/초</b>이 크기로 쉬지 않고 보낼 때</div><div><b>${f(eff, 1)} %</b>선 속도 중 실제 데이터 몫</div>`;
+  }
+  $("#sPay").oninput = upd; upd();
+})();
+
+// ---------- 4. RMII pins ----------
+(() => {
+  // RM0090 Table 186 (AF11, p.1116) + DS8626 Table 9 other functions (p.64~66)
+  const PINS = [["REF_CLK", "PA1", "USART2_RTS, UART4_RX, TIM2_CH2"], ["MDIO", "PA2", "USART2_TX (AF7), TIM2_CH3"], ["CRS_DV", "PA7", "TIM3_CH2 (AF2), SPI1_MOSI (AF5)"], ["TX_EN", "PB11 / PG11", "USART3_RX, I2C2_SDA (PB11)"], ["TXD0", "PB12 / PG13", "CAN2_RX, USART3_CK (PB12)"], ["TXD1", "PB13 / PG14", "CAN2_TX, USART3_CTS (PB13)"], ["MDC", "PC1", "-"], ["RXD0", "PC4", "-"], ["RXD1", "PC5", "-"]];
+  $("#pinTable").innerHTML = `<tr><th>RMII 신호</th><th>STM32 핀 (AF11)</th><th>같은 핀의 다른 기능</th></tr>` + PINS.map(([a, b, c]) => `<tr><td><b>${a}</b></td><td>${b}</td><td>${c}</td></tr>`).join("");
+  let t = 0, last = 0;
+  function draw() {
+    let s = `<rect x="20" y="20" width="160" height="320" rx="14" fill="#7c6cf0" fill-opacity=".1" stroke="#7c6cf0"/><text x="100" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">STM32F407</text><text x="100" y="64" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".8">MAC</text>
+      <rect x="340" y="20" width="160" height="320" rx="14" fill="#8a9bb0" fill-opacity=".12" stroke="#8a9bb0"/><text x="420" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">PHY 칩</text><text x="420" y="64" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".8">랜선 쪽</text>`;
+    const L = [["TXD[1:0]", 1, 2, "#00b8bb"], ["TX_EN", 1, 1, "#00b8bb"], ["RXD[1:0]", -1, 2, "#3fbf8f"], ["CRS_DV", -1, 1, "#3fbf8f"], ["MDC", 1, 1, "#e0a020"], ["MDIO", 0, 1, "#e0a020"], ["REF_CLK 50 MHz", 2, 1, "#d9483b"]];
+    L.forEach(([n, dir, w, c], i) => {
+      const y = 96 + i * 34;
+      s += `<line x1="180" y1="${y}" x2="340" y2="${y}" stroke="${c}" stroke-width="${w * 2}"/><text x="260" y="${y - 7}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${n}</text>`;
+      if (dir === 2) { s += `<rect x="225" y="${y + 10}" width="70" height="22" rx="4" fill="#d9483b" fill-opacity=".15" stroke="#d9483b"/><text x="260" y="${y + 25}" text-anchor="middle" font-size="10" fill="currentColor">50 MHz 발진</text><line x1="260" y1="${y + 10}" x2="260" y2="${y}" stroke="#d9483b"/>`; }
+      const ph = ((t * 1.2 + i * .17) % 1), x = dir === -1 ? 340 - ph * 160 : 180 + ph * 160;
+      if (dir !== 2) s += `<circle cx="${x}" cy="${y}" r="5" fill="${c}"/>${dir === 0 ? `<circle cx="${340 - ph * 160}" cy="${y}" r="4" fill="${c}" opacity=".6"/>` : ""}`;
+    });
+    s += `<text x="20" y="356" font-size="11" fill="currentColor" opacity=".75">파랑: 보내기 · 초록: 받기 · 주황: PHY 관리 · 빨강: 같은 50 MHz가 양쪽에</text>`;
+    $("#pinSvg").innerHTML = s;
+  }
+  function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt; draw(); requestAnimationFrame(loop); }
+  if (still) draw(); else requestAnimationFrame(loop);
+})();
+
+// ---------- 5. MDC ----------
+(() => {
+  // RM0090 Table 188 (p.1120)
+  const R = [[20, 35, 16, "010"], [35, 60, 26, "011"], [60, 100, 42, "000"], [100, 150, 62, "001"], [150, 180, 102, "100"]];
+  function upd() {
+    const h = +$("#mH").value, r = R.find(x => h >= x[0] && h <= x[1]);
+    $("#mRes").innerHTML = !r ? `<div style="border-color:#d9483b"><b style="color:#d9483b">범위 밖</b>표 188은 20~180 MHz만 있습니다. 이더넷은 AHB 25 MHz 이상이 필요합니다(p.1117).</div>` : `<div><b>CR = ${r[3]}</b>ETH_MACMIIAR (HCLK ${r[0]}~${r[1]} MHz)</div><div><b>HCLK / ${r[2]}</b>나눔 수</div><div style="border-color:${h / r[2] <= 2.5 ? "var(--line)" : "#d9483b"}"><b>${f(h / r[2], 3)} MHz</b>MDC ${h / r[2] <= 2.5 ? "≤ 2.5 MHz 통과" : "2.5 MHz 초과"}</div>${h < 25 ? `<div style="border-color:#d9483b"><b style="color:#d9483b">AHB 25 MHz 미만</b>이더넷을 쓸 수 없습니다(p.1117)</div>` : ""}`;
+  }
+  $("#mH").oninput = upd; upd();
+})();
+
+// ---------- 6. code skeleton ----------
+$("#codeOut").textContent = `// STM32F407 이더넷 RMII 초기화 뼈대 (RM0090 33.4.4, 33.6.1 순서)
+#include "stm32f4xx.h"
+
+#define RX_N 4
+#define TX_N 4
+typedef struct { volatile uint32_t des0, des1, des2, des3; } eth_desc_t;   // 디스크립터 4워드
+static eth_desc_t rx_desc[RX_N], tx_desc[TX_N];   // SRAM에 (CCM 금지, 2.1.6)
+static uint8_t rx_buf[RX_N][1524], tx_buf[TX_N][1524];
+
+void eth_init(void)
+{
+    // 1. RMII 선택은 이더넷 클럭을 켜기 전에 (p.1123)
+    RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;
+    SYSCFG->PMC  |= SYSCFG_PMC_MII_RMII_SEL;           // 23번 비트 (p.292)
+
+    // 2. GPIO: PA1 PA2 PA7 PB11 PB12 PB13 PC1 PC4 PC5 를 AF11로 (표 186, p.1116)
+    //    (포트 클럭·MODER=10·AFR=11·빠른 속도 설정은 GPIO 쪽 예제와 같음)
+
+    // 3. MAC·DMA 클럭 켜고 소프트웨어 리셋
+    RCC->AHB1ENR |= RCC_AHB1ENR_ETHMACEN | RCC_AHB1ENR_ETHMACTXEN | RCC_AHB1ENR_ETHMACRXEN;  // p.181
+    ETH->DMABMR  |= ETH_DMABMR_SR;                     // 0번 비트 (p.1212)
+    while (ETH->DMABMR & ETH_DMABMR_SR) { }            // 끝날 때까지
+
+    // 4. MDC 나눔: HCLK 168 MHz → CR=100 (/102 = 1.65 MHz ≤ 2.5 MHz, 표 188)
+    ETH->MACMIIAR = (ETH->MACMIIAR & ~ETH_MACMIIAR_CR) | ETH_MACMIIAR_CR_Div102;
+    //    여기서 MDIO로 PHY를 리셋하고 자동 협상 결과(속도·이중)를 읽음
+
+    // 5. 수신 디스크립터 링: 모두 OWN=1 로 DMA에 줌, 마지막은 처음을 가리킴 (RCH, p.1175)
+    for (int i = 0; i < RX_N; i++) {
+        rx_desc[i].des0 = 1u << 31;                        // OWN = DMA (p.1172)
+        rx_desc[i].des1 = (1u << 14) | sizeof rx_buf[i];  // RCH(다음 주소 사용) + 버퍼 크기(RBS1)
+        rx_desc[i].des2 = (uint32_t)rx_buf[i];
+        rx_desc[i].des3 = (uint32_t)&rx_desc[(i + 1) % RX_N];
+    }
+    for (int i = 0; i < TX_N; i++) {
+        tx_desc[i].des0 = 1u << 20;                        // TCH, OWN = CPU (아직 보낼 것 없음, p.1164)
+        tx_desc[i].des2 = (uint32_t)tx_buf[i];
+        tx_desc[i].des3 = (uint32_t)&tx_desc[(i + 1) % TX_N];
+    }
+    ETH->DMARDLAR = (uint32_t)rx_desc;                 // 목록 시작 주소 (33.6.1 3단계)
+    ETH->DMATDLAR = (uint32_t)tx_desc;
+
+    // 6. MAC 송수신 켜기 (속도 FES·이중 DM은 협상 결과대로), DMA 시작
+    ETH->MACCR  |= ETH_MACCR_TE | ETH_MACCR_RE;        // 3번·2번 비트 (p.1183)
+    ETH->DMAOMR |= ETH_DMAOMR_ST | ETH_DMAOMR_SR;      // 13번·1번 비트 (p.1218~1219)
+    ETH->DMAIER |= ETH_DMAIER_NISE | ETH_DMAIER_RIE;   // 수신 완료 인터럽트
+    NVIC_EnableIRQ(ETH_IRQn);                          // 위치 61 (표 62)
+}
+
+void ETH_IRQHandler(void)
+{
+    if (ETH->DMASR & ETH_DMASR_RS) {
+        ETH->DMASR = ETH_DMASR_RS | ETH_DMASR_NIS;     // 1을 써서 지움
+        // OWN=0 인 rx_desc를 차례로 읽어 프레임(길이 = des0 비트 29:16)을 스택에 넘기고
+        // 처리한 디스크립터는 des0 = 1u << 31 로 DMA에 돌려줌
+    }
+}`;
+}
+
+</script>
+</body>
+</html>
