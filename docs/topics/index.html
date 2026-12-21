@@ -419,6 +419,7 @@ const TOPICS = [
   {id: "clock", name: "클럭", desc: "HSE·PLL로 168 MHz 만들기, 버스 분주, 플래시 대기", ready: true},
   {id: "core", name: "CPU 코어", desc: "Cortex-M4F, 메모리 지도, 부트, NVIC, FPU", ready: true},
   {id: "gpio", name: "GPIO", desc: "출력·입력·풀업·대체 기능, 핀 설정기", ready: true},
+  {id: "motor", name: "모터 제어 (실습 회로)", desc: "풀다운 저항·MOSFET·모터 드라이버로 DC 모터 돌리기", ready: true, href: "motor/"},
   {id: "irq", name: "인터럽트·EXTI", desc: "버튼으로 인터럽트 받기", ready: false},
   {id: "uart", name: "UART", desc: "보율 계산, printf 연결", ready: false},
   {id: "timer", name: "타이머·PWM", desc: "주기·듀티 계산", ready: false},
@@ -459,7 +460,7 @@ const INTENTS = [
 ].map(([t, a, k]) => ({t, a, k, topic: a.split("-")[0]}));
 const TNAME = Object.fromEntries(TOPICS.map(t => [t.id, t.name]));
 
-$("#topics").innerHTML = TOPICS.map(t => `<a class="topic ${t.ready ? "" : "soon"}" href="#${t.id}"><b>${t.name}</b><span>${t.desc}</span><i>${t.ready ? "공부하기 →" : "준비 중"}</i></a>`).join("");
+$("#topics").innerHTML = TOPICS.map(t => `<a class="topic ${t.ready ? "" : "soon"}" href="${t.href || "#" + t.id}"><b>${t.name}</b><span>${t.desc}</span><i>${t.ready ? "공부하기 →" : "준비 중"}</i></a>`).join("");
 $("#intents").innerHTML = INTENTS.slice(0, 10).map(i => `<a href="#${i.a}">${i.t}</a>`).join("");
 
 // search
@@ -488,7 +489,7 @@ document.addEventListener("click", e => { if (!e.target.closest(".search")) res.
 // routing: #clock, #clock-steps ...
 function route() {
   const h = location.hash.slice(1) || "home";
-  const topic = TOPICS.find(t => t.ready && (h === t.id || h.startsWith(t.id + "-")));
+  const topic = TOPICS.find(t => t.ready && !t.href && (h === t.id || h.startsWith(t.id + "-")));
   const pid = topic ? topic.id : "home";
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + pid));
   document.title = (topic ? topic.name + " · " : "") + "임베디드 주제 학습 · STM32F4";
