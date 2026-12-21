@@ -177,7 +177,7 @@ input[type=range]{min-height:0;padding:0}
   <h2 id="sources">출처와 저작권</h2>
   <p>숫자와 레지스터 이름은 사실 정보로, 아래 공식 문서에서 쪽 번호와 함께 확인했습니다. RM0090 이더넷 장에는 Synopsys 저작권 부분이 포함되어 있어 글·표·그림은 전혀 옮기지 않았고, 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다.</p>
   <ul>
-    <li>ST RM0090 Rev 23: 2.1.6 이더넷 DMA 버스 p.63, 표 62 ETH 인터럽트 p.376, 33.3 핀 p.1116, 33.4 SMI·MII·RMII p.1117~1123, 표 188 MDC p.1120, 33.5.1 프레임 p.1125~1127, IFG p.1182, 33.6 DMA p.1154~1155, TDES0 p.1163, RDES0 p.1172, 33.6.8 수신 순서 p.1169, ETH_DMABMR SR p.1212, ETH_DMARPDR p.1212, RBUS p.1216, ETH_DMAOMR ST·SR p.1218~1219, SYSCFG_PMC p.292, RCC_AHB1ENR ETHMACEN p.181. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+    <li>ST RM0090 Rev 23: 2.1.6 이더넷 DMA 버스 p.63, 표 62 ETH 인터럽트 p.376, 33.3 핀 p.1116, 33.4 SMI·MII·RMII p.1117~1123, 표 188 MDC p.1120, 33.5.1 프레임 p.1125~1127, IFG p.1182, 33.6 DMA p.1154~1155, TDES0 p.1163, RDES0 p.1172, 33.6.8 수신 순서 p.1169, ETH_DMABMR SR p.1212, ETH_DMARPDR p.1212, RBUS p.1216, ETH_DMAOMR ST·SR p.1218~1219, SYSCFG_PMC p.292, RCC_AHB1ENR ETHMACEN p.243. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
     <li>ST DS8626 Rev 12: 표 9 대체 기능 p.64~66. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
   </ul>
 </div>
@@ -364,7 +364,7 @@ void eth_init(void)
     //    (포트 클럭·MODER=10·AFR=11·빠른 속도 설정은 GPIO 쪽 예제와 같음)
 
     // 3. MAC·DMA 클럭 켜고 소프트웨어 리셋
-    RCC->AHB1ENR |= RCC_AHB1ENR_ETHMACEN | RCC_AHB1ENR_ETHMACTXEN | RCC_AHB1ENR_ETHMACRXEN;  // p.181
+    RCC->AHB1ENR |= RCC_AHB1ENR_ETHMACEN | RCC_AHB1ENR_ETHMACTXEN | RCC_AHB1ENR_ETHMACRXEN;  // p.243
     ETH->DMABMR  |= ETH_DMABMR_SR;                     // 0번 비트 (p.1212)
     while (ETH->DMABMR & ETH_DMABMR_SR) { }            // 끝날 때까지
 

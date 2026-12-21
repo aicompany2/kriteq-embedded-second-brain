@@ -178,7 +178,7 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td
   </div>
 
   <h2 id="regs">디버거로 레지스터 읽기: 값을 넣으면 판정</h2>
-  <p>디버거로 멈춘 뒤 아래 레지스터 값을 16진수로 읽어 넣으세요(IDE의 레지스터 보기나 메모리 보기). 처음 값은 아래 「AI가 짠 코드」를 올렸을 때의 값으로, 코드에서 계산한 것입니다. 비트 자리는 RM0090의 레지스터 설명을 따랐습니다(RCC p.180·188, GPIO p.283·287, SPI_CR1 p.912~913, SPI_SR p.914).</p>
+  <p>디버거로 멈춘 뒤 아래 레지스터 값을 16진수로 읽어 넣으세요(IDE의 레지스터 보기나 메모리 보기). 처음 값은 아래 「AI가 짠 코드」를 올렸을 때의 값으로, 코드에서 계산한 것입니다. 비트 자리는 RM0090의 레지스터 설명을 따랐습니다(RCC p.243·249, GPIO p.283·287, SPI_CR1 p.912~913, SPI_SR p.914).</p>
   <div class="calc">
     <div class="regin">
       <label>RCC->AHB1ENR<input id="rAhb" value="0x00100001"></label>
@@ -218,7 +218,7 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td
   <h2 id="sources">출처와 저작권</h2>
   <p>숫자·레지스터 이름·핀 이름은 사실 정보로, 아래 공식 문서에서 확인했습니다. 문서의 글·표·그림은 옮기지 않았고, 파형 흉내·판정기·코드·설명은 모두 이 사이트가 새로 만들었습니다. 「AI가 짠 코드」는 이 사이트가 실습용으로 일부러 틀리게 쓴 것입니다. 이 사이트는 ST와 관계가 없습니다.</p>
   <ul>
-    <li>ST RM0090 Rev 23: 6.3.10 RCC_AHB1ENR (GPIOAEN bit 0, GPIOEEN bit 4) p.180~183, 6.3.14 RCC_APB2ENR (SPI1EN bit 12) p.188, 8.4.1 GPIOx_MODER p.283, 8.4.9 GPIOx_AFRL p.287, 28.3.3 마스터 설정 p.877, 주고받기 순서 p.881, SPI_CR1 p.912~913, SPI_SR p.914, SPI_DR (처음 값 0x0000) p.915. <a href="https://www.st.com/resource/en/reference_manual/dm00031020.pdf">st.com</a></li>
+    <li>ST RM0090 Rev 23: 7.3.10 RCC_AHB1ENR (GPIOAEN bit 0, GPIOEEN bit 4) p.243~245, 7.3.14 RCC_APB2ENR (SPI1EN bit 12) p.249~250, 8.4.1 GPIOx_MODER p.283, 8.4.9 GPIOx_AFRL p.287, 28.3.3 마스터 설정 p.877, 주고받기 순서 p.881, SPI_CR1 p.912~913, SPI_SR p.914, SPI_DR (처음 값 0x0000) p.915. <a href="https://www.st.com/resource/en/reference_manual/dm00031020.pdf">st.com</a></li>
     <li>ST DS8626 Rev 12: 표 9 PA5·PA6·PA7 AF5 = SPI1 p.64, 표 55 SPI 특성 p.124. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
     <li>ST UM1472 Rev 9: 7.9 가속도 센서 p.22, 표 7 PA5~7·PE3 p.26·30, 표 9 보드 개정판과 센서 p.35.</li>
     <li>ST LIS3DSH 데이터시트 DocID022405 Rev 3: SPI 특성·SDO 풀업 주석 p.14, 5.2 SPI 읽기·쓰기 p.25~27, WHO_AM_I 0x3F p.32.</li>
@@ -241,7 +241,7 @@ const MC = "#00b8bb", SC = "#e0a020", OK = "#3fbf8f", BAD = "#d9483b", CK = "#5a
 // ---------- 1. 디버깅 순서 ----------
 const STEPS = [
   ["선과 전원", "보드에 전원이 들어오고, 측정기 GND를 보드 GND에 물렸나", "눈, 멀티미터", "UM1472 표 7: 센서는 PA5·PA6·PA7·PE3에 이미 이어져 있어 따로 배선할 것은 없음 (p.26·30)"],
-  ["클럭 켜짐 (RCC)", "GPIOA·GPIOE·SPI1의 클럭 비트가 1인가", "디버거: RCC->AHB1ENR bit 0·4, RCC->APB2ENR bit 12", "RM0090 p.180~183, p.188. 클럭 비트를 먼저 보고, 다음 단계에서 MODER·AFR에 쓴 값이 실제로 들어 있는지 디버거로 직접 읽음"],
+  ["클럭 켜짐 (RCC)", "GPIOA·GPIOE·SPI1의 클럭 비트가 1인가", "디버거: RCC->AHB1ENR bit 0·4, RCC->APB2ENR bit 12", "RM0090 p.243~245, p.249~250. 클럭 비트를 먼저 보고, 다음 단계에서 MODER·AFR에 쓴 값이 실제로 들어 있는지 디버거로 직접 읽음"],
   ["핀 기능 (AF)", "PA5~7이 대체 기능(10)이고 번호가 AF5인가", "디버거: GPIOA->MODER bit 10~15, GPIOA->AFR[0] bit 20~31", "DS8626 표 9 p.64: PA5 SCK·PA6 MISO·PA7 MOSI = AF5. RM0090 p.283·287"],
   ["칩 선택 (CS)", "PE3가 출력이고, 읽는 동안 Low로 내려가는가", "로직 분석기: CS 채널", "LIS3DSH p.25: CS가 Low일 때만 SPI 통신. 통신이 없을 때 SDO는 풀업으로 High (p.14) → 0xFF"],
   ["파형 모양 (모드·속도)", "SCK가 쉴 때 High이고, 올라갈 때 읽고, 10 MHz 이하인가", "로직 분석기: SCK와 MISO, 디버거: SPI1->CR1", "LIS3DSH p.25 (= 모드 3), p.14 (최대 10 MHz). CR1의 CPOL·CPHA·BR, RM0090 p.912~913"],
@@ -378,9 +378,9 @@ function laDraw(k, hideName) {
     const A = rd("rAhb"), P = rd("rApb"), MA = rd("rModA"), AF = rd("rAfA"), ME = rd("rModE"), C = rd("rCr1"), SR = rd("rSr");
     const rows = [];
     const row = (reg, what, ok, got, cite) => rows.push(`<tr><td><code>${reg}</code></td><td>${what}</td><td class="${ok ? "okc" : "badc"}">${ok ? "맞음" : "틀림"}</td><td>${got}</td><td style="color:var(--muted)">${cite}</td></tr>`);
-    row("AHB1ENR bit 0", "GPIOA 클럭", bit(A, 0) === 1, bit(A, 0), "RM0090 p.180~183");
-    row("AHB1ENR bit 4", "GPIOE 클럭 (CS 핀 PE3)", bit(A, 4) === 1, bit(A, 4), "RM0090 p.180~183");
-    row("APB2ENR bit 12", "SPI1 클럭", bit(P, 12) === 1, bit(P, 12), "RM0090 p.188");
+    row("AHB1ENR bit 0", "GPIOA 클럭", bit(A, 0) === 1, bit(A, 0), "RM0090 p.243~245");
+    row("AHB1ENR bit 4", "GPIOE 클럭 (CS 핀 PE3)", bit(A, 4) === 1, bit(A, 4), "RM0090 p.243~245");
+    row("APB2ENR bit 12", "SPI1 클럭", bit(P, 12) === 1, bit(P, 12), "RM0090 p.249~250");
     [5, 6, 7].forEach(p => row(`GPIOA MODER${p}`, `PA${p} = 대체 기능 (10)`, fld(MA, p * 2, 2) === 2, fld(MA, p * 2, 2).toString(2).padStart(2, "0"), "RM0090 p.283"));
     [5, 6, 7].forEach(p => row(`GPIOA AFRL${p}`, `PA${p} = AF5 (SPI1)`, fld(AF, p * 4, 4) === 5, "AF" + fld(AF, p * 4, 4), "DS8626 표 9 p.64, RM0090 p.287"));
     row("GPIOE MODER3", "PE3 = 출력 (01)", fld(ME, 6, 2) === 1, fld(ME, 6, 2).toString(2).padStart(2, "0"), "RM0090 p.283");
@@ -437,7 +437,7 @@ const AI_LINES = [
   ["  return accel_read(0x0F) == 0x3F;   // 아니면 센서 없음", 6],
   ["}", 0]];
 const AI_WHY = {
-  1: ["GPIOE 클럭을 안 켬", "PE3(CS)도 쓰는데 GPIOEEN(bit 4)이 없습니다. PE3가 리셋 상태(입력)로 남아 STM32가 CS를 내리지 못합니다. CS가 High로 있으면 0xFF가 나옵니다.", "cs", "RM0090 p.181~183·p.271, LIS3DSH p.11·14"],
+  1: ["GPIOE 클럭을 안 켬", "PE3(CS)도 쓰는데 GPIOEEN(bit 4)이 없습니다. PE3가 리셋 상태(입력)로 남아 STM32가 CS를 내리지 못합니다. CS가 High로 있으면 0xFF가 나옵니다.", "cs", "RM0090 p.243~245·p.271, LIS3DSH p.11·14"],
   2: ["AF 번호가 6", "PA5~7의 SPI1은 AF5입니다. AF6이면 핀이 SPI1에 이어지지 않아 SCK가 나오지 않습니다.", "pins", "DS8626 표 9 p.64"],
   3: ["BR을 안 정함 (÷2 = 42 MHz)", "BR = 000은 84 MHz ÷ 2 = 42 MHz로 센서 최대 10 MHz를 넘습니다. (3u << 3)으로 ÷16을 넣습니다.", "fast", "RM0090 p.912, LIS3DSH p.14"],
   4: ["RXNE를 안 기다림", "DR에 쓰자마자 읽으면 아직 받은 바이트가 없어 처음 값 0x00이나 앞 바이트를 가져옵니다. RXNE를 기다린 뒤 읽습니다.", "rxne", "RM0090 p.881, p.915"],

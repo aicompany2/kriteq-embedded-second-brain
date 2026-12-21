@@ -171,7 +171,7 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td
   <h2 id="sources">출처와 저작권</h2>
   <p>숫자는 사실 정보로, 아래 공식 문서에서 쪽 번호와 함께 확인했습니다. 문서의 글·표·그림은 옮기지 않았고(차트는 표의 숫자로 이 사이트가 새로 그림), 그림·코드·설명은 모두 이 사이트가 만들었습니다.</p>
   <ul>
-    <li>ST RM0090 Rev 23: 5.3 저전력 모드 p.126~128, 표 24 모드 요약 p.128, 5.3.4 Stop p.130~132, 5.3.6 Standby p.136, PWR_CR p.141~142, PWR_CSR p.143, RCC_APB1ENR PWREN p.185, DBGMCU_CR p.1693. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+    <li>ST RM0090 Rev 23: 5.3 저전력 모드 p.126~128, 표 24 모드 요약 p.128, 5.3.4 Stop p.130~132, 5.3.6 Standby p.136, PWR_CR p.141~142, PWR_CSR p.143, RCC_APB1ENR PWREN p.247, DBGMCU_CR p.1693. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
     <li>ST DS8626 Rev 12: 표 20 Run 전류 p.87, 표 22 Sleep p.91, 표 23 Stop·표 24 Standby p.92, 표 25 VBAT p.93, 표 29 깨는 시간 p.101. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
   </ul>
 </div>
@@ -301,7 +301,7 @@ void clock_168mhz(void);                     // 클럭 쪽 예제 함수 (../#cl
 
 void stop_now(void)
 {
-    RCC->APB1ENR |= RCC_APB1ENR_PWREN;       // PWR 클럭 (RM0090 p.185)
+    RCC->APB1ENR |= RCC_APB1ENR_PWREN;       // PWR 클럭 (RM0090 p.247)
     ADC1->CR2 &= ~ADC_CR2_ADON;              // 켜 두면 Stop에서도 전류를 먹음 (p.131)
 
     PWR->CR &= ~PWR_CR_PDDS;                 // PDDS = 0 → Stop (1이면 Standby)

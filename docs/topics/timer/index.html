@@ -137,7 +137,7 @@ input[type=range]{min-height:0;padding:0}
   </div>
 
   <h2 id="calc">주파수·듀티 계산기</h2>
-  <p>PWM 주파수 = 타이머 클럭 / ((PSC + 1) × (ARR + 1)), 듀티 = CCR / (ARR + 1)입니다. 타이머 클럭은 APB 분주가 1이 아니면 PCLK의 2배입니다(RM0090 6.2, p.218). 168 MHz 기본 설정(APB1 /4, APB2 /2)에서 APB1 타이머는 84 MHz, APB2 타이머는 168 MHz입니다.</p>
+  <p>PWM 주파수 = 타이머 클럭 / ((PSC + 1) × (ARR + 1)), 듀티 = CCR / (ARR + 1)입니다. 타이머 클럭은 APB 분주가 1이 아니면 PCLK의 2배입니다(RM0090 7.2, p.218). 168 MHz 기본 설정(APB1 /4, APB2 /2)에서 APB1 타이머는 84 MHz, APB2 타이머는 168 MHz입니다.</p>
   <div class="grid2">
     <div class="calc">
       <label>타이머 <select id="tT"><option value="TIM3">TIM3 (APB1, 16비트)</option><option value="TIM4">TIM4 (APB1, 16비트)</option><option value="TIM2">TIM2 (APB1, 32비트)</option><option value="TIM5">TIM5 (APB1, 32비트)</option><option value="TIM1">TIM1 (APB2, 16비트, 고급)</option></select></label>
@@ -188,7 +188,7 @@ input[type=range]{min-height:0;padding:0}
   <h2 id="sources">출처와 저작권</h2>
   <p>숫자와 레지스터 이름은 사실 정보로, 아래 공식 문서에서 쪽 번호와 함께 확인했습니다. 문서의 글·표·그림은 옮기지 않았고, 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다.</p>
   <ul>
-    <li>ST RM0090 Rev 23: 6.2 클럭(타이머 클럭 2배) p.218, 18.2 TIM2~5 특징 p.586, 18.3.1 타임베이스 p.588, 18.3.9 PWM 모드 p.607~608, TIMx_CR1 ARPE p.624, TIMx_EGR UG p.632, TIMx_CCMR1 OC1M·OC1PE p.633, TIMx_CCER CC1E p.637, 17장 TIM1·8 BDTR MOE p.536. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+    <li>ST RM0090 Rev 23: 7.2 클럭(타이머 클럭 2배) p.218, 18.2 TIM2~5 특징 p.586, 18.3.1 타임베이스 p.588, 18.3.9 PWM 모드 p.607~608, TIMx_CR1 ARPE p.624, TIMx_EGR UG p.632, TIMx_CCMR1 OC1M·OC1PE p.633, TIMx_CCER CC1E p.637, 17.4.18 TIM1·8 BDTR MOE p.581. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
     <li>ST UM1472 Rev 9 (STM32F4DISCOVERY 사용 설명서): 사용자 LED PD12~PD15 p.21. <a href="https://www.st.com/resource/en/user_manual/um1472-discovery-kit-with-stm32f407vg-mcu-stmicroelectronics.pdf">st.com</a></li>
     <li>ST DS8626 Rev 12: 표 9 대체 기능 p.64~67. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
   </ul>

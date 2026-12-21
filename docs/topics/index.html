@@ -335,7 +335,7 @@ GPIOA->MODER = (GPIOA->MODER & ~(3u << (2*2))) | (2u << (2*2));   <span class="c
 GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFu << (2*4))) | (7u << (2*4)); <span class="c">// AF7 = USART2_TX</span></code></pre>
 
     <h2 id="gpio-pitfalls">자주 틀리는 것</h2>
-    <div class="pit"><b>포트 클럭을 안 켬</b>RCC_AHB1ENR의 GPIOxEN(RM0090 p.183)부터 켜고 설정합니다. "LED가 안 켜져요"일 때는 이 비트와, MODER에 쓴 값이 실제로 들어 있는지를 디버거로 먼저 읽어 보세요.</div>
+    <div class="pit"><b>포트 클럭을 안 켬</b>RCC_AHB1ENR의 GPIOxEN(RM0090 p.244~245)부터 켜고 설정합니다. "LED가 안 켜져요"일 때는 이 비트와, MODER에 쓴 값이 실제로 들어 있는지를 디버거로 먼저 읽어 보세요.</div>
     <div class="pit"><b>PA13·PA14를 건드려 디버거가 끊김</b>포트 A의 MODER 리셋값은 0xA800 0000으로, PA13·PA14·PA15가 이미 디버그(SWD/JTAG) 대체 기능입니다. <code>GPIOA->MODER = 값;</code>처럼 통째로 쓰면 디버거 연결이 끊깁니다. 늘 해당 비트만 지우고 씁니다. 포트 B의 PB3·PB4도 같습니다.</div>
     <div class="pit"><b>ODR을 읽고 고쳐 쓰기(RMW)</b>인터럽트가 사이에 같은 포트를 바꾸면 그 값이 사라집니다. 켜기·끄기는 BSRR로 한 번에 씁니다.</div>
     <div class="pit"><b>오픈드레인인데 풀업이 없음</b>오픈드레인은 Low만 만들 수 있습니다. I2C처럼 외부 풀업이 없으면 High가 되지 않습니다.</div>

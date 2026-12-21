@@ -159,7 +159,7 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td
   <div class="grid2">
     <div>
       <ol class="steps">
-        <li><code>RCC-&gt;AHB1ENR</code>에서 GPIO 포트 클럭, <code>RCC-&gt;APB2ENR</code>의 SYSCFGEN(14번 비트, RM0090 6.3.14 p.189)을 켭니다.</li>
+        <li><code>RCC-&gt;AHB1ENR</code>에서 GPIO 포트 클럭, <code>RCC-&gt;APB2ENR</code>의 SYSCFGEN(14번 비트, RM0090 7.3.14 p.250)을 켭니다.</li>
         <li>핀을 입력으로, 필요하면 풀업·풀다운을 겁니다(<a href="../#gpio">GPIO 쪽</a>).</li>
         <li><code>SYSCFG-&gt;EXTICR[n]</code>에 포트 번호를 씁니다. 0000 = PA … 1000 = PI (p.293).</li>
         <li><code>EXTI-&gt;IMR</code>로 줄을 열고 <code>EXTI-&gt;RTSR</code>·<code>FTSR</code>로 엣지를 고릅니다(p.383).</li>
@@ -187,7 +187,7 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td
   <h2 id="sources">출처와 저작권</h2>
   <p>숫자와 레지스터 이름은 사실 정보로, 아래 공식 문서에서 쪽 번호와 함께 확인했습니다. 문서의 글·표·그림은 옮기지 않았고, 이 쪽의 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다. 원문은 공식 사이트에서 보세요.</p>
   <ul>
-    <li>ST RM0090 Rev 23 (STM32F405/415, 407/417, 427/437, 429/439 참조 매뉴얼): 12.1 NVIC 특징 p.373, 표 62 벡터 표(F405/407용) p.374~377, 12.2 EXTI p.373·383~385, 12.3 EXTI 레지스터 p.386~388, 9.2.3~9.2.6 SYSCFG_EXTICR p.293~295, 6.3.14 RCC_APB2ENR p.189. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+    <li>ST RM0090 Rev 23 (STM32F405/415, 407/417, 427/437, 429/439 참조 매뉴얼): 12.1 NVIC 특징 p.373, 표 62 벡터 표(F405/407용) p.374~377, 12.2 EXTI p.373·383~385, 12.3 EXTI 레지스터 p.386~388, 9.2.3~9.2.6 SYSCFG_EXTICR p.293~295, 7.3.14 RCC_APB2ENR p.250. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
   </ul>
 </div>
 <script>
@@ -373,7 +373,7 @@ const cell = (x, y, v, lbl, hot) => `<rect x="${x}" y="${y}" width="34" height="
 void button_irq_init(void)
 {
     RCC->AHB1ENR |= RCC_AHB1ENR_GPIO${p}EN;          // 포트 ${p} 클럭
-    RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;          // SYSCFG 클럭 (RM0090 p.189)
+    RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;          // SYSCFG 클럭 (RM0090 p.250)
 
     GPIO${p}->MODER &= ~(3u << (${n} * 2));             // 입력 모드
     GPIO${p}->PUPDR = (GPIO${p}->PUPDR & ~(3u << (${n} * 2))) | (${pull}u << (${n} * 2)); // ${pull === 1 ? "풀업" : pull === 2 ? "풀다운" : "없음"}
