@@ -117,11 +117,11 @@ input[type=range]{min-height:0;padding:0}
 </style>
 </head>
 <body>
-<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a><nav class="navs"><a href="../#clock">클럭</a><a href="../#core">CPU 코어</a><a href="../#gpio">GPIO</a><a href="../irq/">인터럽트</a><a href="../uart/">UART</a><a href="../timer/">타이머</a><a href="../dma/">DMA</a><a href="../adc/">ADC</a><a href="../i2c/" class=here>I2C</a><a href="../power/">저전력</a><a href="../ethernet/">이더넷</a><a href="../esp8266/">ESP8266</a><a href="../motor/">모터</a><a href="../course/">3일 실습</a></nav></div></header><a class="homefab" href="../">☰ 주제 목록</a>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a><nav class="navs"><a href="../#clock">클럭</a><a href="../#core">CPU 코어</a><a href="../#gpio">GPIO</a><a href="../irq/">인터럽트</a><a href="../uart/">UART</a><a href="../timer/">타이머</a><a href="../dma/">DMA</a><a href="../adc/">ADC</a><a href="../i2c/" class=here>I2C</a><a href="../spi/">SPI</a><a href="../power/">저전력</a><a href="../ethernet/">이더넷</a><a href="../esp8266/">ESP8266</a><a href="../motor/">모터</a><a href="../course/">3일 실습</a></nav></div></header><a class="homefab" href="../">☰ 주제 목록</a>
 <div class="thead"><div class="wrap">
   <div class="crumb"><a href="../">주제</a> › I2C</div>
   <h1>두 선으로 여러 칩과 말하기: SDA·SCL과 풀업 저항</h1>
-  <p>I2C는 데이터선 <b>SDA</b>와 클럭선 <b>SCL</b> 두 개에 여러 장치를 함께 매달고, 주소로 상대를 골라 말하는 버스입니다. STM32F407의 I2C는 표준 모드(최대 100 kHz)와 빠른 모드(최대 400 kHz)를 지원하고, 컨트롤러와 타깃 둘 다 될 수 있습니다(RM0090 27.2, p.835). 예로 디스커버리 보드에 이미 붙어 있는 <b>오디오 DAC CS43L22</b>의 칩 ID를 읽습니다. 숫자는 ST RM0090 Rev 23, DS8626, UM1472, Cirrus Logic CS43L22 데이터시트(DS792F2), TI 응용 노트 SLVA689A에서 쪽 번호와 함께 가져왔고, 그림·설명·코드는 이 사이트가 새로 만들었습니다.</p>
+  <p>I2C는 데이터선 <b>SDA</b>와 클럭선 <b>SCL</b> 두 개에 여러 장치를 함께 매달고, 주소로 상대를 골라 말하는 버스입니다. STM32F407의 I2C는 표준 모드(최대 100 kHz)와 빠른 모드(최대 400 kHz)를 지원하고, 컨트롤러와 타깃 둘 다 될 수 있습니다(RM0090 27.2, p.835). 예로 디스커버리 보드(개정 B01~E01)에 붙어 있는 <b>오디오 DAC CS43L22</b>의 칩 ID를 읽습니다. 숫자는 ST RM0090 Rev 23, DS8626, UM1472, Cirrus Logic CS43L22 데이터시트(DS792F2), TI 응용 노트 SLVA689A에서 쪽 번호와 함께 가져왔고, 그림·설명·코드는 이 사이트가 새로 만들었습니다.</p>
   <nav class="toc"><a href="#wire">두 선과 풀업</a><a href="#frame">한 번의 읽기</a><a href="#speed">속도 설정 (CCR)</a><a href="#pullup">풀업 저항 고르기</a><a href="#pins">핀</a><a href="#code">코드</a><a href="#pitfalls">자주 틀리는 것</a><a href="#sources">출처</a></nav>
 </div></div>
 
@@ -144,7 +144,7 @@ input[type=range]{min-height:0;padding:0}
   </div>
 
   <h2 id="frame">한 번의 읽기: CS43L22 칩 ID 레지스터(0x01) 읽기</h2>
-  <p>CS43L22의 7비트 주소는 <b>100101 + AD0 핀</b>입니다(DS792F2 5.1, p.33). AD0가 0이면 쓰기 바이트 0x94, 읽기 바이트 0x95입니다. 레지스터를 읽을 때는 먼저 쓰기로 레지스터 번호(MAP)를 보내고, 다시 시작(Sr)해서 읽기로 받습니다(p.34). 레지스터 0x01의 위 5비트는 칩 ID <b>11100</b>, 아래 3비트는 개정판입니다(7.1, p.37). 그림의 마지막 3비트 011(B1)은 예시입니다. 아래 EV 이름은 RM0090이 소프트웨어가 할 일을 나눈 이름입니다(그림 243·244, p.844~845).</p>
+  <p>CS43L22의 7비트 주소는 <b>100101 + AD0 핀</b>입니다(DS792F2 5.1, p.33). AD0가 0이면 쓰기 바이트 0x94, 읽기 바이트 0x95입니다. 레지스터를 읽을 때는 먼저 쓰기로 레지스터 번호(MAP)를 보내고, 다시 시작(Sr)해서 읽기로 받습니다(p.34). 레지스터 0x01의 위 5비트는 칩 ID <b>11100</b>, 아래 3비트는 개정판입니다(7.1, p.37). <b>보드 개정판을 먼저 보세요.</b> UM1472 표 9(p.35)에 따르면 보드 개정 G01부터는 CS43L22가 <b>WM8904</b>로 바뀌었습니다. WM8904는 쓰기 바이트 0x34(7비트 0x1A), 최대 400 kHz, 16비트 레지스터 0x00을 읽으면 0x8904입니다(WM8904 데이터시트 Rev 4.1 p.29·120·133). 순서(쓰기 → 다시 시작 → 읽기)는 같고 주소와 받는 바이트 수만 다릅니다. 그림의 마지막 3비트 011(B1)은 예시입니다. 아래 EV 이름은 RM0090이 소프트웨어가 할 일을 나눈 이름입니다(그림 243·244, p.844~845).</p>
   <div class="anim">
     <svg id="frameSvg" viewBox="0 0 1000 360" role="img" aria-label="시작, 주소 0x94, 응답, 레지스터 번호, 다시 시작, 주소 0x95, 데이터, 응답 없음, 정지 순서로 SDA와 SCL 파형이 그려지는 애니메이션"></svg>
     <div class="ctrl"><button id="frPlay" class="on">처음부터</button><label><input type="checkbox" id="frSlow"> 소프트웨어가 늦게 답함 (SCL 늘이기)</label></div>
@@ -185,6 +185,7 @@ input[type=range]{min-height:0;padding:0}
   <div class="pit"><b>풀업 없이 칩 안 풀업만 켬</b>칩 안 풀업은 30~50 kΩ입니다(표 48). 선 용량 50 pF만 돼도 0.8473 × 40 kΩ × 50 pF ≈ 1.7 µs로 표준 모드의 1000 ns를 넘습니다. 바깥에 풀업 저항을 다세요.</div>
   <div class="pit"><b>8비트 주소와 7비트 주소를 섞음</b>CS43L22는 7비트 0x4A(AD0 = 0)이고, 선에 나가는 첫 바이트는 R/W를 붙인 0x94·0x95입니다. STM32 I2C_DR에는 R/W까지 붙인 바이트를 씁니다(p.843).</div>
   <div class="pit"><b>CS43L22에 400 kHz</b>CS43L22의 SCL 최대는 100 kHz이고 Low 4.7 µs·High 4.0 µs 이상이 필요합니다(DS792F2 p.17). 같은 버스의 가장 느린 장치에 맞추세요.</div>
+  <div class="pit"><b>보드 개정판이 다름</b>같은 디스커버리라도 개정 G01부터 오디오 DAC가 WM8904로, 가속도 센서가 IIS2DLPC로 바뀌었습니다(UM1472 표 9 p.35). 보드 뒷면 스티커의 MB997 개정(B01~G01)을 확인하고 주소를 고르세요. 이 쪽의 코드는 CS43L22(B01~E01)용입니다.</div>
   <div class="pit"><b>리셋 안 풀린 DAC</b>CS43L22는 RESET이 High로 올라간 뒤 550 ns가 지나야 시작 조건을 받습니다(p.17). 디스커버리에서는 PD4를 High로 만드세요(UM1472 표 7).</div>
   <div class="pit"><b>1바이트 읽기에서 ACK·STOP 순서</b>한 바이트만 받을 때는 ADDR을 지우기 <i>전에</i> ACK를 끄고, ADDR을 지운 <i>뒤</i> STOP을 켭니다. 순서가 바뀌면 바이트를 더 받거나 정지가 늦습니다(p.844).</div>
   <div class="pit"><b>ADDR을 안 지움</b>ADDR은 SR1을 읽고 SR2를 읽어야 지워집니다. 그동안 SCL이 Low로 붙잡혀 버스가 멈춘 것처럼 보입니다(그림 243 주석, p.844).</div>
@@ -194,8 +195,9 @@ input[type=range]{min-height:0;padding:0}
   <ul>
     <li>ST RM0090 Rev 23, 27장 I2C: 27.2 기능 p.835, 모드 p.836, 컨트롤러 순서·FREQ 하한·SCL 생성·시작 조건 p.842, 주소 보내기·보내기 모드 p.843, 그림 243·받기 모드 p.844, 그림 244 p.845, CR2 FREQ p.858, CCR p.865, TRISE p.866. 표 43 DMA1 요청 p.309. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
     <li>ST DS8626 Rev 12: 표 9 핀·AF p.60~71, 표 48 풀업·핀 용량 p.117, I2C 특성·표 54 아날로그 필터 p.123. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
-    <li>ST UM1472 Rev 9: 7.7 오디오 p.22, 표 7 PB6·PB9·PD4 p.27~29.</li>
+    <li>ST UM1472 Rev 9: 7.7 오디오 p.22, 표 7 PB6·PB9·PD4 p.27~29, 표 9 보드 개정 기록 p.35.</li>
     <li>Cirrus Logic CS43L22 데이터시트 DS792F2: I2C 타이밍 p.17, 5.1 I2C 주소 p.33, 레지스터 읽기 순서 p.34, 7.1 칩 ID p.37. <a href="https://statics.cirrus.com/pubs/proDatasheet/CS43L22_F2.pdf">cirrus.com</a></li>
+    <li>Cirrus Logic WM8904 데이터시트 Rev 4.1: 제어 인터페이스 타이밍 p.29, 장치 ID 0x34 p.120, 레지스터 0x00 = 8904h p.133. <a href="https://statics.cirrus.com/pubs/proDatasheet/WM8904_Rev4.1.pdf">cirrus.com</a></li>
     <li>Texas Instruments SLVA689A 「I2C Bus Pullup Resistor Calculation」: 식 1·5·6과 표 2-1 p.3, 예제 p.5. <a href="https://www.ti.com/lit/an/slva689/slva689.pdf">ti.com</a></li>
   </ul>
 </div>
@@ -405,7 +407,8 @@ const HI = "#3fbf8f", LO = "#d9483b", CT = "#00b8bb", TG = "#e0a020";
 
 // ---------- 6. code ----------
 $("#codeOut").innerHTML = esc(`#include "stm32f4xx.h"
-// I2C1: PB6 = SCL, PB9 = SDA (AF4) · 디스커버리에서 오디오 DAC(CS43L22)에 이어진 핀
+// I2C1: PB6 = SCL, PB9 = SDA (AF4) · 디스커버리에서 오디오 DAC에 이어진 핀
+// 보드 개정 B01~E01 = CS43L22 (이 코드), G01부터 = WM8904 (쓰기 바이트 0x34, UM1472 표 9)
 
 void i2c1_init(void) {
   RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_GPIODEN;

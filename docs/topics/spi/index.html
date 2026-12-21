@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPI (네 선 고속 직렬) · 임베디드 주제 학습 · STM32F4</title>
+<meta name="description" content="STM32F407의 SPI가 시프트 레지스터 두 개를 고리로 이어 비트를 맞바꾸는 방식, CPOL·CPHA 네 가지 모드, 디스커버리 보드 가속도 센서의 WHO_AM_I 읽기를 RM0090·DS8626·센서 데이터시트 값으로 확인하며 움직이는 그림과 계산기로 배웁니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--navy:#0a2242;--teal:#00b8bb;--tdk:light-dark(#00797b,#45d9db);--bg:light-dark(#fff,#0b1626);--panel:light-dark(#f3f7fa,#12233a);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9fb0c2);--line:light-dark(#d9e3ec,#24384f);--warn:light-dark(#fff6e3,#2e2714);--bad:#d9483b;--good:light-dark(#0f8a5f,#4fd39e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif;line-height:1.2}
+h2{font-size:24px;margin:40px 0 10px;scroll-margin-top:80px}
+h3{font-size:18px;margin:22px 0 6px}
+a{color:var(--tdk)}
+code,pre,.mono{font-family:"IBM Plex Mono",monospace}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:#0d1b2a;color:#dbe7f3;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
+pre .c{color:#7fd6c8}
+.brainbox{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#b8e6e6,#1f5a5c);background:light-dark(#effafa,#0f2a30);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.brainbox b{color:var(--tdk)}
+.cite{font-size:12px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.anim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.anim svg{width:100%;height:auto;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctrl button.on{background:var(--teal);color:#04222a;border-color:var(--teal)}
+.cap{font-size:15px;min-height:48px;margin-top:8px}
+.bit{transition:fill .25s}
+input,select,button{font:inherit;font-size:16px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.brand b{font:700 19px "Space Grotesk",sans-serif}
+.brand span{font-size:13px;color:#a9c3d9}
+.search{flex:1;position:relative;min-width:240px}
+.search input{background:#13345c;border-color:#24507f;color:#fff}
+.search input::placeholder{color:#a9c3d9}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:60vh;overflow:auto}
+.results a{display:block;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.results a:hover,.results a.sel{background:var(--panel)}
+.results small{display:block;color:var(--muted)}
+.chip{font-size:13px;color:#a9c3d9}
+.hero{background:var(--navy);color:#fff;padding:36px 0 44px}
+.hero h1{font-size:clamp(30px,4.5vw,48px);margin:0 0 10px}
+.hero p{color:#c9dbea;max-width:720px;margin:0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:26px}
+.topic{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:18px;text-decoration:none;background:#13345c;color:#fff;border:1px solid #24507f;min-height:150px}
+.topic:hover{border-color:var(--teal)}
+.topic b{font:700 21px "Space Grotesk","IBM Plex Sans KR",sans-serif}
+.topic span{color:#c9dbea;font-size:14px}
+.topic i{font-style:normal;margin-top:auto;font-size:13px;color:#7ff0f1}
+.topic.soon{opacity:.55;pointer-events:none}
+.topic.soon i{color:#a9c3d9}
+.intents{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.intents a{color:#fff;background:transparent;border:1px solid #3a6493;border-radius:20px;padding:5px 12px;text-decoration:none;font-size:14px}
+.intents a:hover{border-color:var(--teal)}
+.page{display:none}.page.on{display:block}
+.thead{background:var(--navy);color:#fff;padding:26px 0 0}
+.thead h1{font-size:clamp(28px,4vw,42px);margin:4px 0 6px}
+.thead p{color:#c9dbea;max-width:760px;margin:0 0 14px}
+.crumb{color:#a9c3d9;font-size:14px}.crumb a{color:#a9c3d9}
+.toc{display:flex;gap:4px;overflow-x:auto}
+.toc a{flex:none;color:#c9dbea;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-size:15px}
+.toc a:hover{background:#13345c}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{background:var(--panel);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#04222a;font-weight:700;display:grid;place-items:center}
+.steps b{display:block}
+.pit{background:var(--warn);border-left:4px solid #e0a020;border-radius:8px;padding:10px 14px;margin:10px 0}
+.pit b{display:block}
+.calc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--muted)}
+.checks{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.checks li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+.verdict{font:700 18px "Space Grotesk",sans-serif;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700}
+.scroll{overflow-x:auto}
+.src{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+.copy{position:absolute;top:8px;right:8px;min-height:30px;font-size:12px;background:#13345c;color:#fff;border-color:#24507f}
+.flash{animation:fl 2s ease-out}
+@keyframes fl{0%{background:light-dark(#c9f3f3,#164a50)}100%{background:transparent}}
+.dl{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9a8f5;color:light-dark(#5a3fd6,#c4b5ff);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px;background:transparent}
+footer{background:var(--navy);color:#a9c3d9;padding:26px 0;font-size:14px;margin-top:50px}
+footer a{color:#c9dbea}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.chipscroll{overflow-x:auto}.chipscroll svg{min-width:820px;display:block}.chiphint{display:none;text-align:center}@media(max-width:820px){.chiphint{display:block}}
+.homefab{position:fixed;right:16px;bottom:16px;z-index:30;background:#00b8bb;color:#04222a;font-weight:700;font-size:15px;text-decoration:none;border-radius:999px;padding:11px 18px;box-shadow:0 6px 18px rgba(0,0,0,.28)}.homefab:hover{background:#19d3d6}.homefab[hidden]{display:none}
+
+.navs{display:flex;gap:12px;font-size:14px;flex-wrap:wrap}.navs a{color:#c9dbea;text-decoration:none}.navs a.here{color:#7ff0f1;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.fact{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fact .q{font-weight:700}.fact .v{font:700 20px "Space Grotesk",sans-serif;margin:4px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:12px}
+.res div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}.res b{display:block;font:700 18px "Space Grotesk",sans-serif}
+table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}table.t th{background:var(--panel)}
+.flow{stroke-dasharray:6 10;animation:flw .5s linear infinite}@keyframes flw{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion: reduce){.flow{animation:none}}
+.glow{filter:drop-shadow(0 0 6px #00b8bb)}
+
+input[type=range]{min-height:0;padding:0}
+.wrap li,.pit{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a><nav class="navs"><a href="../#clock">클럭</a><a href="../#core">CPU 코어</a><a href="../#gpio">GPIO</a><a href="../irq/">인터럽트</a><a href="../uart/">UART</a><a href="../timer/">타이머</a><a href="../dma/">DMA</a><a href="../adc/">ADC</a><a href="../i2c/">I2C</a><a href="../spi/" class=here>SPI</a><a href="../power/">저전력</a><a href="../ethernet/">이더넷</a><a href="../esp8266/">ESP8266</a><a href="../motor/">모터</a><a href="../course/">3일 실습</a></nav></div></header><a class="homefab" href="../">☰ 주제 목록</a>
+<div class="thead"><div class="wrap">
+  <div class="crumb"><a href="../">주제</a> › SPI</div>
+  <h1>SPI: 클럭 한 번에 한 비트씩 맞바꾸기</h1>
+  <p>SPI는 마스터가 클럭(SCK)을 만들고, 마스터의 MOSI와 슬레이브의 MISO로 <b>동시에</b> 한 비트씩 주고받는 직렬 통신입니다. 상대는 주소가 아니라 칩 선택선(CS·NSS)을 Low로 내려 고릅니다(RM0090 28.3, p.872). STM32F407의 SPI1은 최대 42 Mbit/s, SPI2·3은 21 Mbit/s입니다(DS8626 p.37). 예로 디스커버리 보드의 가속도 센서에서 WHO_AM_I 레지스터를 읽습니다. 숫자는 ST RM0090 Rev 23, DS8626, UM1472와 센서 데이터시트(LIS302DL, LIS3DSH, IIS2DLPC)에서 쪽 번호와 함께 가져왔고, 그림·설명·코드는 이 사이트가 새로 만들었습니다.</p>
+  <nav class="toc"><a href="#ring">시프트 레지스터 고리</a><a href="#modes">CPOL·CPHA 모드</a><a href="#read">WHO_AM_I 읽기</a><a href="#speed">속도 계산</a><a href="#compare">I2C와 비교</a><a href="#pins">핀</a><a href="#code">코드</a><a href="#pitfalls">자주 틀리는 것</a><a href="#sources">출처</a></nav>
+</div></div>
+
+<div class="wrap">
+  <div class="facts" style="margin-top:18px">
+    <div class="fact"><div class="q">SPI1 최대 클럭</div><div class="v">42 MHz</div><span class="cite">마스터, 2.7~3.6 V, DS8626 표 55 p.124 (SPI2·3은 21 MHz)</span></div>
+    <div class="fact"><div class="q">클럭 나눔 BR</div><div class="v">÷2 ~ ÷256</div><span class="cite">8단계, SPI_CR1 BR[2:0], RM0090 p.912</span></div>
+    <div class="fact"><div class="q">모드</div><div class="v">CPOL × CPHA = 4가지</div><span class="cite">RM0090 p.872~873</span></div>
+    <div class="fact"><div class="q">SPI1 핀</div><div class="v">PA5 SCK · PA6 MISO · PA7 MOSI</div><span class="cite">AF5, DS8626 표 9 p.64 (PB3·4·5도 가능)</span></div>
+    <div class="fact"><div class="q">SPI1 DMA</div><div class="v">DMA2 채널 3</div><span class="cite">RX 스트림 0·2, TX 스트림 3·5, RM0090 표 44 p.310</span></div>
+    <div class="fact"><div class="q">보드 가속도 센서 최대</div><div class="v">10 MHz</div><span class="cite">LIS3DSH p.14, IIS2DLPC p.15, LIS302DL p.12</span></div>
+  </div>
+
+  <h2 id="ring">시프트 레지스터 두 개가 고리처럼 돈다</h2>
+  <p>마스터와 슬레이브는 각각 8비트 시프트 레지스터를 가지고, MOSI끼리, MISO끼리 이어져 있습니다. 클럭 한 번마다 마스터의 맨 위 비트가 슬레이브로 가고, 슬레이브의 맨 위 비트가 마스터로 옵니다(RM0090 그림 247 설명, p.872). 그래서 <b>보내기만 해도 받고, 받으려면 무언가를 보내야</b> 합니다. 아래는 센서에 「레지스터 0x0F를 읽겠다」(0x8F)를 보내고, 아무 값(0x00)을 보내며 답을 받는 16클럭입니다.</p>
+  <div class="anim">
+    <svg id="ringSvg" viewBox="0 0 1000 340" role="img" aria-label="마스터와 센서의 8비트 시프트 레지스터가 MOSI와 MISO로 이어져 클럭마다 한 비트씩 맞바뀌는 애니메이션"></svg>
+    <div class="cap" id="ringCap"></div>
+  </div>
+
+  <h2 id="modes">CPOL·CPHA: 쉴 때 클럭 높이와 읽는 순간</h2>
+  <p><b>CPOL</b>은 쉬는 동안 SCK의 높이(0이면 Low, 1이면 High), <b>CPHA</b>는 첫 번째 변화에서 읽을지(0) 두 번째 변화에서 읽을지(1)입니다(p.872~873). 디스커버리의 가속도 센서들은 「CS가 High일 때 SPC는 High로 멈춰 있고, 데이터는 SPC가 떨어질 때 바뀌며 올라갈 때 읽는다」고 적습니다(LIS3DSH 5.2 p.25, IIS2DLPC 6.2 p.41). 쉬는 높이 High = CPOL 1, 올라가는 변화가 두 번째 = CPHA 1입니다. 모드를 바꿔 STM32가 읽는 순간(점)이 어디에 오는지 보세요.</p>
+  <div class="anim">
+    <svg id="modeSvg" viewBox="0 0 1000 300" role="img" aria-label="선택한 CPOL·CPHA 모드에서 SCK 파형과 센서가 내보내는 데이터, STM32가 읽는 순간을 표시"></svg>
+    <div class="ctrl" id="modeBtns"><button data-m="0">모드 0 (CPOL 0, CPHA 0)</button><button data-m="1">모드 1 (0, 1)</button><button data-m="2">모드 2 (1, 0)</button><button data-m="3" class="on">모드 3 (1, 1)</button></div>
+    <div class="cap" id="modeCap"></div>
+  </div>
+
+  <h2 id="read">WHO_AM_I 읽기: CS · SCK · MOSI · MISO 16클럭</h2>
+  <p>센서 쪽 읽기는 16클럭입니다. 첫 비트(센서 문서의 bit 0)가 <b>RW = 1(읽기)</b>, 다음 7비트가 레지스터 주소, 그 뒤 8클럭 동안 센서가 SDO(=MISO)로 값을 내보냅니다(LIS3DSH p.25~26, IIS2DLPC p.41~42). LIS302DL은 두 번째 비트가 주소 자동 증가(MS)이고 주소가 6비트지만, 0x0F를 한 번 읽는 첫 바이트는 똑같이 0x8F입니다(LIS302DL p.21). 디스커버리 보드는 개정판마다 센서가 다릅니다(UM1472 표 9 p.35).</p>
+  <div class="anim">
+    <svg id="readSvg" viewBox="0 0 1000 340" role="img" aria-label="CS가 내려가고 SCK 16번 동안 MOSI로 0x8F를 보내고 MISO로 WHO_AM_I 값을 받는 파형"></svg>
+    <div class="ctrl" id="devBtns"><button data-d="0">B01 · LIS302DL</button><button data-d="1" class="on">B02~E01 · LIS3DSH</button><button data-d="2">G01 · IIS2DLPC</button></div>
+    <div class="cap" id="readCap"></div>
+  </div>
+
+  <h2 id="speed">속도 계산기: 나눔값 고르기</h2>
+  <p>SCK = 버스 클럭 ÷ (2, 4, 8 … 256)입니다(BR, p.912). SPI1은 APB2(최대 84 MHz), SPI2·3은 APB1(최대 42 MHz)에 있습니다. APB2 84 MHz에서 ÷8은 10.5 MHz라 센서의 10 MHz를 넘고, <b>÷16 = 5.25 MHz</b>가 넘지 않는 가장 빠른 값입니다.</p>
+  <div class="calc">
+    <label>SPI <select id="sS"><option value="1" selected>SPI1 (APB2)</option><option value="2">SPI2·3 (APB1)</option></select></label>
+    <label>버스 클럭 (MHz) <input id="sP" type="number" value="84" min="1" max="84"></label>
+    <label>나눔 BR <select id="sB"><option value="0">000 ÷2</option><option value="1">001 ÷4</option><option value="2">010 ÷8</option><option value="3" selected>011 ÷16</option><option value="4">100 ÷32</option><option value="5">101 ÷64</option><option value="6">110 ÷128</option><option value="7">111 ÷256</option></select></label>
+    <label>상대 장치 최대 (MHz) <input id="sD" type="number" value="10" min="0.1" step="0.1"></label>
+    <label>한 번에 옮길 바이트 <input id="sN" type="number" value="6" min="1" max="65535"></label>
+    <div class="res" id="sRes"></div>
+  </div>
+
+  <h2 id="compare">I2C와 무엇이 다른가</h2>
+  <p>둘 다 칩끼리 짧은 거리에서 쓰는 직렬 통신이지만 고르는 기준이 다릅니다. 표의 숫자는 이 사이트의 <a href="../i2c/">I2C 쪽</a>과 이 쪽의 출처에서 왔습니다.</p>
+  <div style="overflow-x:auto"><table class="t" id="cmpTable"></table></div>
+
+  <h2 id="pins">SPI 핀과 디스커버리 보드</h2>
+  <p>디스커버리에서 SPI1의 PA5·PA6·PA7은 가속도 센서의 SPC·SDO·SDI에, PE3은 센서의 CS에, PE0·PE1은 센서 인터럽트 INT1·INT2에 이어져 있습니다(UM1472 표 7 p.26·30). PA7은 이더넷 RMII의 CRS_DV이기도 해서, 이더넷과 함께 쓰면 SPI1을 PB3·PB4·PB5로 옮겨야 합니다.</p>
+  <div style="overflow-x:auto"><table class="t" id="pinTable"></table></div>
+
+  <h2 id="code">코드: SPI1 초기화 + 센서 레지스터 읽기</h2>
+  <p>RM0090의 마스터 설정 순서(28.3.3, p.877)와 주고받기 순서(p.881)를 따랐습니다. CS는 하드웨어 NSS 대신 GPIO(PE3)로 직접 내리고 올립니다(SSM = SSI = 1, p.872).</p>
+  <pre data-copy><code id="codeOut"></code></pre>
+
+  <h2 id="pitfalls">자주 틀리는 것</h2>
+  <div class="pit"><b>받기만 하려고 아무것도 안 보냄</b>마스터가 DR에 쓰지 않으면 클럭이 나가지 않아 슬레이브도 보낼 수 없습니다. 받을 바이트 수만큼 아무 값(0x00 등)을 보냅니다.</div>
+  <div class="pit"><b>RXNE를 안 읽음</b>받은 값을 DR에서 읽지 않고 계속 보내면 OVR이 섭니다. 이때 받기 버퍼는 새 바이트로 바뀌지 않고 그 뒤 바이트는 모두 사라집니다. OVR은 DR을 읽고 SR을 읽어 지웁니다(p.892). 한 바이트 보낼 때마다 RXNE를 기다려 DR을 읽으세요(p.881).</div>
+  <div class="pit"><b>CS를 너무 일찍 올림</b>마지막 바이트는 TXE가 선 뒤에도 아직 나가는 중입니다. TXE = 1 다음 BSY = 0까지 기다린 뒤 CS를 올리거나 SPI를 끕니다(p.881 5번).</div>
+  <div class="pit"><b>SPI가 켜진 채 CPOL·CPHA를 바꿈</b>모드를 바꾸기 전에 SPE를 0으로 꺼야 합니다(p.873 주석).</div>
+  <div class="pit"><b>MSTR이 저절로 꺼짐 (MODF)</b>하드웨어 NSS 모드에서 마스터의 NSS 입력이 Low가 되면 마스터 모드 고장(MODF)이 나 MSTR·SPE가 풀립니다(p.891). CS를 GPIO로 직접 다룰 때는 SSM = 1, SSI = 1로 둡니다.</div>
+  <div class="pit"><b>센서 문서의 bit 0</b>센서 데이터시트는 「선에 처음 나가는 비트」를 bit 0(RW)이라 부릅니다. STM32에서는 MSB부터 보내므로(LSBFIRST = 0) 바이트의 맨 위 비트가 RW, 즉 0x80 | 주소입니다.</div>
+
+  <h2 id="sources">출처와 저작권</h2>
+  <p>숫자·레지스터 이름·핀 이름은 사실 정보로, 아래 공식 문서에서 확인했습니다. 문서의 글·표·그림은 옮기지 않았고 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다. 이 사이트는 ST와 관계가 없습니다.</p>
+  <ul>
+    <li>ST RM0090 Rev 23, 28장 SPI: 28.2 기능 p.869, 그림 247·NSS 관리·CPOL/CPHA p.872~873, 28.3.3 마스터 설정 p.877, 주고받기 순서 p.881, 상태 플래그 p.887~888, MODF p.891, SPI_CR1 BR·SSM·SSI·MSTR p.912, CPOL·CPHA p.913, SPI_SR BSY p.914. 표 44 DMA2 요청 p.310. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+    <li>ST DS8626 Rev 12: SPI 개요 p.37, 표 9 핀·AF p.64~66, 표 55 SPI 특성 p.124~125. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
+    <li>ST UM1472 Rev 9: 7.9 가속도 센서 p.22, 표 7 PA5~7·PE0·PE1·PE3 p.26·30, 표 9 보드 개정 기록 p.35.</li>
+    <li>ST LIS3DSH 데이터시트 DocID022405 Rev 3: SPI 특성 p.14, 5.2 SPI p.25~26, WHO_AM_I p.29·32. <a href="https://www.st.com/resource/en/datasheet/lis3dsh.pdf">st.com</a></li>
+    <li>ST IIS2DLPC 데이터시트 DocID031788 Rev 4: SPI 특성 p.15, 6.2 SPI p.41~42, WHO_AM_I p.45·47. <a href="https://www.st.com/resource/en/datasheet/iis2dlpc.pdf">st.com</a></li>
+    <li>ST LIS302DL 데이터시트 Rev 4: SPI 특성 p.12, SPI 읽기·쓰기 p.21, WHO_AM_I p.24·26. <a href="https://www.st.com/resource/en/datasheet/lis302dl.pdf">st.com</a></li>
+  </ul>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("pre[data-copy]").forEach(pre => {
+  const b = document.createElement("button"); b.className = "copy"; b.textContent = "복사";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch { b.textContent = "복사 안 됨"; } };
+  pre.append(b);
+});
+const f = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString();
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const along = (pts, p) => { let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } let d = Math.max(0, Math.min(1, p)) * L, i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; } const a = pts[i], b = pts[i + 1], r = seg[i] ? Math.min(1, d / seg[i]) : 0; return [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r]; };
+const loopRaf = fn => { let last = 0; const g = now => { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; fn(dt); requestAnimationFrame(g); }; requestAnimationFrame(g); };
+const MC = "#00b8bb", SC = "#e0a020", OK = "#3fbf8f", BAD = "#d9483b", CK = "#5a6fd6";
+const bits8 = v => Array.from({length: 8}, (_, i) => (v >> (7 - i)) & 1);
+const hex = v => "0x" + v.toString(16).toUpperCase().padStart(2, "0");
+
+// ---------- 1. shift-register ring ----------
+(() => {
+  const svg = $("#ringSvg"), cap = $("#ringCap"), WHO = 0x3F;
+  const CW = 44, MX = 70, SX = 590, Y = 130;
+  let m, s, clk, t, hold;
+  const reset = () => { m = bits8(0x8F).map(b => ({b, o: "m"})); s = Array.from({length: 8}, () => ({b: "x", o: "u"})); clk = 0; t = 0; hold = 0; };
+  reset();
+  const MOSI = [[MX + 20, Y], [MX + 20, 70], [SX + 7 * CW + 20, 70], [SX + 7 * CW + 20, Y]];
+  const MISO = [[SX + 20, Y + 40], [SX + 20, 260], [MX + 7 * CW + 20, 260], [MX + 7 * CW + 20, Y + 40]];
+  const cell = (x, c, k) => `<rect x="${x}" y="${Y}" width="40" height="40" rx="6" fill="${c.o === "m" ? MC : c.o === "s" ? SC : "#8a9bb0"}" fill-opacity="${c.o === "u" ? .15 : .3}" stroke="currentColor" stroke-opacity=".35"/><text x="${x + 20}" y="${Y + 27}" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor" font-family="IBM Plex Mono">${c.b}</text>${k === 0 ? `<text x="${x + 20}" y="${Y + 58}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">MSB</text>` : k === 7 ? `<text x="${x + 20}" y="${Y + 58}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">LSB</text>` : ""}`;
+  const val = arr => arr.every(c => c.b !== "x") ? hex(arr.reduce((a, c) => a * 2 + c.b, 0)) : "?";
+  function draw() {
+    const p = Math.min(1, t / .5), moving = clk < 16 && hold === 0;
+    let o = `<text x="${MX}" y="${Y - 24}" font-size="13" font-weight="700" fill="currentColor">STM32 SPI1 (마스터) · DR → 시프트 레지스터</text><text x="${SX}" y="${Y - 24}" font-size="13" font-weight="700" fill="currentColor">가속도 센서 (슬레이브)</text>`;
+    o += `<path d="${MOSI.map((q, i) => (i ? "L" : "M") + q.join(" ")).join(" ")}" stroke="${MC}" stroke-width="2.5" fill="none" opacity=".6"/><text x="500" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="${MC}">MOSI (PA7 → SDI)</text>`;
+    o += `<path d="${MISO.map((q, i) => (i ? "L" : "M") + q.join(" ")).join(" ")}" stroke="${SC}" stroke-width="2.5" fill="none" opacity=".6"/><text x="500" y="278" text-anchor="middle" font-size="12" font-weight="700" fill="${SC}">MISO (SDO → PA6)</text>`;
+    m.forEach((c, k) => o += cell(MX + k * CW, c, k)); s.forEach((c, k) => o += cell(SX + k * CW, c, k));
+    if (moving) { const [x1, y1] = along(MOSI, p), [x2, y2] = along(MISO, p); o += `<circle cx="${x1}" cy="${y1}" r="12" fill="${MC}" opacity=".9"/><text x="${x1}" y="${y1 + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${m[0].b}</text><circle cx="${x2}" cy="${y2}" r="12" fill="${s[0].o === "u" ? "#8a9bb0" : SC}" opacity=".9"/><text x="${x2}" y="${y2 + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${s[0].b}</text>`; }
+    // SCK ticks
+    o += `<text x="${MX}" y="318" font-size="11" fill="currentColor" opacity=".75">SCK</text>`;
+    for (let k = 0; k < 16; k++) { const x = 110 + k * 52, done = k < clk; o += `<path d="M${x} 322 V306 H${x + 26} V322 H${x + 52}" stroke="${done ? CK : "currentColor"}" stroke-opacity="${done ? 1 : .25}" stroke-width="2" fill="none"/>`; }
+    o += `<text x="960" y="318" text-anchor="end" font-size="12" font-weight="700" fill="currentColor">${Math.min(clk, 16)} / 16</text>`;
+    o += `<text x="${MX + 176}" y="${Y + 82}" text-anchor="middle" font-size="12" fill="currentColor">마스터에 있는 값 ${val(m)}</text><text x="${SX + 176}" y="${Y + 82}" text-anchor="middle" font-size="12" fill="currentColor">센서에 있는 값 ${val(s)}</text>`;
+    svg.innerHTML = o;
+    cap.innerHTML = clk < 8 ? `클럭 ${clk + 1}: 마스터가 <b>0x8F</b>(읽기 1 + 주소 0x0F)의 비트를 내보내는 동안 센서에서도 한 비트가 옵니다. 이 8비트는 뜻이 없어(?) 버립니다.` :
+      clk === 8 && hold > 0 ? "8클럭 뒤 센서는 0x8F를 받아 「0x0F를 읽어라」로 알아듣고, 내보낼 칸에 <b>WHO_AM_I</b> 값을 채웁니다. 마스터는 DR에 0x00을 씁니다." :
+      clk < 16 ? `클럭 ${clk + 1}: 마스터는 아무 값(0x00)을 보내며 클럭을 만들고, 센서는 WHO_AM_I를 MSB부터 내보냅니다.` :
+      `16클럭 끝. 마스터의 시프트 레지스터에 <b>${val(m)}</b>가 들어와 RXNE가 서고, DR을 읽어 가져갑니다. LIS3DSH라면 0x3F입니다(데이터시트 p.32).`;
+  }
+  function step(dt) {
+    if (hold > 0) { hold -= dt; if (hold <= 0) { hold = 0; if (clk === 16) reset(); else if (clk === 8) m = bits8(0).map(b => ({b, o: "m"})); } return; }
+    t += dt; if (t < .5) return; t = 0;
+    const mo = m.shift(), so = s.shift(); m.push(so); s.push(mo); clk++;
+    if (clk === 8) { s = bits8(WHO).map(b => ({b, o: "s"})); hold = 2.2; }
+    if (clk === 16) hold = 3;
+  }
+  if (still) { for (let i = 0; i < 400 && clk < 16; i++) step(.1); draw(); return; }
+  loopRaf(dt => { step(dt); draw(); });
+})();
+
+// ---------- 2. CPOL / CPHA ----------
+(() => {
+  const svg = $("#modeSvg"), cap = $("#modeCap"), DATA = bits8(0xA5);
+  let mode = 3, ph = 0;
+  document.querySelectorAll("#modeBtns button").forEach(b => b.onclick = () => { mode = +b.dataset.m; document.querySelectorAll("#modeBtns button").forEach(x => x.classList.toggle("on", x === b)); ph = 0; if (still) draw(); });
+  function draw() {
+    const cpol = mode >> 1, cpha = mode & 1, X0 = 110, h = 46, x = k => X0 + 30 + k * h; // edge k at x(k)
+    const Y = {cs: 60, sck: 140, d: 220}, A = 26;
+    let s = "";
+    [["CS", Y.cs], ["SCK", Y.sck], ["데이터", Y.d]].forEach(([n, y]) => s += `<text x="20" y="${y + 4}" font-size="13" font-weight="700" fill="currentColor">${n}</text>`);
+    // CS
+    s += `<path d="M${X0 - 40} ${Y.cs - A} H${X0} V${Y.cs + A} H${x(16) + 30} V${Y.cs - A} H${x(16) + 70}" stroke="currentColor" stroke-width="2.4" fill="none"/>`;
+    // SCK: idle level cpol, toggles at each edge 1..16
+    let lv = cpol, d = `M${X0 - 40} ${Y.sck + (lv ? -A : A)} H${x(1)}`;
+    for (let k = 1; k <= 16; k++) { lv = 1 - lv; d += ` V${Y.sck + (lv ? -A : A)} H${k < 16 ? x(k + 1) : x(16) + 70}`; }
+    s += `<path d="${d}" stroke="${CK}" stroke-width="2.6" fill="none"/>`;
+    // data: CPHA0 -> bit k valid from CS fall (k=0) / even edges, captured on odd edges; CPHA1 -> changes on odd edges, captured on even
+    const start = k => cpha ? x(2 * k + 1) : (k === 0 ? X0 : x(2 * k)), end = k => cpha ? x(2 * k + 3) : x(2 * k + 2);
+    for (let k = 0; k < 8; k++) { const a = start(k), b = k < 7 ? start(k + 1) : end(7); s += `<path d="M${a + 4} ${Y.d - A} H${b - 4} L${b} ${Y.d} L${b - 4} ${Y.d + A} H${a + 4} L${a} ${Y.d} Z" fill="${DATA[k] ? MC : SC}" fill-opacity=".18" stroke="currentColor" stroke-opacity=".55"/><text x="${(a + b) / 2}" y="${Y.d + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${DATA[k]}</text>`; }
+    // capture edges
+    const capE = Array.from({length: 8}, (_, k) => cpha ? 2 * k + 2 : 2 * k + 1), lit = Math.floor(ph * 9);
+    capE.forEach((e, k) => { const on = k < lit; s += `<line x1="${x(e)}" y1="${Y.sck - A - 6}" x2="${x(e)}" y2="${Y.d + A + 6}" stroke="${OK}" stroke-dasharray="4 4" opacity="${on ? .9 : .3}"/><circle cx="${x(e)}" cy="${Y.d}" r="${on ? 7 : 5}" fill="${OK}" opacity="${on ? 1 : .35}"/>`; });
+    const rising = (cpol === 0) === (cpha === 0);
+    s += `<text x="${X0}" y="${Y.d + 58}" font-size="11.5" fill="currentColor">쉬는 동안 SCK = <tspan font-weight="700">${cpol ? "High" : "Low"}</tspan> · 읽는 순간 = <tspan font-weight="700">${cpha ? "두 번째" : "첫 번째"} 변화</tspan> = SCK가 <tspan font-weight="700">${rising ? "올라갈 때" : "내려갈 때"}</tspan> (초록 점)</text>`;
+    svg.innerHTML = s;
+    const idleOk = cpol === 1, edgeOk = rising;
+    cap.innerHTML = `이 모드 자체로는 데이터가 멈춰 있는 가운데에서 읽으므로 STM32끼리는 문제없이 통합니다. 보드 가속도 센서의 조건(쉬는 동안 High, 올라갈 때 읽음)과 비교하면: 쉬는 높이 <b style="color:${idleOk ? OK : BAD}">${idleOk ? "맞음" : "다름"}</b>, 읽는 변화 <b style="color:${edgeOk ? OK : BAD}">${edgeOk ? "맞음" : "다름"}</b>.` + (idleOk && edgeOk ? " 그래서 이 센서에는 <b>모드 3</b>을 씁니다." : " 마스터와 슬레이브는 같은 모드여야 합니다(p.873).");
+  }
+  draw();
+  if (still) { ph = 1; draw(); return; }
+  loopRaf(dt => { ph += dt / 3; if (ph > 1.5) ph = 0; draw(); });
+})();
+
+// ---------- 3. WHO_AM_I read waveform ----------
+(() => {
+  const svg = $("#readSvg"), cap = $("#readCap");
+  const DEV = [["LIS302DL", 0x3B, "p.24·26", ["RW", "MS", "AD5", "AD4", "AD3", "AD2", "AD1", "AD0"]], ["LIS3DSH", 0x3F, "p.29·32", ["RW", "AD6", "AD5", "AD4", "AD3", "AD2", "AD1", "AD0"]], ["IIS2DLPC", 0x44, "p.45·47", ["RW", "AD6", "AD5", "AD4", "AD3", "AD2", "AD1", "AD0"]]];
+  let dev = 1, pos = 0, hold = 0;
+  document.querySelectorAll("#devBtns button").forEach(b => b.onclick = () => { dev = +b.dataset.d; document.querySelectorAll("#devBtns button").forEach(x => x.classList.toggle("on", x === b)); pos = still ? 16 : 0; hold = 0; draw(); });
+  function draw() {
+    const [name, who, pg, lab] = DEV[dev], X0 = 120, W = 52, x = k => X0 + 20 + k * W, A = 18;
+    const Y = {cs: 50, sck: 115, mosi: 185, miso: 260};
+    const mo = [...bits8(0x8F), ...bits8(0x00)], mi = bits8(who);
+    let s = "";
+    [["CS (PE3)", Y.cs], ["SCK", Y.sck], ["MOSI", Y.mosi], ["MISO", Y.miso]].forEach(([n, y]) => s += `<text x="10" y="${y + 4}" font-size="12.5" font-weight="700" fill="currentColor">${n}</text>`);
+    s += `<path d="M${X0 - 20} ${Y.cs - A} H${X0} V${Y.cs + A} H${x(16) + 6} V${Y.cs - A} H${x(16) + 40}" stroke="currentColor" stroke-width="2.4" fill="none"/>`;
+    // SCK mode 3: idle high, falls at start of each bit, rises at middle
+    let d = `M${X0 - 20} ${Y.sck - A} H${x(0)}`;
+    for (let k = 0; k < 16; k++) d += ` V${Y.sck + A} H${x(k) + W / 2} V${Y.sck - A} H${x(k + 1)}`;
+    d += ` H${x(16) + 40}`;
+    s += `<path d="${d}" stroke="${CK}" stroke-width="2.4" fill="none"/>`;
+    for (let k = 0; k < 16; k++) {
+      const a = x(k), b = x(k + 1), done = k < pos;
+      const mb = mo[k], dc = k >= 8;
+      s += `<path d="M${a + 3} ${Y.mosi - A} H${b - 3} L${b} ${Y.mosi} L${b - 3} ${Y.mosi + A} H${a + 3} L${a} ${Y.mosi} Z" fill="${MC}" fill-opacity="${done ? (dc ? .06 : .25) : .03}" stroke="currentColor" stroke-opacity="${done ? .55 : .15}"/><text x="${(a + b) / 2}" y="${Y.mosi + 5}" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor" opacity="${done ? (dc ? .4 : 1) : .2}">${mb}</text>`;
+      if (k < 8) s += `<text x="${(a + b) / 2}" y="${Y.mosi + 36}" text-anchor="middle" font-size="9.5" fill="${MC}" opacity="${done ? 1 : .35}">${lab[k]}</text>`;
+      if (k < 8) s += `<line x1="${a}" y1="${Y.miso}" x2="${b}" y2="${Y.miso}" stroke="currentColor" stroke-dasharray="3 4" opacity=".35"/>`;
+      else { const v = mi[k - 8]; s += `<path d="M${a + 3} ${Y.miso - A} H${b - 3} L${b} ${Y.miso} L${b - 3} ${Y.miso + A} H${a + 3} L${a} ${Y.miso} Z" fill="${SC}" fill-opacity="${done ? .28 : .03}" stroke="currentColor" stroke-opacity="${done ? .55 : .15}"/><text x="${(a + b) / 2}" y="${Y.miso + 5}" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor" opacity="${done ? 1 : .2}">${v}</text><text x="${(a + b) / 2}" y="${Y.miso + 36}" text-anchor="middle" font-size="9.5" fill="${SC}" opacity="${done ? 1 : .35}">DO${15 - k}</text>`; }
+      if (done) s += `<circle cx="${a + W / 2}" cy="${Y.sck - A}" r="3.5" fill="${OK}"/>`;
+    }
+    s += `<text x="${x(4)}" y="${Y.miso - 8}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".6">센서는 아직 안 몲 (Hi-Z)</text>`;
+    s += `<text x="${x(4)}" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="${MC}">첫 바이트 0x8F = 읽기 + 0x0F</text><text x="${x(12)}" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="${SC}">둘째 바이트: ${name} WHO_AM_I</text>`;
+    const cur = x(Math.min(pos, 16)); s += `<line x1="${cur}" y1="30" x2="${cur}" y2="${Y.miso + A + 4}" stroke="#e0a020" stroke-width="2" stroke-dasharray="4 3"/>`;
+    svg.innerHTML = s;
+    const got = pos >= 16;
+    cap.innerHTML = pos < 1 ? "CS를 Low로 내려 센서를 고릅니다. SCK는 High에서 쉬다가 떨어지며 첫 비트가 시작됩니다." : pos < 8 ? `MOSI로 <b>0x8F</b>를 보내는 중: 첫 비트 RW = 1(읽기), 다음은 주소 ${dev === 0 ? "(LIS302DL은 MS 비트 뒤 6비트)" : "7비트"}. 센서는 SCK가 올라갈 때(초록 점) 읽습니다.` : !got ? `센서가 SDO로 값을 MSB부터 내보내고, STM32는 MOSI로 0x00을 보내며 클럭을 만듭니다.` : `받은 값 <b>${hex(who)}</b> = ${name}의 WHO_AM_I입니다(데이터시트 ${pg}). 값이 0xFF나 0x00이면 CS·모드·배선을 먼저 의심하세요.`;
+  }
+  draw();
+  if (still) { pos = 16; draw(); return; }
+  loopRaf(dt => { if (pos < 16) pos = Math.min(16, pos + dt * 2.4); else { hold += dt; if (hold > 2.8) { hold = 0; pos = 0; } } draw(); });
+})();
+
+// ---------- 4. speed calculator ----------
+(() => {
+  function calc() {
+    const spi = $("#sS").value, P = +$("#sP").value, br = +$("#sB").value, D = +$("#sD").value, N = Math.max(1, +$("#sN").value || 1);
+    const busMax = spi === "1" ? 84 : 42, spiMax = spi === "1" ? 42 : 21, fs = P / 2 ** (br + 1), tb = 8 / fs, tot = N * tb;
+    let best = null; for (let b = 0; b < 8; b++) { const v = P / 2 ** (b + 1); if (v <= D && v <= spiMax) { best = [b, v]; break; } }
+    const i2c = N * 9 / 0.4; // µs at 400 kHz, 9 clocks per byte, ignoring address/start
+    const bad = fs > D || fs > spiMax || P > busMax;
+    $("#sRes").innerHTML = (P > busMax ? `<div style="border-color:${BAD}">버스 클럭<b style="color:${BAD}">${P} MHz · 최대 ${busMax} 넘음</b></div>` : "") +
+      `<div style="border-color:${bad ? BAD : OK}">SCK = ${P} ÷ ${2 ** (br + 1)}<b style="color:${bad ? BAD : OK}">${f(fs, 3)} MHz${fs > D ? " · 장치 최대 넘음" : fs > spiMax ? ` · SPI${spi === "1" ? "1" : "2·3"} 최대 ${spiMax} 넘음` : ""}</b></div>` +
+      `<div>한 바이트 (8클럭)<b>${f(tb, 3)} µs</b></div><div>${N}바이트 연속<b>${f(tot, 2)} µs</b></div>` +
+      `<div>넘지 않는 가장 빠른 나눔<b>${best ? `BR = ${best[0].toString(2).padStart(3, "0")} (÷${2 ** (best[0] + 1)}) → ${f(best[1], 3)} MHz` : "없음"}</b></div>` +
+      `<div>같은 바이트를 I2C 400 kHz로 (바이트당 9클럭, 주소 빼고)<b>${f(i2c, 1)} µs</b></div>`;
+  }
+  $("#sS").addEventListener("input", () => { $("#sP").value = $("#sS").value === "1" ? 84 : 42; calc(); });
+  ["#sP", "#sB", "#sD", "#sN"].forEach(id => $(id).addEventListener("input", calc));
+  calc();
+})();
+
+// ---------- 5. compare / pins ----------
+$("#cmpTable").innerHTML = `<tr><th></th><th>SPI</th><th>I2C</th></tr>` + [
+  ["선", "SCK·MOSI·MISO + 장치마다 CS 한 가닥", "SDA·SCL 두 가닥, 장치는 주소로 고름"],
+  ["STM32F407 최대 속도", "SPI1 42 MHz, SPI2·3 21 MHz (DS8626 표 55)", "400 kHz (RM0090 p.835)"],
+  ["방향", "보내면서 동시에 받음 (그림 247)", "한 선(SDA)으로 번갈아"],
+  ["받았다는 응답", "프레임 안에 없음", "바이트마다 ACK 비트"],
+  ["선을 모는 방식", "각자 자기 출력선을 직접 몲", "오픈 드레인 + 풀업 저항"],
+  ["디스커버리 예", "가속도 센서 (PA5·6·7, CS PE3)", "오디오 DAC (PB6·PB9)"],
+  ["DMA", "SPI1: DMA2 채널 3 (표 44)", "I2C1: DMA1 채널 1 (표 43)"]].map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+$("#pinTable").innerHTML = `<tr><th>SPI</th><th>SCK</th><th>MISO</th><th>MOSI</th><th>AF</th><th>디스커버리 (UM1472 표 7)</th></tr>` + [
+  ["SPI1", "PA5", "PA6", "PA7", "AF5", "가속도 센서 SPC·SDO·SDI. PA7은 이더넷 CRS_DV와도 겹침"],
+  ["SPI1", "PB3", "PB4", "PB5", "AF5", "PB3은 SWO(디버그 출력), PB4·PB5는 비어 있음"],
+  ["SPI2", "PB13", "PB14", "PB15", "AF5", "비어 있음 (PB13은 이더넷 TXD1과 겹침)"],
+  ["SPI3", "PC10", "PC11", "PC12", "AF6", "PC10·PC12는 오디오 DAC I2S (SCLK·SDIN)"]].map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join("") +
+  `<tr><td>CS</td><td colspan="4">PE3 (GPIO 출력)</td><td>가속도 센서 CS · PE0·PE1은 INT1·INT2</td></tr>`;
+
+// ---------- 6. code ----------
+$("#codeOut").innerHTML = esc(`#include "stm32f4xx.h"
+// SPI1: PA5 = SCK, PA6 = MISO, PA7 = MOSI (AF5) · CS = PE3 (GPIO) · 디스커버리 가속도 센서
+
+void spi1_init(void) {
+  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOEEN;
+  RCC->APB2ENR |= RCC_APB2ENR_SPI1EN;
+
+  // PA5~7: 대체 기능(10), AF5, 속도 10 (DS8626 표 55의 측정 조건)
+  GPIOA->MODER   = (GPIOA->MODER & ~(0x3Fu << 10)) | (0x2Au << 10);
+  GPIOA->AFR[0]  = (GPIOA->AFR[0] & ~(0xFFFu << 20)) | (0x555u << 20);
+  GPIOA->OSPEEDR = (GPIOA->OSPEEDR & ~(0x3Fu << 10)) | (0x2Au << 10);
+
+  // PE3: 출력, 처음엔 High (센서 선택 안 함)
+  GPIOE->MODER = (GPIOE->MODER & ~(3u << 6)) | (1u << 6);
+  GPIOE->BSRR  = 1u << 3;
+
+  // 마스터 · 84 MHz ÷ 16 = 5.25 MHz (센서 최대 10 MHz) · CPOL = 1, CPHA = 1 · 8비트 · MSB 먼저
+  // CS는 GPIO로 다루므로 SSM = 1, SSI = 1 (RM0090 p.872, p.877)
+  SPI1->CR1 = SPI_CR1_MSTR | (3u << 3) | SPI_CR1_CPOL | SPI_CR1_CPHA | SPI_CR1_SSM | SPI_CR1_SSI;
+  SPI1->CR1 |= SPI_CR1_SPE;
+}
+
+// 한 바이트 보내고 동시에 한 바이트 받기 (RM0090 p.881)
+static uint8_t spi1_xfer(uint8_t out) {
+  while (!(SPI1->SR & SPI_SR_TXE))  { }
+  SPI1->DR = out;
+  while (!(SPI1->SR & SPI_SR_RXNE)) { }
+  return (uint8_t)SPI1->DR;
+}
+
+uint8_t accel_read(uint8_t reg) {
+  GPIOE->BSRR = 1u << (3 + 16);       // CS Low
+  spi1_xfer(0x80u | reg);             // 맨 앞 비트 1 = 읽기, 다음 7비트 = 주소
+  uint8_t v = spi1_xfer(0x00);        // 아무 값이나 보내며 데이터 받기
+  while (SPI1->SR & SPI_SR_BSY) { }   // 다 나갈 때까지 (p.881 5번)
+  GPIOE->BSRR = 1u << 3;              // CS High
+  return v;
+}
+
+// WHO_AM_I (0x0F): 0x3B = LIS302DL, 0x3F = LIS3DSH, 0x44 = IIS2DLPC
+//   uint8_t id = accel_read(0x0F);`);
+}
+
+</script>
+</body>
+</html>
