@@ -241,7 +241,7 @@ const MC = "#00b8bb", SC = "#e0a020", OK = "#3fbf8f", BAD = "#d9483b", CK = "#5a
 // ---------- 1. 디버깅 순서 ----------
 const STEPS = [
   ["선과 전원", "보드에 전원이 들어오고, 측정기 GND를 보드 GND에 물렸나", "눈, 멀티미터", "UM1472 표 7: 센서는 PA5·PA6·PA7·PE3에 이미 이어져 있어 따로 배선할 것은 없음 (p.26·30)"],
-  ["클럭 켜짐 (RCC)", "GPIOA·GPIOE·SPI1의 클럭 비트가 1인가", "디버거: RCC->AHB1ENR bit 0·4, RCC->APB2ENR bit 12", "RM0090 p.180~183, p.188. 클럭이 꺼진 GPIO는 MODER·AFR에 쓴 값이 들어가지 않으니, 다음 단계에서 레지스터 값을 같이 봄"],
+  ["클럭 켜짐 (RCC)", "GPIOA·GPIOE·SPI1의 클럭 비트가 1인가", "디버거: RCC->AHB1ENR bit 0·4, RCC->APB2ENR bit 12", "RM0090 p.180~183, p.188. 클럭 비트를 먼저 보고, 다음 단계에서 MODER·AFR에 쓴 값이 실제로 들어 있는지 디버거로 직접 읽음"],
   ["핀 기능 (AF)", "PA5~7이 대체 기능(10)이고 번호가 AF5인가", "디버거: GPIOA->MODER bit 10~15, GPIOA->AFR[0] bit 20~31", "DS8626 표 9 p.64: PA5 SCK·PA6 MISO·PA7 MOSI = AF5. RM0090 p.283·287"],
   ["칩 선택 (CS)", "PE3가 출력이고, 읽는 동안 Low로 내려가는가", "로직 분석기: CS 채널", "LIS3DSH p.25: CS가 Low일 때만 SPI 통신. 통신이 없을 때 SDO는 풀업으로 High (p.14) → 0xFF"],
   ["파형 모양 (모드·속도)", "SCK가 쉴 때 High이고, 올라갈 때 읽고, 10 MHz 이하인가", "로직 분석기: SCK와 MISO, 디버거: SPI1->CR1", "LIS3DSH p.25 (= 모드 3), p.14 (최대 10 MHz). CR1의 CPOL·CPHA·BR, RM0090 p.912~913"],

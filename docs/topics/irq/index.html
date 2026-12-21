@@ -179,7 +179,7 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td
 
   <h2 id="pitfalls">자주 틀리는 것</h2>
   <div class="pit"><b>핸들러에서 PR을 안 지움</b>EXTI_PR 비트가 1로 남아 있으면 핸들러가 끝나자마자 다시 불립니다. 프로그램이 멈춘 것처럼 보입니다. 위 그림에서 「PR 지우기」를 끄고 눌러 보세요.</div>
-  <div class="pit"><b>SYSCFG 클럭을 안 켬</b>EXTICR에 쓴 값이 들어가지 않아 기본값(PA)이 그대로 남습니다. PB·PC 핀이 반응하지 않는 가장 흔한 원인입니다.</div>
+  <div class="pit"><b>SYSCFG 클럭을 안 켬</b>EXTICR에 쓴 값이 실제로 들어갔는지 디버거로 읽어 보세요. 기본값(PA)으로 남아 있으면 PB·PC 핀은 반응하지 않습니다.</div>
   <div class="pit"><b>같은 번호 핀 두 개</b>PA0과 PC0을 둘 다 EXTI로 쓸 수 없습니다. 하나는 다른 번호 핀으로 옮기세요.</div>
   <div class="pit"><b>공유 핸들러에서 어느 줄인지 안 봄</b>EXTI9_5_IRQHandler는 5~9번이 함께 씁니다. PR을 읽어 어느 비트가 1인지 보고, 그 비트만 지웁니다.</div>
   <div class="pit"><b>버튼 떨림</b>기계식 버튼은 누르는 순간 여러 번 붙었다 떨어질 수 있어 인터럽트가 여러 번 옵니다. 떨림의 길이는 버튼마다 달라 이 사이트에 숫자는 적지 않았습니다. 하드웨어 RC 필터나 타이머로 다시 확인하는 방법을 씁니다.</div>
