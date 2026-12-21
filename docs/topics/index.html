@@ -1089,7 +1089,7 @@ gpio();
     s += `<path d="M690 96 V360" fill="none" stroke="#e0a020" stroke-opacity=".55" stroke-dasharray="5 4" stroke-width="1.5"/>`;
     s += `<path d="M560 305 H575 V338 H865 V265 H880" fill="none" stroke="#8a9bb0" stroke-opacity=".7" stroke-width="2"/><text x="700" y="332" font-size="9.5" fill="currentColor" opacity=".75">RMII 7핀 (AF11)</text>
       <path d="M530 285 V190" fill="none" stroke="#00b8bb" stroke-opacity=".7" stroke-dasharray="4 3" stroke-width="2"/><text x="534" y="232" font-size="9.5" fill="#00b8bb">ETH DMA</text>
-      <path d="M725 560 V575 H860 V448 H880" fill="none" stroke="#c9a227" stroke-opacity=".7" stroke-width="2"/><text x="738" y="571" font-size="9.5" fill="currentColor" opacity=".75">PD8·PD9 ↔ ESP8266 (115200 보율)</text>`;
+      <path d="M725 560 V575 H860 V448 H880" fill="none" stroke="#c9a227" stroke-opacity=".7" stroke-width="2"/><text x="738" y="571" font-size="9.5" fill="currentColor" opacity=".75">PD8·9 ↔ ESP8266</text>`;
     B.forEach(([id, x, y, w, h, t, sub, c]) => {
       if (id === "pins") return;
       const on = sel === id, bar = ["mtx", "ahb1", "ahb2", "apb1", "apb2"].includes(id);
