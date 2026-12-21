@@ -132,7 +132,7 @@ footer a{color:#c9dbea}
     <div class="crumb"><a href="#">주제</a> › 클럭</div>
     <h1>클럭: 8 MHz 크리스털로 168 MHz 만들기</h1>
     <p>STM32F4의 모든 주변장치는 클럭이 있어야 움직입니다. 리셋 직후에는 내부 HSI 16 MHz로 돌고, 보통은 외부 크리스털(HSE)을 PLL로 키워 168 MHz로 씁니다.</p>
-    <nav class="toc"><a href="#clock-tree">클럭 트리</a><a href="#clock-steps">설정 순서</a><a href="#clock-code">예제 코드</a><a href="#clock-calc">계산기</a><a href="#clock-limits">한계값</a><a href="#clock-pitfalls">자주 틀리는 것</a></nav>
+    <nav class="toc"><a href="#clock-tree">클럭 트리</a><a href="#clock-scope">파형</a><a href="#clock-steps">설정 순서</a><a href="#clock-code">예제 코드</a><a href="#clock-calc">계산기</a><a href="#clock-flash">플래시 대기</a><a href="#clock-limits">한계값</a><a href="#clock-pitfalls">자주 틀리는 것</a></nav>
   </div></div>
   <div class="wrap">
     <h2 id="clock-tree">클럭 트리 한눈에</h2>
@@ -148,6 +148,12 @@ footer a{color:#c9dbea}
         <h3>PLL이 하는 일</h3>
         <p>입력을 <code>PLLM</code>으로 나눠 1~2 MHz로 만들고, <code>PLLN</code>배 키워 VCO(100~432 MHz)를 만든 뒤, <code>PLLP</code>로 나눠 SYSCLK, <code>PLLQ</code>로 나눠 USB용 48 MHz를 만듭니다. SYSCLK은 다시 AHB, APB1, APB2 분주기를 거쳐 버스마다 나뉩니다.</p>
       </div>
+    </div>
+
+    <h2 id="clock-scope">파형으로 보기: 같은 시간 동안 몇 번 뛰나</h2>
+    <div class="anim">
+      <svg id="scopeSvg" viewBox="0 0 600 270" role="img" aria-label="클럭마다 사각파 파형을 같은 시간 축에 겹쳐 그린 그림"></svg>
+      <div class="cap">오실로스코프로 본다고 생각하고, 같은 <b>0.25 µs(마이크로초)</b> 동안 각 클럭이 몇 번 뛰는지 아주 느리게 돌려 보여 줍니다. 크리스털(HSE)은 겨우 두 번 뛰는데, PLL을 거친 SYSCLK은 같은 시간에 수십 번 뜁니다. 아래 계산기 값을 바꾸면 파형도 바뀝니다.</div>
     </div>
 
     <h2 id="clock-steps">설정 순서</h2>
@@ -206,6 +212,13 @@ while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {}</code></pre>
       <p class="mono" id="regs" style="font-size:14px;margin:8px 0 0"></p>
     </div>
 
+    <h2 id="clock-flash">플래시 대기 상태를 시간 칸으로 보기</h2>
+    <div class="anim">
+      <svg id="flashSvg" viewBox="0 0 600 230" role="img" aria-label="CPU 클럭 칸과 플래시 읽기 대기 칸을 나란히 그린 그림"></svg>
+      <div class="cap" id="flashCap"></div>
+      <div class="ctrl"><label style="flex:1;min-width:220px;font-size:14px">HCLK <b id="fHz">168</b> MHz<input id="fRange" type="range" min="16" max="168" step="2" value="168" style="min-height:30px;padding:0"></label><button id="fArt">ART 캐시 켜기</button></div>
+    </div>
+
     <h2 id="clock-limits">한계값 (STM32F405/407)</h2>
     <p>표의 값과 근거 쪽은 볼트의 한계 쪽에서 가져온 것입니다. 플래시 대기 줄만 볼트에 아직 없어 이 사이트가 따로 확인했습니다.</p>
     <div class="scroll"><table id="limTable"></table></div>
@@ -227,7 +240,7 @@ while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {}</code></pre>
     <div class="crumb"><a href="#">주제</a> › GPIO</div>
     <h1>GPIO: 핀 하나를 출력·입력·대체 기능으로</h1>
     <p>핀마다 레지스터 몇 개의 비트 2개 또는 4개를 정하면 됩니다. 순서는 늘 같습니다: 포트 클럭 켜기 → 모드 → 출력 형태·속도·풀업 → 읽거나 쓰기.</p>
-    <nav class="toc"><a href="#gpio-regs">레지스터 지도</a><a href="#gpio-builder">핀 설정기</a><a href="#gpio-anim">움직이는 그림</a><a href="#gpio-led">LED·버튼 예제</a><a href="#gpio-af">대체 기능(AF)</a><a href="#gpio-pitfalls">자주 틀리는 것</a></nav>
+    <nav class="toc"><a href="#gpio-regs">레지스터 지도</a><a href="#gpio-inside">핀 안쪽</a><a href="#gpio-builder">핀 설정기</a><a href="#gpio-anim">움직이는 그림</a><a href="#gpio-led">LED·버튼 예제</a><a href="#gpio-af">대체 기능(AF)</a><a href="#gpio-pitfalls">자주 틀리는 것</a></nav>
   </div></div>
   <div class="wrap">
     <h2 id="gpio-regs">레지스터 지도</h2>
@@ -258,6 +271,13 @@ while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {}</code></pre>
         <text x="455" y="80" font-size="12" fill="currentColor" opacity=".8">PUPDR</text><path d="M450 86 V100" stroke="currentColor"/>
         <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
       </svg><figcaption>출력이면 ODR이, 대체 기능이면 UART·SPI 같은 주변장치가 핀을 움직입니다. 입력은 모드와 상관없이 IDR로 읽힙니다.</figcaption></figure>
+    </div>
+
+    <h2 id="gpio-inside">핀 안쪽 들여다보기: 전류는 어디로 흐르나</h2>
+    <div class="anim">
+      <svg id="pinSvg" viewBox="0 0 600 300" role="img" aria-label="GPIO 핀 안쪽의 트랜지스터, 풀업·풀다운 저항, 입력 회로와 전류 흐름 그림"></svg>
+      <div class="cap" id="pinCap"></div>
+      <div class="ctrl" id="pinBtns"></div>
     </div>
 
     <h2 id="gpio-builder">핀 설정기: 고르면 코드가 나옵니다</h2>
@@ -316,7 +336,7 @@ GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFu << (2*4))) | (7u << (2*4)); <span class=
     <div class="crumb"><a href="#">주제</a> › CPU 코어</div>
     <h1>CPU 코어: Cortex-M4F가 켜져서 main까지</h1>
     <p>STM32F407 안에는 ARM Cortex-M4 코어(단정밀도 FPU 포함, 최대 168 MHz)가 있습니다. 메모리 지도, 부트, 인터럽트(NVIC), FPU만 알면 대부분의 "왜 안 돌지?"가 풀립니다.</p>
-    <nav class="toc"><a href="#core-map">메모리 지도</a><a href="#core-boot">부트와 리셋</a><a href="#core-boot-anim">부트 애니메이션</a><a href="#core-nvic">인터럽트(NVIC)</a><a href="#core-fpu">FPU 켜기</a><a href="#core-pitfalls">자주 틀리는 것</a></nav>
+    <nav class="toc"><a href="#core-map">메모리 지도</a><a href="#core-bus">버스 연결도</a><a href="#core-boot">부트와 리셋</a><a href="#core-boot-anim">부트 애니메이션</a><a href="#core-nvic">인터럽트(NVIC)</a><a href="#core-nvic-anim">끼어들기 그림</a><a href="#core-fpu">FPU 켜기</a><a href="#core-pitfalls">자주 틀리는 것</a></nav>
   </div></div>
   <div class="wrap">
     <h2 id="core-map">메모리 지도</h2>
@@ -333,6 +353,13 @@ GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFu << (2*4))) | (7u << (2*4)); <span class=
         <tr><td class="mono">0x4000 0000</td><td>주변장치</td><td>GPIOA 0x4002 0000, RCC 0x4002 3800</td></tr>
         <tr><td class="mono">0xE000 0000</td><td>코어 내부</td><td>NVIC, SysTick, SCB(FPU 설정)</td></tr>
       </table></div>
+    </div>
+
+    <h2 id="core-bus">누가 어디에 갈 수 있나: 버스 연결도</h2>
+    <div class="anim">
+      <svg id="busSvg" viewBox="0 0 600 300" role="img" aria-label="CPU와 DMA가 버스 매트릭스를 거쳐 메모리에 가는 길, CCM은 CPU에만 붙어 있는 그림"></svg>
+      <div class="cap" id="busCap"></div>
+      <div class="ctrl" id="busBtns"></div>
     </div>
 
     <h2 id="core-boot">부트와 리셋: 전원이 들어오면</h2>
@@ -361,6 +388,13 @@ GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFu << (2*4))) | (7u << (2*4)); <span class=
 USART2->CR1 |= USART_CR1_RXNEIE;           <span class="c">// 주변장치 쪽 허용</span>
 NVIC_SetPriority(USART2_IRQn, 5);          <span class="c">// 0~15, 작을수록 먼저</span>
 NVIC_EnableIRQ(USART2_IRQn);</code></pre>
+
+    <h3 id="core-nvic-anim">움직이는 그림: 인터럽트가 끼어드는 순간</h3>
+    <div class="anim">
+      <svg id="nvicSvg" viewBox="0 0 600 230" role="img" aria-label="main, 인터럽트 A, 인터럽트 B가 시간에 따라 CPU를 쓰는 타임라인"></svg>
+      <div class="cap" id="nvicCap"></div>
+      <div class="ctrl"><button id="nHigh" class="on">B가 더 급함 (우선순위 1)</button><button id="nSame">B도 같은 급 (우선순위 2)</button><button id="nPlay">다시 재생</button></div>
+    </div>
 
     <h2 id="core-fpu">FPU 켜기</h2>
     <p>FPU는 리셋 때 꺼져 있습니다. 켜지 않고 <code>float</code> 계산을 하면 HardFault(UsageFault)가 납니다. 보통 <code>SystemInit()</code>이 해 주지만, 직접 스타트업을 쓰면 넣어야 합니다.</p>
@@ -402,6 +436,11 @@ const INTENTS = [
   ["타이머 클럭이 왜 2배", "clock-pitfalls", "타이머 클럭 2배 tim"],
   ["BSRR이 핀을 바꾸는 순간 (애니메이션)", "gpio-anim", "애니메이션 움직이는 그림 bsrr odr led 깜빡"],
   ["리셋에서 main까지 (애니메이션)", "core-boot-anim", "애니메이션 부트 리셋 sp pc 벡터 main"],
+  ["파형으로 클럭 비교", "clock-scope", "파형 오실로스코프 사각파 주파수 비교 그림"],
+  ["플래시 대기를 그림으로", "clock-flash", "플래시 대기 wait state latency art 캐시 그림"],
+  ["푸시풀과 오픈드레인 차이", "gpio-inside", "푸시풀 오픈드레인 push pull open drain 트랜지스터 전류 풀업 그림"],
+  ["DMA가 어디에 갈 수 있나", "core-bus", "버스 매트릭스 dma ccm sram 연결 그림"],
+  ["인터럽트가 끼어드는 그림", "core-nvic-anim", "선점 preemption 우선순위 테일체이닝 펜딩 그림"],
   ["LED 켜기", "gpio-led", "led 켜기 출력 핀 output 깜빡"],
   ["버튼 읽기", "gpio-led", "버튼 입력 input 읽기 idr"],
   ["핀을 출력으로", "gpio-builder", "출력 moder output 핀 설정"],
@@ -468,6 +507,7 @@ document.querySelectorAll("pre[data-copy]").forEach(pre => {
 });
 
 // clock calculator + tree drawing
+var CLK = {};
 const BRAIN = /*BRAIN*/{"limits": {"hse_mhz": {"min": 4, "max": 26, "cite": "RM0090 p.217", "page": "hse_mhz.md"}, "pllm": {"min": 2, "max": 63, "cite": "RM0090 p.228", "page": "pllm.md"}, "plln": {"min": 50, "max": 432, "cite": "RM0090 p.228", "page": "plln.md"}, "pllp": {"allowed": [2, 4, 6, 8], "cite": "RM0090 p.228", "page": "pllp.md"}, "pllq": {"min": 2, "max": 15, "cite": "RM0090 p.227", "page": "pllq.md"}, "vco_input_mhz": {"min": 1, "max": 2, "cite": "RM0090 p.228", "page": "vco_input_mhz.md"}, "vco_output_mhz": {"min": 100, "max": 432, "cite": "RM0090 p.228", "page": "vco_output_mhz.md"}, "sysclk_mhz": {"max": 168, "cite": "RM0090 p.228", "page": "sysclk_mhz.md"}, "hclk_mhz": {"max": 168, "cite": "RM0090 p.218", "page": "hclk_mhz.md"}, "pclk1_mhz": {"max": 42, "cite": "RM0090 p.218", "page": "pclk1_mhz.md"}, "pclk2_mhz": {"max": 84, "cite": "RM0090 p.218", "page": "pclk2_mhz.md"}, "pll48ck_mhz": {"max": 48, "cite": "RM0090 p.227", "page": "pll48ck_mhz.md"}}, "gate": {"verdict": "PASS", "passed": 12, "total": 12}, "pages": 35, "built": "2026-12-21"}/*END*/;
 const BL = BRAIN.limits || {};
 const lo = k => BL[k].min, hi = k => BL[k].max, ct = k => BL[k].cite;
@@ -504,6 +544,7 @@ function clock() {
   const pll = ((m & 63) | ((n & 511) << 6) | ((({2: 0, 4: 1, 6: 2, 8: 3})[p] ?? 0) << 16) | (1 << 22) | ((qq & 15) << 24)) >>> 0;
   $("#regs").textContent = `RCC_PLLCFGR = 0x${pll.toString(16).toUpperCase().padStart(8, "0")} (소스 HSE) · FLASH_ACR.LATENCY = ${ws}`;
   drawTree({hse, m, n, p, qq, vin, vco, sys, u48, hclk, p1, p2, ahb, a1, a2, usbok: C[C.length - 1][0]});
+  CLK = {hse, vin, sys, hclk, p1, p2, u48}; if (window.__scopeDraw) window.__scopeDraw();
 }
 function drawTree(d) {
   const box = (x, y, w, h, t, s, ok = true, fill = "none") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${fill}" stroke="${ok ? "currentColor" : "#d9483b"}" stroke-width="${ok ? 1.2 : 2.5}"/><text x="${x + w / 2}" y="${y + h / 2 - (s ? 3 : -5)}" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${t}</text>${s ? `<text x="${x + w / 2}" y="${y + h / 2 + 14}" text-anchor="middle" font-size="12" fill="${ok ? "currentColor" : "#d9483b"}">${s}</text>` : ""}`;
@@ -681,6 +722,248 @@ gpio();
   let started = false;
   new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !started) { started = true; play(); } }), {threshold: .4}).observe(svg);
   draw();
+})();
+
+// ---------- clock scope: square waves on one time axis ----------
+(() => {
+  const svg = $("#scopeSvg"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const X0 = 120, WD = 400, WIN = 0.25; // µs shown across the plot
+  let t0 = 0, last = 0;
+  function rows() {
+    const c = CLK; if (!c.sys) return [];
+    return [["HSE 크리스털", c.hse, "#8a9bb0"], ["/M 뒤 (VCO 입력)", c.vin, "#8a9bb0"], ["SYSCLK", c.sys, "#00b8bb"], ["APB2", c.p2, "#7c6cf0"], ["APB1", c.p1, "#e0a020"], ["/Q (USB 48)", c.u48, "#3fbf8f"]];
+  }
+  function wave(mhz, y, h) {
+    // period in µs = 1/mhz ; draw high for first half
+    const per = 1 / mhz, half = per / 2; let d = "", t = -((t0 % per) + per) % per;
+    const px = tt => X0 + Math.max(0, Math.min(WIN, tt)) / WIN * WD;
+    d = `M${X0} ${y + h}`;
+    let guard = 0;
+    for (; t < WIN && guard < 2000; t += per, guard++) {
+      const a = px(t), b = px(t + half), e = px(t + per);
+      d += ` L${a} ${y + h} L${a} ${y} L${b} ${y} L${b} ${y + h} L${e} ${y + h}`;
+    }
+    return d;
+  }
+  function draw() {
+    const R = rows(); if (!R.length) return;
+    const H = 26, G = 40;
+    let s = `<rect x="${X0}" y="8" width="${WD}" height="${R.length * G + 4}" rx="6" fill="rgba(13,27,42,.06)"/>`;
+    for (let i = 0; i <= 5; i++) s += `<line x1="${X0 + i * WD / 5}" y1="8" x2="${X0 + i * WD / 5}" y2="${R.length * G + 12}" stroke="currentColor" stroke-opacity=".12"/>`;
+    R.forEach(([name, mhz, col], i) => {
+      const y = 16 + i * G, over = (name === "SYSCLK" && mhz > hi("sysclk_mhz")) || (name === "APB2" && mhz > hi("pclk2_mhz")) || (name === "APB1" && mhz > hi("pclk1_mhz"));
+      s += `<text x="${X0 - 8}" y="${y + 12}" text-anchor="end" font-size="12" font-weight="700" fill="currentColor">${name}</text><text x="${X0 - 8}" y="${y + 26}" text-anchor="end" font-size="11" fill="${over ? "#d9483b" : "currentColor"}" opacity=".85">${f(mhz)} MHz</text>`;
+      s += `<path d="${wave(mhz, y, H)}" fill="none" stroke="${over ? "#d9483b" : col}" stroke-width="1.8"/>`;
+      s += `<text x="${X0 + WD + 8}" y="${y + 18}" font-size="11" fill="currentColor" opacity=".8">0.25 µs에 ${f(Math.round(mhz * WIN * 10) / 10)}번</text>`;
+    });
+    s += `<text x="${X0}" y="${R.length * G + 28}" font-size="11" fill="currentColor" opacity=".7">0</text><text x="${X0 + WD}" y="${R.length * G + 28}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">0.25 µs (아주 느리게 재생)</text>`;
+    svg.innerHTML = s;
+  }
+  function loop(t) { if (last) t0 += (t - last) / 1000 * 0.02; last = t; draw(); requestAnimationFrame(loop); }
+  window.__scopeDraw = draw;
+  if (still) draw(); else requestAnimationFrame(loop);
+})();
+
+// ---------- flash wait states as time cells ----------
+(() => {
+  const svg = $("#flashSvg"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let art = false, cur = 0, lastT = 0;
+  const N = 18, X0 = 120, CW = 25;
+  function plan(ws) {
+    // simplified: each instruction fetch from flash costs ws+1 cycles; with ART cache hits after the first fill, 1 cycle
+    const cells = []; let k = 0, n = 0;
+    while (cells.length < N) {
+      const hit = art && n > 0;
+      const cost = hit ? 1 : ws + 1;
+      for (let j = 0; j < cost && cells.length < N; j++) cells.push({ins: n, wait: j < cost - 1, hit});
+      n++;
+    }
+    return cells;
+  }
+  function draw() {
+    const h = +$("#fRange").value, ws = Math.max(0, Math.ceil(h / 30) - 1), cells = plan(ws);
+    $("#fHz").textContent = h;
+    const done = cells.slice(0, cur).filter(c => !c.wait).length;
+    let s = `<text x="${X0 - 10}" y="40" text-anchor="end" font-size="12" font-weight="700" fill="currentColor">CPU 클럭</text>`;
+    for (let i = 0; i < N; i++) s += `<path d="M${X0 + i * CW} 46 V30 H${X0 + i * CW + CW / 2} V46 H${X0 + (i + 1) * CW}" fill="none" stroke="${i < cur ? "#00b8bb" : "currentColor"}" stroke-opacity="${i < cur ? 1 : .35}" stroke-width="1.6"/>`;
+    s += `<text x="${X0 - 10}" y="88" text-anchor="end" font-size="12" font-weight="700" fill="currentColor">명령 가져오기</text>`;
+    cells.forEach((c, i) => {
+      const on = i < cur, x = X0 + i * CW;
+      const fill = c.wait ? (on ? "rgba(217,72,59,.75)" : "rgba(217,72,59,.18)") : (on ? (c.hit ? "#3fbf8f" : "#00b8bb") : "rgba(0,184,187,.18)");
+      s += `<rect x="${x + 1}" y="66" width="${CW - 2}" height="34" rx="4" fill="${fill}"/>`;
+      if (!c.wait) s += `<text x="${x + CW / 2}" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="${on ? "#04222a" : "currentColor"}">${c.ins + 1}</text>`;
+    });
+    s += `<rect x="${X0}" y="120" width="14" height="14" rx="3" fill="rgba(217,72,59,.75)"/><text x="${X0 + 20}" y="132" font-size="12" fill="currentColor">기다림 (대기 상태)</text>
+      <rect x="${X0 + 150}" y="120" width="14" height="14" rx="3" fill="#00b8bb"/><text x="${X0 + 170}" y="132" font-size="12" fill="currentColor">플래시에서 받음</text>
+      <rect x="${X0 + 290}" y="120" width="14" height="14" rx="3" fill="#3fbf8f"/><text x="${X0 + 310}" y="132" font-size="12" fill="currentColor">캐시에서 바로</text>`;
+    const eff = cells.filter(c => !c.wait).length;
+    s += `<text x="${X0}" y="172" font-size="15" font-weight="700" fill="currentColor">LATENCY = ${ws} WS → 플래시 한 번 읽는 데 ${ws + 1}클럭</text>
+      <text x="${X0}" y="196" font-size="13" fill="currentColor" opacity=".85">${N}클럭 동안 받은 명령: ${eff}개 ${art ? "(ART 캐시가 대부분 바로 줌)" : "(캐시 없이 매번 기다림)"}</text>
+      <text x="${X0}" y="218" font-size="11" fill="currentColor" opacity=".65">단순화한 그림: 실제 플래시는 한 번에 128비트(명령 여러 개)를 읽고, 프리페치가 미리 가져옵니다.</text>`;
+    svg.innerHTML = s;
+    $("#flashCap").innerHTML = ws === 0 ? `HCLK ${h} MHz면 플래시가 CPU를 따라잡아 <b>기다림이 없습니다(0 WS)</b>. 클럭을 올려 보세요.`
+      : `CPU가 ${h} MHz로 빨라지면 플래시는 그만큼 빨리 답하지 못해서, 한 번 읽을 때마다 <b>${ws}칸을 기다려야</b> 합니다. 이 칸 수가 <code>FLASH_ACR.LATENCY</code>입니다. ${art ? "ART 캐시를 켜면 한 번 읽은 명령은 캐시(명령 캐시 64줄)에서 기다림 없이 나옵니다." : "아래 'ART 캐시 켜기'를 눌러 차이를 보세요."}`;
+  }
+  function loop(t) { if (t - lastT > 260) { lastT = t; cur = cur >= N ? 0 : cur + 1; draw(); } requestAnimationFrame(loop); }
+  $("#fRange").addEventListener("input", () => { cur = 0; draw(); });
+  $("#fArt").onclick = () => { art = !art; $("#fArt").classList.toggle("on", art); $("#fArt").textContent = art ? "ART 캐시 끄기" : "ART 캐시 켜기"; cur = 0; draw(); };
+  if (still) { cur = N; draw(); } else requestAnimationFrame(loop);
+})();
+
+// ---------- GPIO: inside the pin, where the current flows ----------
+(() => {
+  const svg = $("#pinSvg");
+  const SC = [
+    {b: "푸시풀 · High", p: 1, n: 0, pu: 0, pd: 0, led: 1, flow: [[150, 30, 150, 150, 440, 150, 440, 270]], v: "3.3 V", idr: 1,
+      c: "<b>푸시풀로 High</b>: 위쪽 트랜지스터(P-MOS)가 닫혀 VDD가 핀으로 바로 연결됩니다. 전류가 핀에서 <b>밖으로 나가</b> LED를 켭니다. 이게 '전류를 내보내는(source)' 상태입니다."},
+    {b: "푸시풀 · Low", p: 0, n: 1, pu: 0, pd: 0, led: 1, flow: [], v: "0 V", idr: 0,
+      c: "<b>푸시풀로 Low</b>: 이번엔 아래쪽(N-MOS)이 닫혀 핀이 VSS(0 V)에 붙습니다. LED 양쪽이 모두 0 V라 전류가 흐르지 않아 꺼집니다. 푸시풀은 High와 Low를 <b>둘 다 힘 있게</b> 만듭니다."},
+    {b: "오픈드레인 · Low", p: -1, n: 1, pu: 0, pd: 0, rext: 1, flow: [[520, 30, 520, 150, 150, 150, 150, 270]], v: "0 V", idr: 0,
+      c: "<b>오픈드레인으로 Low</b>: 위쪽 트랜지스터는 아예 쓰지 않습니다(회색). 아래쪽이 닫히면 외부 풀업 저항을 지나온 전류가 핀으로 <b>들어와</b> 땅으로 빠집니다. I2C가 이렇게 선을 Low로 당깁니다."},
+    {b: "오픈드레인 · 놓기 (외부 풀업 있음)", p: -1, n: 0, pu: 0, pd: 0, rext: 1, flow: [], v: "3.3 V", idr: 1,
+      c: "<b>오픈드레인으로 놓기</b>: 아래쪽도 열리면 MCU는 핀을 잡지 않습니다. 외부 풀업 저항이 선을 3.3 V로 끌어올립니다. 그래서 오픈드레인의 High는 <b>저항이 만든 High</b>입니다."},
+    {b: "오픈드레인 · 놓기 (풀업 없음)", p: -1, n: 0, pu: 0, pd: 0, flow: [], v: "? (뜸)", idr: "?",
+      c: "<b>풀업 없이 놓기</b>: 아무도 핀을 잡지 않아 전압이 정해지지 않습니다(떠 있음). 손을 대거나 옆 선의 잡음에 따라 0과 1을 오갑니다. <b>오픈드레인에는 풀업이 꼭 필요</b>한 이유입니다."},
+    {b: "입력 + 풀업 · 버튼 뗌", p: -1, n: -1, pu: 1, pd: 0, btn: 0, flow: [], v: "3.3 V", idr: 1,
+      c: "<b>입력 + 내부 풀업, 버튼 뗌</b>: 출력 트랜지스터는 둘 다 쉽니다. 안쪽 풀업 저항(약 40 kΩ)이 핀을 3.3 V로 살짝 끌어올려 <b>IDR = 1</b>로 읽힙니다."},
+    {b: "입력 + 풀업 · 버튼 누름", p: -1, n: -1, pu: 1, pd: 0, btn: 1, flow: [[230, 30, 230, 150, 480, 150, 480, 270]], v: "0 V", idr: 0,
+      c: "<b>버튼을 누르면</b> 핀이 땅에 직접 붙습니다. 풀업 저항을 지난 작은 전류가 버튼으로 빠지고, 핀은 0 V라 <b>IDR = 0</b>. 이 회로에선 '눌림 = 0'이라는 점을 코드에서 잊기 쉽습니다."},
+  ];
+  let k = 0;
+  const sw = (x, y1, y2, st) => { // vertical switch between y1 and y2; st 1 closed, 0 open, -1 unused
+    const col = st === -1 ? "#9aa7b5" : "currentColor";
+    return st === 1 ? `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${col}" stroke-width="2.4"/><circle cx="${x}" cy="${y1}" r="3" fill="${col}"/><circle cx="${x}" cy="${y2}" r="3" fill="${col}"/>`
+      : `<line x1="${x}" y1="${y1}" x2="${x + 16}" y2="${y2 - 6}" stroke="${col}" stroke-width="2.4"/><circle cx="${x}" cy="${y1}" r="3" fill="${col}"/><circle cx="${x}" cy="${y2}" r="3" fill="${col}"/>${st === -1 ? `<text x="${x + 22}" y="${(y1 + y2) / 2 + 4}" font-size="11" fill="#9aa7b5">안 씀</text>` : ""}`;
+  };
+  const res = (x, y1, y2, col = "currentColor") => { let d = `M${x} ${y1}`; const n = 6, st = (y2 - y1) / n; for (let i = 0; i < n; i++) d += ` L${x + (i % 2 ? -7 : 7)} ${y1 + st * (i + .5)}`; return `<path d="${d} L${x} ${y2}" fill="none" stroke="${col}" stroke-width="1.8"/>`; };
+  function draw() {
+    const S = SC[k];
+    let s = `<style>.flow{stroke-dasharray:6 10;animation:flw .6s linear infinite}@keyframes flw{to{stroke-dashoffset:-16}}</style>
+      <rect x="40" y="12" width="300" height="276" rx="12" fill="none" stroke="currentColor" stroke-dasharray="5 4" opacity=".45"/><text x="52" y="282" font-size="12" fill="currentColor" opacity=".7">MCU 안쪽</text>
+      <line x1="60" y1="30" x2="570" y2="30" stroke="#d9483b" stroke-width="2"/><text x="64" y="24" font-size="12" font-weight="700" fill="#d9483b">VDD 3.3 V</text>
+      <line x1="60" y1="270" x2="570" y2="270" stroke="#4a6a8a" stroke-width="2"/><text x="470" y="290" font-size="12" font-weight="700" fill="#4a6a8a">VSS 0 V (땅)</text>
+      <line x1="150" y1="30" x2="150" y2="95" stroke="currentColor"/>${sw(150, 95, 125, S.p)}<line x1="150" y1="125" x2="150" y2="175" stroke="currentColor"/>
+      ${sw(150, 175, 205, S.n)}<line x1="150" y1="205" x2="150" y2="270" stroke="currentColor"/>
+      <text x="80" y="108" font-size="11" font-weight="700" fill="currentColor">P-MOS</text><text x="64" y="122" font-size="10" fill="currentColor" opacity=".75">High 만듦</text>
+      <text x="80" y="188" font-size="11" font-weight="700" fill="currentColor">N-MOS</text><text x="64" y="202" font-size="10" fill="currentColor" opacity=".75">Low 만듦</text>
+      <line x1="150" y1="150" x2="330" y2="150" stroke="currentColor"/>
+      <line x1="230" y1="30" x2="230" y2="45" stroke="currentColor"/>${res(230, 45, 80, S.pu ? "#e0a020" : "#9aa7b5")}${sw(230, 85, 112, S.pu ? 1 : 0)}<line x1="230" y1="112" x2="230" y2="150" stroke="currentColor"/>
+      <text x="220" y="66" text-anchor="end" font-size="11" fill="currentColor">풀업</text>
+      <line x1="230" y1="150" x2="230" y2="188" stroke="currentColor"/>${sw(230, 188, 214, S.pd ? 1 : 0)}${res(230, 220, 255, S.pd ? "#e0a020" : "#9aa7b5")}<line x1="230" y1="255" x2="230" y2="270" stroke="currentColor"/>
+      <text x="220" y="242" text-anchor="end" font-size="11" fill="currentColor">풀다운</text>
+      <line x1="292" y1="150" x2="292" y2="182" stroke="currentColor"/><path d="M280 182 L304 182 L292 202 Z" fill="none" stroke="currentColor"/><line x1="292" y1="202" x2="292" y2="214" stroke="currentColor"/>
+      <rect x="262" y="214" width="60" height="28" rx="6" fill="${S.idr === 1 ? "#00b8bb" : S.idr === 0 ? "rgba(128,128,128,.2)" : "#e0a020"}"/><text x="292" y="233" text-anchor="middle" font-size="12" font-weight="700" fill="${S.idr === 1 ? "#04222a" : "currentColor"}">IDR=${S.idr}</text>
+      <rect x="326" y="134" width="22" height="32" rx="4" fill="#c9a227"/><text x="337" y="124" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">핀</text>
+      <text x="360" y="140" font-size="13" font-weight="700" fill="${S.v.startsWith("?") ? "#e0a020" : "currentColor"}">${S.v}</text>
+      <line x1="348" y1="150" x2="${S.rext ? 520 : S.btn !== undefined ? 480 : S.led ? 440 : 400}" y2="150" stroke="currentColor"/>`;
+    if (S.led) s += `<line x1="440" y1="150" x2="440" y2="185" stroke="currentColor"/><path d="M428 185 L452 185 L440 205 Z" fill="${S.flow.length ? "#2fd36b" : "none"}" stroke="currentColor"/><line x1="428" y1="205" x2="452" y2="205" stroke="currentColor"/><line x1="440" y1="205" x2="440" y2="270" stroke="currentColor"/><text x="458" y="200" font-size="12" fill="currentColor">LED</text>${S.flow.length ? `<circle cx="440" cy="195" r="18" fill="#2fd36b" opacity=".35"/>` : ""}`;
+    if (S.rext) s += `<line x1="520" y1="30" x2="520" y2="60" stroke="currentColor"/>${res(520, 60, 110)}<line x1="520" y1="110" x2="520" y2="150" stroke="currentColor"/><text x="532" y="90" font-size="11" fill="currentColor">외부 풀업</text>`;
+    if (S.btn !== undefined) s += `<line x1="480" y1="150" x2="480" y2="190" stroke="currentColor"/>${sw(480, 190, 222, S.btn)}<line x1="480" y1="222" x2="480" y2="270" stroke="currentColor"/><text x="500" y="212" font-size="12" fill="currentColor">버튼</text>`;
+    S.flow.forEach(pts => { const d = pts.reduce((a, v, i) => a + (i % 2 ? ` ${v}` : ` ${i ? "L" : "M"}${v}`), ""); s += `<path class="flow" d="${d}" fill="none" stroke="#2fd36b" stroke-width="5" stroke-linecap="round" opacity=".9"/>`; });
+    s += `<text x="360" y="60" font-size="11" fill="currentColor" opacity=".75">${S.flow.length ? "초록 점선 = 전류가 흐르는 길" : "전류 흐름 없음"}</text>`;
+    svg.innerHTML = s;
+    $("#pinCap").innerHTML = S.c;
+    [...$("#pinBtns").children].forEach((b, i) => b.classList.toggle("on", i === k));
+  }
+  $("#pinBtns").innerHTML = SC.map((S, i) => `<button data-i="${i}">${S.b}</button>`).join("");
+  $("#pinBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { k = +b.dataset.i; draw(); } });
+  draw();
+})();
+
+// ---------- CPU core: bus matrix, who can reach what ----------
+(() => {
+  const svg = $("#busSvg"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const M = {I: [20, 40], D: [20, 92], S: [20, 144], DMA1: [20, 196], DMA2: [20, 248]};
+  const MN = {I: "CPU I-버스 (명령)", D: "CPU D-버스 (데이터)", S: "CPU S-버스", DMA1: "DMA1", DMA2: "DMA2"};
+  const SL = {FL: [440, 70, "플래시"], S1: [440, 118, "SRAM1 112 KB"], S2: [440, 166, "SRAM2 16 KB"], AH: [440, 214, "AHB 주변장치 (GPIO·ADC…)"], CCM: [440, 14, "CCM 64 KB (CPU 전용)"]};
+  const SCN = [
+    {b: "CPU가 플래시에서 명령 읽기", from: "I", to: "FL", ok: true, c: "CPU의 <b>I-버스</b>가 버스 매트릭스를 지나 플래시에서 명령을 가져옵니다."},
+    {b: "CPU가 CCM의 변수 읽기", from: "D", to: "CCM", ok: true, direct: true, c: "CCM은 버스 매트릭스를 거치지 않고 <b>CPU D-버스에 바로</b> 붙어 있습니다. 그래서 CPU에겐 빠르고, 다른 누구도 못 들어옵니다."},
+    {b: "DMA2가 ADC 값을 SRAM1에 쓰기", from: "DMA2", to: "S1", ok: true, c: "DMA2는 CPU 대신 매트릭스를 지나 <b>SRAM1</b>에 씁니다. CPU는 그동안 다른 일을 합니다."},
+    {b: "DMA2가 CCM에 쓰기", from: "DMA2", to: "CCM", ok: false, c: "<b>막힙니다.</b> 매트릭스에서 CCM으로 가는 길이 아예 없습니다. DMA 버퍼를 CCM에 두면 데이터가 오지 않으니, 버퍼는 <b>SRAM1·SRAM2</b>에 두세요."},
+  ];
+  let k = 0, raf = 0;
+  const mid = n => { const [x, y] = M[n]; return [x + 150, y + 18]; };
+  const sl = n => { const [x, y] = SL[n]; return [x, y + 18]; };
+  function base(S) {
+    let s = `<defs><marker id="bm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <rect x="230" y="58" width="130" height="226" rx="12" fill="rgba(124,108,240,.14)" stroke="currentColor"/><text x="295" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">버스</text><text x="295" y="184" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">매트릭스</text>`;
+    Object.entries(M).forEach(([n, [x, y]]) => {
+      const on = S.from === n;
+      s += `<rect x="${x}" y="${y}" width="150" height="36" rx="8" fill="${on ? "rgba(0,184,187,.3)" : "rgba(128,128,128,.12)"}" stroke="${on ? "#00b8bb" : "currentColor"}" stroke-opacity="${on ? 1 : .4}"/><text x="${x + 75}" y="${y + 23}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${MN[n]}</text>`;
+      if (n !== "D" || true) s += `<line x1="${x + 150}" y1="${y + 18}" x2="230" y2="${y + 18}" stroke="currentColor" stroke-opacity=".45"/>`;
+    });
+    Object.entries(SL).forEach(([n, [x, y, t]]) => {
+      const on = S.to === n, bad = on && !S.ok;
+      s += `<rect x="${x}" y="${y}" width="150" height="36" rx="8" fill="${bad ? "rgba(217,72,59,.2)" : on ? "rgba(0,184,187,.3)" : n === "CCM" ? "rgba(63,191,143,.15)" : "rgba(128,128,128,.12)"}" stroke="${bad ? "#d9483b" : on ? "#00b8bb" : "currentColor"}" stroke-opacity="${on ? 1 : .4}"/><text x="${x + 75}" y="${y + 23}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${t}</text>`;
+      if (n !== "CCM") s += `<line x1="360" y1="${y + 18}" x2="${x}" y2="${y + 18}" stroke="currentColor" stroke-opacity=".45"/>`;
+    });
+    // CCM: wired straight to the CPU D-bus, around the matrix
+    s += `<path d="M170 104 H200 V32 H440" fill="none" stroke="#3fbf8f" stroke-width="2"/><text x="250" y="26" font-size="11" fill="#3fbf8f">D-버스 전용 직통선 (매트릭스 안 거침)</text>`;
+    return s;
+  }
+  function route(S) {
+    if (S.direct) return [[150, 110], [200, 104], [200, 32], [440, 32]];
+    const [mx, my] = mid(S.from);
+    if (!S.ok) return [[mx, my], [230, my], [300, my], [300, 72], [326, 72]];
+    const [sx, sy] = sl(S.to);
+    return [[mx, my], [230, my], [295, my], [295, sy], [360, sy], [sx, sy]];
+  }
+  function draw() {
+    cancelAnimationFrame(raf);
+    const S = SCN[k], R = route(S);
+    svg.innerHTML = base(S) + `<path id="busPath" d="M${R.map(p => p.join(" ")).join(" L")}" fill="none" stroke="${S.ok ? "#00b8bb" : "#d9483b"}" stroke-width="3" stroke-dasharray="4 5" opacity=".8"/><g id="pkt"><rect x="-26" y="-11" width="52" height="22" rx="11" fill="${S.ok ? "#00b8bb" : "#d9483b"}"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="${S.ok ? "#04222a" : "#fff"}">데이터</text></g><g id="xmark" opacity="0"><circle cx="382" cy="72" r="14" fill="#d9483b"/><path d="M375 65 L389 79 M389 65 L375 79" stroke="#fff" stroke-width="3"/><text x="382" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#d9483b">길 없음</text></g>`;
+    $("#busCap").innerHTML = S.c;
+    [...$("#busBtns").children].forEach((b, i) => b.classList.toggle("on", i === k));
+    const path = $("#busPath"), L = path.getTotalLength(), pkt = $("#pkt"), t0 = performance.now();
+    const step = t => {
+      const e = Math.min(1, ((t - t0) % 2600) / 1800), p = path.getPointAtLength(e * L);
+      pkt.setAttribute("transform", `translate(${p.x},${p.y})`);
+      if (!S.ok) $("#xmark").setAttribute("opacity", e >= 1 ? 1 : 0);
+      raf = requestAnimationFrame(step);
+    };
+    if (still) { const p = path.getPointAtLength(L); pkt.setAttribute("transform", `translate(${p.x},${p.y})`); if (!S.ok) $("#xmark").setAttribute("opacity", 1); }
+    else raf = requestAnimationFrame(step);
+  }
+  $("#busBtns").innerHTML = SCN.map((S, i) => `<button data-i="${i}">${S.b}</button>`).join("");
+  $("#busBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { k = +b.dataset.i; draw(); } });
+  draw();
+})();
+
+// ---------- NVIC: preemption timeline ----------
+(() => {
+  const svg = $("#nvicSvg"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let high = true, t = 0, raf = 0, t0 = 0;
+  const X0 = 130, W = 440, T = 100, x = v => X0 + v / T * W;
+  const lanes = [["main()", "#8a9bb0"], ["IRQ A (우선순위 2)", "#e0a020"], ["IRQ B", "#7c6cf0"]];
+  const plan = () => high
+    ? [[0, 0, 15], [1, 15, 30], [2, 30, 50], [1, 50, 75], [0, 75, 100]]
+    : [[0, 0, 15], [1, 15, 55], [2, 55, 75], [0, 75, 100]];
+  function draw() {
+    const P = plan();
+    let s = `<text x="${X0 - 10}" y="18" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">CPU가 하는 일</text>`;
+    lanes.forEach(([n, c], i) => {
+      const y = 34 + i * 50;
+      s += `<text x="${X0 - 10}" y="${y + 20}" text-anchor="end" font-size="12" font-weight="700" fill="currentColor">${i === 2 ? `IRQ B (우선순위 ${high ? 1 : 2})` : n}</text><line x1="${X0}" y1="${y + 15}" x2="${X0 + W}" y2="${y + 15}" stroke="currentColor" stroke-opacity=".15"/>`;
+    });
+    P.forEach(([l, a, b]) => { if (t <= a) return; const e = Math.min(b, t); s += `<rect x="${x(a)}" y="${34 + l * 50}" width="${x(e) - x(a)}" height="30" rx="5" fill="${lanes[l][1]}"/>`; });
+    // arrivals
+    [[1, 15, "A 도착"], [2, 30, "B 도착"]].forEach(([l, at, txt]) => { if (t >= at) s += `<path d="M${x(at)} ${24 + l * 50} l-6 -10 h12 z" fill="#d9483b"/><text x="${x(at) + 8}" y="${22 + l * 50}" font-size="11" font-weight="700" fill="#d9483b">${txt}</text>`; });
+    if (!high && t >= 30) s += `<rect x="${x(30)}" y="${34 + 2 * 50 + 8}" width="${x(Math.min(t, 55)) - x(30)}" height="14" rx="3" fill="none" stroke="#7c6cf0" stroke-dasharray="4 3"/><text x="${x(30) + 4}" y="${34 + 2 * 50 + 42}" font-size="11" fill="currentColor" opacity=".8">기다리는 중 (펜딩)</text>`;
+    s += `<line x1="${x(Math.min(t, T))}" y1="28" x2="${x(Math.min(t, T))}" y2="190" stroke="#00b8bb" stroke-width="2"/>`;
+    s += `<text x="${X0}" y="215" font-size="11" fill="currentColor" opacity=".7">시간 →  (실제로는 들어가고 나올 때 레지스터 저장·복원에 몇 클럭씩 더 듭니다)</text>`;
+    svg.innerHTML = s;
+    $("#nvicCap").innerHTML = high
+      ? (t < 30 ? "main이 돌다가 <b>A</b>(우선순위 2)가 오면 A의 핸들러로 갑니다." : t < 50 ? "A를 처리하는 도중에 <b>더 급한 B</b>(숫자가 더 작은 1)가 오자, A를 잠시 멈추고 <b>B가 끼어듭니다</b>(선점)." : "B가 끝나면 멈췄던 <b>A로 돌아가</b> 마저 하고, 그다음 main으로 돌아옵니다.")
+      : (t < 30 ? "main이 돌다가 <b>A</b>가 오면 A의 핸들러로 갑니다." : t < 55 ? "B의 우선순위가 A와 <b>같으면 끼어들지 못하고 기다립니다</b>(펜딩)." : "A가 끝나면 main으로 돌아가지 않고 <b>곧바로 B</b>를 처리합니다(테일 체이닝). 그다음 main.");
+  }
+  function play() { cancelAnimationFrame(raf); t = 0; t0 = performance.now(); if (still) { t = T; draw(); return; } const st = n => { t = Math.min(T, (n - t0) / 70); draw(); if (t < T) raf = requestAnimationFrame(st); }; raf = requestAnimationFrame(st); }
+  $("#nHigh").onclick = () => { high = true; $("#nHigh").classList.add("on"); $("#nSame").classList.remove("on"); play(); };
+  $("#nSame").onclick = () => { high = false; $("#nSame").classList.add("on"); $("#nHigh").classList.remove("on"); play(); };
+  $("#nPlay").onclick = play;
+  let started = false;
+  new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !started) { started = true; play(); } }), {threshold: .4}).observe(svg);
+  t = T; draw();
 })();
 
 // memory map drawing
