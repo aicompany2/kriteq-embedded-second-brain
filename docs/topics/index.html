@@ -683,7 +683,7 @@ gpio();
   $("#gOn").onclick = () => { blink = false; mark($("#gOn")); write(1); };
   $("#gOff").onclick = () => { blink = false; mark($("#gOff")); write(0); };
   $("#gBlink").onclick = () => { blink = true; mark($("#gBlink")); };
-  const press = v => { key = v; blink = false; mark(null); say(`int pressed = (GPIOA->IDR >> 0) & 1u;  // ${v}`, v ? "버튼을 누르면 PA0이 3.3 V에 붙어 <b>IDR 0번이 1</b>이 됩니다(Discovery 보드는 버튼에 풀다운 저항이 있어 떼면 0). 입력은 쓰는 게 아니라 IDR을 읽어서 압니다." : "버튼을 떼면 풀다운 때문에 IDR 0번이 0으로 돌아옵니다."); paint(); };
+  const press = v => { key = v; blink = false; mark(null); say(`int pressed = (GPIOA->IDR >> 0) & 1u;  // ${v}`, v ? "누르면 PA0이 3.3 V에 붙는 회로라면 <b>IDR 0번이 1</b>이 됩니다(내 보드가 그런지는 회로도와 IDR 값으로 먼저 확인). 입력은 쓰는 게 아니라 IDR을 읽어서 압니다." : "떼면 IDR 0번이 다시 0으로 돌아오는 그림입니다(떼었을 때 0이 되려면 풀다운이 있어야 함)."); paint(); };
   const k = $("#gBtn");
   k.addEventListener("pointerdown", () => press(1)); ["pointerup", "pointerleave"].forEach(e => k.addEventListener(e, () => key && press(0)));
   k.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); press(1); } });
