@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I2C (두 선 버스) · 임베디드 주제 학습 · STM32F4</title>
+<meta name="description" content="STM32F407의 I2C가 SDA·SCL 두 선과 풀업으로 여러 장치와 말하는 방법을, 디스커버리 보드의 오디오 DAC 칩 ID 읽기를 예로 RM0090·DS8626·CS43L22 데이터시트 값으로 확인하며 움직이는 그림과 계산기로 배웁니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--navy:#0a2242;--teal:#00b8bb;--tdk:light-dark(#00797b,#45d9db);--bg:light-dark(#fff,#0b1626);--panel:light-dark(#f3f7fa,#12233a);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9fb0c2);--line:light-dark(#d9e3ec,#24384f);--warn:light-dark(#fff6e3,#2e2714);--bad:#d9483b;--good:light-dark(#0f8a5f,#4fd39e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif;line-height:1.2}
+h2{font-size:24px;margin:40px 0 10px;scroll-margin-top:80px}
+h3{font-size:18px;margin:22px 0 6px}
+a{color:var(--tdk)}
+code,pre,.mono{font-family:"IBM Plex Mono",monospace}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:#0d1b2a;color:#dbe7f3;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
+pre .c{color:#7fd6c8}
+.brainbox{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#b8e6e6,#1f5a5c);background:light-dark(#effafa,#0f2a30);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.brainbox b{color:var(--tdk)}
+.cite{font-size:12px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.anim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.anim svg{width:100%;height:auto;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctrl button.on{background:var(--teal);color:#04222a;border-color:var(--teal)}
+.cap{font-size:15px;min-height:48px;margin-top:8px}
+.bit{transition:fill .25s}
+input,select,button{font:inherit;font-size:16px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.brand b{font:700 19px "Space Grotesk",sans-serif}
+.brand span{font-size:13px;color:#a9c3d9}
+.search{flex:1;position:relative;min-width:240px}
+.search input{background:#13345c;border-color:#24507f;color:#fff}
+.search input::placeholder{color:#a9c3d9}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:60vh;overflow:auto}
+.results a{display:block;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.results a:hover,.results a.sel{background:var(--panel)}
+.results small{display:block;color:var(--muted)}
+.chip{font-size:13px;color:#a9c3d9}
+.hero{background:var(--navy);color:#fff;padding:36px 0 44px}
+.hero h1{font-size:clamp(30px,4.5vw,48px);margin:0 0 10px}
+.hero p{color:#c9dbea;max-width:720px;margin:0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:26px}
+.topic{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:18px;text-decoration:none;background:#13345c;color:#fff;border:1px solid #24507f;min-height:150px}
+.topic:hover{border-color:var(--teal)}
+.topic b{font:700 21px "Space Grotesk","IBM Plex Sans KR",sans-serif}
+.topic span{color:#c9dbea;font-size:14px}
+.topic i{font-style:normal;margin-top:auto;font-size:13px;color:#7ff0f1}
+.topic.soon{opacity:.55;pointer-events:none}
+.topic.soon i{color:#a9c3d9}
+.intents{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.intents a{color:#fff;background:transparent;border:1px solid #3a6493;border-radius:20px;padding:5px 12px;text-decoration:none;font-size:14px}
+.intents a:hover{border-color:var(--teal)}
+.page{display:none}.page.on{display:block}
+.thead{background:var(--navy);color:#fff;padding:26px 0 0}
+.thead h1{font-size:clamp(28px,4vw,42px);margin:4px 0 6px}
+.thead p{color:#c9dbea;max-width:760px;margin:0 0 14px}
+.crumb{color:#a9c3d9;font-size:14px}.crumb a{color:#a9c3d9}
+.toc{display:flex;gap:4px;overflow-x:auto}
+.toc a{flex:none;color:#c9dbea;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-size:15px}
+.toc a:hover{background:#13345c}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{background:var(--panel);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#04222a;font-weight:700;display:grid;place-items:center}
+.steps b{display:block}
+.pit{background:var(--warn);border-left:4px solid #e0a020;border-radius:8px;padding:10px 14px;margin:10px 0}
+.pit b{display:block}
+.calc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--muted)}
+.checks{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.checks li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+.verdict{font:700 18px "Space Grotesk",sans-serif;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700}
+.scroll{overflow-x:auto}
+.src{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+.copy{position:absolute;top:8px;right:8px;min-height:30px;font-size:12px;background:#13345c;color:#fff;border-color:#24507f}
+.flash{animation:fl 2s ease-out}
+@keyframes fl{0%{background:light-dark(#c9f3f3,#164a50)}100%{background:transparent}}
+.dl{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9a8f5;color:light-dark(#5a3fd6,#c4b5ff);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px;background:transparent}
+footer{background:var(--navy);color:#a9c3d9;padding:26px 0;font-size:14px;margin-top:50px}
+footer a{color:#c9dbea}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.chipscroll{overflow-x:auto}.chipscroll svg{min-width:820px;display:block}.chiphint{display:none;text-align:center}@media(max-width:820px){.chiphint{display:block}}
+.homefab{position:fixed;right:16px;bottom:16px;z-index:30;background:#00b8bb;color:#04222a;font-weight:700;font-size:15px;text-decoration:none;border-radius:999px;padding:11px 18px;box-shadow:0 6px 18px rgba(0,0,0,.28)}.homefab:hover{background:#19d3d6}.homefab[hidden]{display:none}
+
+.navs{display:flex;gap:12px;font-size:14px;flex-wrap:wrap}.navs a{color:#c9dbea;text-decoration:none}.navs a.here{color:#7ff0f1;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.fact{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fact .q{font-weight:700}.fact .v{font:700 20px "Space Grotesk",sans-serif;margin:4px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:12px}
+.res div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}.res b{display:block;font:700 18px "Space Grotesk",sans-serif}
+table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}table.t th{background:var(--panel)}
+.flow{stroke-dasharray:6 10;animation:flw .5s linear infinite}@keyframes flw{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion: reduce){.flow{animation:none}}
+.glow{filter:drop-shadow(0 0 6px #00b8bb)}
+
+input[type=range]{min-height:0;padding:0}
+.wrap li,.pit{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a><nav class="navs"><a href="../#clock">클럭</a><a href="../#core">CPU 코어</a><a href="../#gpio">GPIO</a><a href="../irq/">인터럽트</a><a href="../uart/">UART</a><a href="../timer/">타이머</a><a href="../dma/">DMA</a><a href="../adc/">ADC</a><a href="../i2c/" class=here>I2C</a><a href="../power/">저전력</a><a href="../ethernet/">이더넷</a><a href="../esp8266/">ESP8266</a><a href="../motor/">모터</a><a href="../course/">3일 실습</a></nav></div></header><a class="homefab" href="../">☰ 주제 목록</a>
+<div class="thead"><div class="wrap">
+  <div class="crumb"><a href="../">주제</a> › I2C</div>
+  <h1>두 선으로 여러 칩과 말하기: SDA·SCL과 풀업 저항</h1>
+  <p>I2C는 데이터선 <b>SDA</b>와 클럭선 <b>SCL</b> 두 개에 여러 장치를 함께 매달고, 주소로 상대를 골라 말하는 버스입니다. STM32F407의 I2C는 표준 모드(최대 100 kHz)와 빠른 모드(최대 400 kHz)를 지원하고, 컨트롤러와 타깃 둘 다 될 수 있습니다(RM0090 27.2, p.835). 예로 디스커버리 보드에 이미 붙어 있는 <b>오디오 DAC CS43L22</b>의 칩 ID를 읽습니다. 숫자는 ST RM0090 Rev 23, DS8626, UM1472, Cirrus Logic CS43L22 데이터시트(DS792F2), TI 응용 노트 SLVA689A에서 쪽 번호와 함께 가져왔고, 그림·설명·코드는 이 사이트가 새로 만들었습니다.</p>
+  <nav class="toc"><a href="#wire">두 선과 풀업</a><a href="#frame">한 번의 읽기</a><a href="#speed">속도 설정 (CCR)</a><a href="#pullup">풀업 저항 고르기</a><a href="#pins">핀</a><a href="#code">코드</a><a href="#pitfalls">자주 틀리는 것</a><a href="#sources">출처</a></nav>
+</div></div>
+
+<div class="wrap">
+  <div class="facts" style="margin-top:18px">
+    <div class="fact"><div class="q">속도</div><div class="v">100 kHz · 400 kHz</div><span class="cite">표준(Sm) · 빠른(Fm), RM0090 p.835</span></div>
+    <div class="fact"><div class="q">I2C1 핀</div><div class="v">PB6 SCL · PB7 SDA</div><span class="cite">또는 PB8·PB9, 모두 AF4, DS8626 표 9 p.65</span></div>
+    <div class="fact"><div class="q">입력 클럭 FREQ</div><div class="v">2 ~ 50 MHz</div><span class="cite">Sm은 2 MHz 이상, Fm은 4 MHz 이상, p.842·858</span></div>
+    <div class="fact"><div class="q">I2C1 DMA</div><div class="v">DMA1 채널 1</div><span class="cite">RX 스트림 0·5, TX 스트림 6·7, 표 43 p.309</span></div>
+    <div class="fact"><div class="q">핀의 잡음 걸러내기</div><div class="v">50 ~ 260 ns</div><span class="cite">이보다 짧은 튐은 아날로그 필터가 지움, DS8626 표 54 p.123</span></div>
+    <div class="fact"><div class="q">칩 안 풀업</div><div class="v">30 ~ 50 kΩ</div><span class="cite">DS8626 표 48 p.117, I2C에는 너무 약함 (아래 계산)</span></div>
+  </div>
+
+  <h2 id="wire">두 선과 풀업: 누구든 0으로 당길 수 있고, 1은 저항이 만든다</h2>
+  <p>I2C 핀은 <b>오픈 드레인</b>으로 씁니다. 각 장치는 선을 GND로 당기거나(0) 놓기만(손 뗌) 하고, 아무도 당기지 않으면 풀업 저항이 선을 VCC로 올려 1이 됩니다. 그래서 한 장치라도 당기면 선은 0입니다. 클럭을 늘이는 것(클럭 스트레칭)과 여러 컨트롤러의 중재가 모두 이 성질 위에서 일합니다(RM0090 p.836·842). 단, STM32 핀은 「진짜」 오픈 드레인은 아니어서, 오픈 드레인으로 두면 VDD 쪽 PMOS가 꺼질 뿐 회로에는 남아 있습니다(DS8626 p.123).</p>
+  <div class="anim">
+    <svg id="wireSvg" viewBox="0 0 1000 330" role="img" aria-label="풀업 저항과 세 장치가 SDA 선에 매달려 있고 한 장치라도 선을 당기면 0이 되는 애니메이션"></svg>
+    <div class="ctrl" id="wireBtns"><button data-d="0">STM32가 당김</button><button data-d="1">CS43L22가 당김</button><button data-d="2">다른 장치가 당김</button><button data-d="auto" class="on">자동으로 보기</button></div>
+    <div class="cap" id="wireCap"></div>
+  </div>
+
+  <h2 id="frame">한 번의 읽기: CS43L22 칩 ID 레지스터(0x01) 읽기</h2>
+  <p>CS43L22의 7비트 주소는 <b>100101 + AD0 핀</b>입니다(DS792F2 5.1, p.33). AD0가 0이면 쓰기 바이트 0x94, 읽기 바이트 0x95입니다. 레지스터를 읽을 때는 먼저 쓰기로 레지스터 번호(MAP)를 보내고, 다시 시작(Sr)해서 읽기로 받습니다(p.34). 레지스터 0x01의 위 5비트는 칩 ID <b>11100</b>, 아래 3비트는 개정판입니다(7.1, p.37). 그림의 마지막 3비트 011(B1)은 예시입니다. 아래 EV 이름은 RM0090이 소프트웨어가 할 일을 나눈 이름입니다(그림 243·244, p.844~845).</p>
+  <div class="anim">
+    <svg id="frameSvg" viewBox="0 0 1000 360" role="img" aria-label="시작, 주소 0x94, 응답, 레지스터 번호, 다시 시작, 주소 0x95, 데이터, 응답 없음, 정지 순서로 SDA와 SCL 파형이 그려지는 애니메이션"></svg>
+    <div class="ctrl"><button id="frPlay" class="on">처음부터</button><label><input type="checkbox" id="frSlow"> 소프트웨어가 늦게 답함 (SCL 늘이기)</label></div>
+    <div class="cap" id="frameCap"></div>
+  </div>
+
+  <h2 id="speed">속도 설정: FREQ · CCR · TRISE 계산기</h2>
+  <p>CR2의 <b>FREQ</b>에는 APB1 클럭을 MHz로 적습니다(p.858). SCL의 High·Low 길이는 <b>CCR</b>로 정합니다. 표준 모드는 High = Low = CCR × T<sub>PCLK1</sub>, 빠른 모드 DUTY=0은 Low가 High의 2배, DUTY=1은 High:Low = 9:16입니다(p.865). CCR 최소값은 4(빠른 모드 DUTY=1만 1)입니다. <b>TRISE</b>에는 최대 SCL 상승 시간(표준 1000 ns, 빠른 300 ns)을 T<sub>PCLK1</sub>로 나눈 값에 1을 더해 적습니다(p.866). RM0090의 예: FREQ 8 MHz, 100 kHz면 CCR 0x28, TRISE 9.</p>
+  <div class="calc">
+    <label>APB1 (PCLK1, MHz) <input id="cP" type="number" value="42" min="2" max="50"></label>
+    <label>모드 <select id="cM"><option value="sm" selected>표준 (Sm)</option><option value="f0">빠른 (Fm) DUTY = 0</option><option value="f1">빠른 (Fm) DUTY = 1</option></select></label>
+    <label>원하는 SCL (kHz) <input id="cF" type="number" value="100" min="1" max="400"></label>
+    <div class="res" id="cRes"></div>
+  </div>
+  <div class="anim"><svg id="sclSvg" viewBox="0 0 1000 170" role="img" aria-label="계산한 CCR로 만든 SCL 파형의 High와 Low 길이"></svg></div>
+  <p class="cite">계산한 주파수는 CCR만으로 정한 값입니다. 실제로는 TRISE 동안 SCL이 올라오는지 확인하는 되먹임과 상승 시간이 더해져 조금 느려질 수 있습니다(p.842).</p>
+
+  <h2 id="pullup">풀업 저항 고르기: 너무 작으면 0을 못 만들고, 너무 크면 1까지 늦게 오른다</h2>
+  <p>TI 응용 노트 SLVA689A의 식입니다(p.3). <b>최소값</b> R<sub>P(min)</sub> = (VCC − V<sub>OL(max)</sub>) / I<sub>OL</sub>: 0.4 V를 3 mA로 만들 수 있어야 합니다. <b>최대값</b> R<sub>P(max)</sub> = t<sub>r</sub> / (0.8473 × C<sub>b</sub>): 0.3 VCC에서 0.7 VCC까지 오르는 시간 t<sub>r</sub>가 표준 1000 ns, 빠른 300 ns 안이어야 합니다. C<sub>b</sub>는 선 하나의 전체 용량이고 400 pF까지입니다. STM32 핀 하나가 5 pF입니다(DS8626 표 48). 같은 노트의 예: 빠른 모드, 200 pF, 3.3 V면 967 Ω ~ 1.77 kΩ.</p>
+  <div class="calc">
+    <label>VCC (V) <input id="pV" type="number" value="3.3" step="0.1" min="1.8" max="5"></label>
+    <label>선 용량 Cb (pF) <input id="pC" type="number" value="100" min="10" max="400"></label>
+    <label>모드 <select id="pM"><option value="sm">표준 (tr ≤ 1000 ns)</option><option value="fm">빠른 (tr ≤ 300 ns)</option></select></label>
+    <label>고른 풀업 (kΩ) <input id="pR" type="range" min="0.5" max="50" step="0.1" value="4.7"> <b id="pRt"></b></label>
+    <div class="res" id="pRes"></div>
+  </div>
+  <div class="anim"><svg id="riseSvg" viewBox="0 0 1000 300" role="img" aria-label="고른 풀업과 칩 안 풀업 40 kΩ으로 선이 0.3 VCC에서 0.7 VCC까지 오르는 곡선 비교"></svg></div>
+
+  <h2 id="pins">I2C 핀과 디스커버리 보드</h2>
+  <p>I2C1·2·3 모두 AF4입니다(DS8626 표 9). 디스커버리에서 PB6·PB9는 오디오 DAC 제어용 I2C로, PD4는 그 DAC의 RESET으로 이어져 있습니다(UM1472 7.7 p.22, 표 7 p.27~29). 다른 장치를 붙일 때는 같은 PB6·PB9 버스에 주소만 다르게 매달 수 있습니다.</p>
+  <div style="overflow-x:auto"><table class="t" id="pinTable"></table></div>
+
+  <h2 id="code">코드: I2C1 초기화 + CS43L22 레지스터 하나 읽기</h2>
+  <p>위의 파형과 같은 순서입니다. EV 이름과 RM0090 쪽 번호를 주석으로 달았습니다. 실제 제품 코드에는 오류 플래그(AF·ARLO·BERR) 처리를 더하세요.</p>
+  <pre data-copy><code id="codeOut"></code></pre>
+
+  <h2 id="pitfalls">자주 틀리는 것</h2>
+  <div class="pit"><b>풀업 없이 칩 안 풀업만 켬</b>칩 안 풀업은 30~50 kΩ입니다(표 48). 선 용량 50 pF만 돼도 0.8473 × 40 kΩ × 50 pF ≈ 1.7 µs로 표준 모드의 1000 ns를 넘습니다. 바깥에 풀업 저항을 다세요.</div>
+  <div class="pit"><b>8비트 주소와 7비트 주소를 섞음</b>CS43L22는 7비트 0x4A(AD0 = 0)이고, 선에 나가는 첫 바이트는 R/W를 붙인 0x94·0x95입니다. STM32 I2C_DR에는 R/W까지 붙인 바이트를 씁니다(p.843).</div>
+  <div class="pit"><b>CS43L22에 400 kHz</b>CS43L22의 SCL 최대는 100 kHz이고 Low 4.7 µs·High 4.0 µs 이상이 필요합니다(DS792F2 p.17). 같은 버스의 가장 느린 장치에 맞추세요.</div>
+  <div class="pit"><b>리셋 안 풀린 DAC</b>CS43L22는 RESET이 High로 올라간 뒤 550 ns가 지나야 시작 조건을 받습니다(p.17). 디스커버리에서는 PD4를 High로 만드세요(UM1472 표 7).</div>
+  <div class="pit"><b>1바이트 읽기에서 ACK·STOP 순서</b>한 바이트만 받을 때는 ADDR을 지우기 <i>전에</i> ACK를 끄고, ADDR을 지운 <i>뒤</i> STOP을 켭니다. 순서가 바뀌면 바이트를 더 받거나 정지가 늦습니다(p.844).</div>
+  <div class="pit"><b>ADDR을 안 지움</b>ADDR은 SR1을 읽고 SR2를 읽어야 지워집니다. 그동안 SCL이 Low로 붙잡혀 버스가 멈춘 것처럼 보입니다(그림 243 주석, p.844).</div>
+
+  <h2 id="sources">출처와 저작권</h2>
+  <p>숫자·레지스터 이름·핀 이름은 사실 정보로, 아래 공식 문서에서 확인했습니다. 문서의 글·표·그림은 옮기지 않았고 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다. 이 사이트는 ST·Cirrus Logic·TI와 관계가 없습니다.</p>
+  <ul>
+    <li>ST RM0090 Rev 23, 27장 I2C: 27.2 기능 p.835, 모드 p.836, 컨트롤러 순서·FREQ 하한·SCL 생성·시작 조건 p.842, 주소 보내기·보내기 모드 p.843, 그림 243·받기 모드 p.844, 그림 244 p.845, CR2 FREQ p.858, CCR p.865, TRISE p.866. 표 43 DMA1 요청 p.309. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+    <li>ST DS8626 Rev 12: 표 9 핀·AF p.60~71, 표 48 풀업·핀 용량 p.117, I2C 특성·표 54 아날로그 필터 p.123. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
+    <li>ST UM1472 Rev 9: 7.7 오디오 p.22, 표 7 PB6·PB9·PD4 p.27~29.</li>
+    <li>Cirrus Logic CS43L22 데이터시트 DS792F2: I2C 타이밍 p.17, 5.1 I2C 주소 p.33, 레지스터 읽기 순서 p.34, 7.1 칩 ID p.37. <a href="https://statics.cirrus.com/pubs/proDatasheet/CS43L22_F2.pdf">cirrus.com</a></li>
+    <li>Texas Instruments SLVA689A 「I2C Bus Pullup Resistor Calculation」: 식 1·5·6과 표 2-1 p.3, 예제 p.5. <a href="https://www.ti.com/lit/an/slva689/slva689.pdf">ti.com</a></li>
+  </ul>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("pre[data-copy]").forEach(pre => {
+  const b = document.createElement("button"); b.className = "copy"; b.textContent = "복사";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch { b.textContent = "복사 안 됨"; } };
+  pre.append(b);
+});
+const f = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString();
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const box = (x, y, w, h, c, a, b, on) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${c}" fill-opacity="${on ? .33 : .12}" stroke="${on ? "#00b8bb" : c}" stroke-width="${on ? 3 : 1.4}" ${on ? 'class="glow"' : ""}/><text x="${x + w / 2}" y="${y + 22}" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">${a}</text>${b ? `<text x="${x + w / 2}" y="${y + 39}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".8">${b}</text>` : ""}`;
+const loopRaf = fn => { let last = 0; const g = now => { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; fn(dt); requestAnimationFrame(g); }; requestAnimationFrame(g); };
+const HI = "#3fbf8f", LO = "#d9483b", CT = "#00b8bb", TG = "#e0a020";
+
+// ---------- 1. open drain wire ----------
+(() => {
+  const svg = $("#wireSvg"), cap = $("#wireCap");
+  const DEV = [["STM32F407", "컨트롤러 · PB9"], ["CS43L22", "타깃 · 주소 0x4A"], ["다른 장치", "타깃 · 다른 주소"]];
+  const X = [260, 520, 780];
+  let pull = [false, false, false], auto = true, t = 0, ph = 0, flow = 0;
+  const AUTO = [[0, 0, 0], [1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 0], [0, 0, 1]];
+  document.querySelectorAll("#wireBtns button").forEach(b => b.onclick = () => {
+    if (b.dataset.d === "auto") { auto = true; t = 0; ph = 0; }
+    else { auto = false; const k = +b.dataset.d; pull[k] = !pull[k]; }
+    document.querySelectorAll("#wireBtns button").forEach(x => x.classList.toggle("on", x.dataset.d === "auto" ? auto : !auto && pull[+x.dataset.d]));
+    draw();
+  });
+  function draw() {
+    const low = pull.some(Boolean), col = low ? LO : HI;
+    let s = `<line x1="60" y1="40" x2="940" y2="40" stroke="currentColor" stroke-width="2"/><text x="60" y="30" font-size="12" font-weight="700" fill="currentColor">VCC 3.3 V</text>`;
+    // pull-up resistors
+    [[120, 130, "SDA"], [170, 210, "SCL"]].forEach(([x, y, n]) => { s += `<path d="M${x} 40 V58 l8 5 -16 10 16 10 -16 10 16 10 -8 5 V${y}" stroke="currentColor" stroke-width="2" fill="none"/><text x="${x + 14}" y="88" font-size="11" fill="currentColor">R<tspan font-size="9">P</tspan></text>`; });
+    // SCL line (static, idle high)
+    s += `<line x1="170" y1="210" x2="940" y2="210" stroke="${HI}" stroke-width="4" opacity=".55"/><text x="944" y="214" font-size="12" font-weight="700" fill="currentColor">SCL</text>`;
+    // SDA line
+    s += `<line x1="120" y1="130" x2="940" y2="130" stroke="${col}" stroke-width="5"/><text x="944" y="134" font-size="12" font-weight="700" fill="currentColor">SDA</text>`;
+    s += `<rect x="20" y="105" width="88" height="50" rx="10" fill="${col}" fill-opacity=".15" stroke="${col}"/><text x="64" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="${col}">SDA = ${low ? 0 : 1}</text><text x="64" y="145" text-anchor="middle" font-size="10" fill="currentColor">${low ? "≈ 0 V" : "≈ VCC"}</text>`;
+    DEV.forEach(([a, b], k) => {
+      const x = X[k], on = pull[k];
+      s += box(x - 80, 240, 160, 64, k === 0 ? CT : k === 1 ? TG : "#8a9bb0", a, b, on);
+      // switch from SDA to GND inside device
+      s += `<line x1="${x}" y1="130" x2="${x}" y2="160" stroke="currentColor" stroke-width="2"/><circle cx="${x}" cy="130" r="4" fill="currentColor"/>`;
+      s += on ? `<line x1="${x}" y1="160" x2="${x}" y2="196" stroke="${LO}" stroke-width="3"/>` : `<line x1="${x}" y1="160" x2="${x + 18}" y2="190" stroke="currentColor" stroke-width="3"/>`;
+      s += `<circle cx="${x}" cy="160" r="3.5" fill="currentColor"/><circle cx="${x}" cy="196" r="3.5" fill="currentColor"/><line x1="${x - 14}" y1="${226}" x2="${x + 14}" y2="226" stroke="currentColor" stroke-width="2"/><line x1="${x - 8}" y1="231" x2="${x + 8}" y2="231" stroke="currentColor" stroke-width="2"/><line x1="${x}" y1="196" x2="${x}" y2="226" stroke="currentColor" stroke-width="2"/>`;
+      s += `<text x="${x + 26}" y="180" font-size="10.5" fill="currentColor" opacity=".8">${on ? "당김 (켜짐)" : "손 뗌 (꺼짐)"}</text>`;
+      if (on && !still) { // current dots: VCC → R → SDA → switch → GND
+        for (let i = 0; i < 6; i++) { const q = (flow + i / 6) % 1; const pts = [[120, 40], [120, 130], [x, 130], [x, 226]]; const L = [90, x - 120, 96], tot = L[0] + L[1] + L[2]; let d = q * tot, px, py; if (d < L[0]) { px = 120; py = 40 + d; } else if (d < L[0] + L[1]) { px = 120 + (d - L[0]); py = 130; } else { px = x; py = 130 + (d - L[0] - L[1]); } s += `<circle cx="${px}" cy="${py}" r="3.2" fill="${LO}"/>`; }
+      }
+    });
+    s += `<text x="60" y="324" font-size="11" fill="currentColor" opacity=".75">${low ? `전류가 풀업 저항을 지나 당기는 장치로 흘러 GND로 갑니다. 저항이 작을수록 이 전류가 큽니다.` : `아무도 당기지 않아 전류가 거의 흐르지 않고, 풀업 저항이 선을 VCC로 올립니다.`}</text>`;
+    svg.innerHTML = s;
+    const who = DEV.filter((_, k) => pull[k]).map(d => d[0]);
+    cap.innerHTML = who.length ? `<b>${who.join(", ")}</b>가 당기고 있어 SDA는 <b>0</b>입니다. 다른 장치가 1을 내보내려 해도(손을 떼도) 선은 0으로 남습니다. 그래서 두 장치가 동시에 다른 값을 내도 부딪혀 타지 않습니다.` : "아무도 당기지 않으면 SDA는 풀업 저항 덕분에 <b>1</b>입니다. 각 장치는 「0으로 당기기」 또는 「손 떼기」만 할 수 있습니다.";
+  }
+  draw();
+  if (still) return;
+  loopRaf(dt => { flow = (flow + dt * .6) % 1; if (auto) { t += dt; if (t > 1.8) { t = 0; ph = (ph + 1) % AUTO.length; pull = AUTO[ph].map(Boolean); } } draw(); });
+})();
+
+// ---------- 2. frame: read CS43L22 register 0x01 ----------
+(() => {
+  const svg = $("#frameSvg"), cap = $("#frameCap");
+  const bits = (v, n = 8) => Array.from({length: n}, (_, i) => (v >> (n - 1 - i)) & 1);
+  let slow = false, items = [], pos = 0, total = 0;
+  function build() {
+    items = [];
+    const add = (o) => items.push(o);
+    const byte = (v, drv, label, evAfter, ack, ackDrv, ackLabel) => { bits(v).forEach((b, i) => add({k: "bit", v: b, drv, grp: label, gi: i})); add({k: "bit", v: ack, drv: ackDrv, ack: ackLabel}); if (evAfter) evAfter.forEach(e => add(e)); };
+    const ev = (name, flag, c, sw) => ({k: "ev", name, flag, c, w: slow && sw ? 2.2 : 0.0001});
+    add({k: "idle"});
+    add({k: "S", c: "CR1 START = 1 → 시작 조건: SCL이 High인 동안 SDA가 떨어집니다(p.842)."});
+    add(ev("EV5", "SB = 1", "<b>EV5</b>: SB가 섭니다. 소프트웨어가 SR1을 읽고 DR에 <b>0x94</b>(주소 1001010 + 쓰기 0)를 씁니다(p.842).", true));
+    byte(0x94, "c", "0x94 = 0x4A + 쓰기", [ev("EV6", "ADDR = 1", "<b>EV6</b>: CS43L22가 ACK(0)로 답해 ADDR이 섭니다. SR1, SR2를 차례로 읽어 지웁니다(p.843).", true), ev("EV8_1", "TxE = 1", "<b>EV8_1</b>: 보낼 곳이 비었으니 DR에 레지스터 번호 <b>0x01</b>을 씁니다.", true)], 0, "t", "A");
+    byte(0x01, "c", "MAP 0x01 (칩 ID 레지스터)", [ev("EV8_2", "TxE · BTF = 1", "<b>EV8_2</b>: 마지막 바이트가 나가고 TxE·BTF가 섭니다. 이번엔 STOP 대신 <b>START</b>를 다시 켜서 다시 시작합니다(p.842 주석).", true)], 0, "t", "A");
+    add({k: "Sr", c: "<b>다시 시작(Sr)</b>: 버스를 놓지 않고 방향을 읽기로 바꿉니다."});
+    add(ev("EV5", "SB = 1", "<b>EV5</b>: 다시 SB. DR에 <b>0x95</b>(주소 + 읽기 1)를 씁니다.", true));
+    byte(0x95, "c", "0x95 = 0x4A + 읽기", [ev("EV6", "ADDR = 1", "<b>EV6</b> (1바이트 받기): ADDR을 지우기 <b>전에 ACK = 0</b>, 지운 <b>뒤 STOP = 1</b>(p.844 3번).", true)], 0, "t", "A");
+    byte(0xE3, "t", "0xE3 = 칩 ID 11100 + 개정 011(예시)", [], 1, "c", "NA");
+    add(ev("EV7", "RxNE = 1", "<b>EV7</b>: RxNE가 서면 DR을 읽어 <b>0xE3</b>을 얻습니다. 위 5비트 11100이 CS43L22라는 표시입니다(DS792F2 p.37). 마지막 바이트에는 컨트롤러가 NA(1)로 답했습니다.", false));
+    add({k: "P", c: "<b>정지 조건</b>: SCL이 High인 동안 SDA가 올라갑니다. 인터페이스는 다시 타깃 모드로 돌아갑니다(p.844)."});
+    add({k: "idle"});
+    let x = 0; items.forEach(it => { it.w = it.k === "bit" ? 1 : it.k === "ev" ? it.w : it.k === "Sr" ? 1.5 : it.k === "idle" ? .8 : 1; it.x = x; x += it.w; }); total = x;
+  }
+  // level of SDA/SCL inside item at fraction q
+  function lv(it, q, prevSda) {
+    switch (it.k) {
+      case "idle": return [1, 1];
+      case "S": return [q < .5 ? 1 : 0, q < .85 ? 1 : 0];
+      case "bit": return [it.v, q > .25 && q < .75 ? 1 : 0];
+      case "ev": return [prevSda, 0];
+      case "Sr": return [q < .7 ? 1 : 0, q > .35 && q < .95 ? 1 : 0];
+      case "P": return [q < .6 ? 0 : 1, q > .3 ? 1 : 0];
+    }
+  }
+  const X0 = 70, X1 = 980, YS = 120, YC = 230, H = 50;
+  function draw() {
+    const sx = (X1 - X0) / total, xx = u => X0 + u * sx;
+    let s = `<text x="10" y="${YS - H / 2 + 4}" font-size="13" font-weight="700" fill="currentColor">SDA</text><text x="10" y="${YC - H / 2 + 4}" font-size="13" font-weight="700" fill="currentColor">SCL</text>`;
+    s += `<text x="10" y="18" font-size="11" fill="currentColor"><tspan fill="${CT}" font-weight="700">■</tspan> 컨트롤러(STM32)가 몬 비트 <tspan fill="${TG}" font-weight="700" dx="10">■</tspan> 타깃(CS43L22)이 몬 비트</text>`;
+    let sda = "", scl = "", prev = 1, segs = [];
+    items.forEach(it => { const n = Math.max(2, Math.round(it.w * 14)); for (let i = 0; i <= n; i++) { const q = i / n, [a, c] = lv(it, q, prev), x = xx(it.x + it.w * q); sda += `${sda ? "L" : "M"}${f(x, 1)} ${YS - a * H} `; scl += `${scl ? "L" : "M"}${f(x, 1)} ${YC - c * H} `; } prev = lv(it, 1, prev)[0]; it.endSda = prev; });
+    // driver shading under SDA bits
+    items.forEach(it => { if (it.k === "bit") s += `<rect x="${xx(it.x)}" y="${YS - H - 6}" width="${it.w * sx}" height="${H + 12}" fill="${it.drv === "c" ? CT : TG}" opacity="${it.x + it.w <= pos ? .13 : .04}"/>`; if (it.k === "ev" && it.w > .01) s += `<rect x="${xx(it.x)}" y="${YC - H - 6}" width="${it.w * sx}" height="${H + 12}" fill="${LO}" opacity=".12"/><text x="${xx(it.x + it.w / 2)}" y="${YC + 22}" text-anchor="middle" font-size="9.5" fill="${LO}">늘임</text>`; });
+    s += `<clipPath id="frClip"><rect x="0" y="0" width="${xx(pos)}" height="360"/></clipPath>`;
+    s += `<path d="${sda}" stroke="currentColor" stroke-opacity=".15" stroke-width="2" fill="none"/><path d="${scl}" stroke="currentColor" stroke-opacity=".15" stroke-width="2" fill="none"/>`;
+    s += `<g clip-path="url(#frClip)"><path d="${sda}" stroke="${CT}" stroke-width="2.6" fill="none"/><path d="${scl}" stroke="#5a6fd6" stroke-width="2.6" fill="none"/></g>`;
+    // group labels (bytes) above SDA
+    const groups = {}; items.forEach(it => { if (it.grp) { (groups[it.grp] = groups[it.grp] || []).push(it); } });
+    Object.entries(groups).forEach(([g, arr]) => { const a = arr[0].x, b = arr[arr.length - 1].x + 1, done = b <= pos; s += `<path d="M${xx(a) + 2} 50 V44 H${xx(b) - 2} V50" stroke="currentColor" stroke-opacity=".5" fill="none"/><text x="${xx((a + b) / 2)}" y="38" text-anchor="middle" font-size="10.5" font-weight="${done ? 700 : 400}" fill="currentColor" opacity="${done ? 1 : .55}">${g}</text>`; });
+    let lastEx = -999, lastRow = 0;
+    items.forEach(it => { if (it.k === "bit") s += `<text x="${xx(it.x + .5)}" y="${YS + 18}" text-anchor="middle" font-size="${it.ack ? 10 : 10.5}" font-weight="${it.ack ? 700 : 400}" fill="${it.drv === "c" ? CT : TG}" opacity="${it.x < pos ? 1 : .35}">${it.ack || it.v}</text>`;
+      if (["S", "Sr", "P"].includes(it.k)) s += `<text x="${xx(it.x + it.w / 2)}" y="${YS + 18}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${it.k}</text>`;
+      if (it.k === "ev") { const ex = xx(it.x), r = ex - lastEx < 70 ? 1 - lastRow : 0, dy = r * 34; lastEx = ex; lastRow = r; s += `<line x1="${ex}" y1="${YC + 30}" x2="${ex}" y2="${YC + 40 + dy}" stroke="${LO}" stroke-width="2"/><text x="${ex}" y="${YC + 54 + dy}" text-anchor="middle" font-size="10" font-weight="700" fill="${it.x <= pos ? LO : "currentColor"}" opacity="${it.x <= pos ? 1 : .45}">${it.name}</text><text x="${ex}" y="${YC + 68 + dy}" text-anchor="middle" font-size="9" fill="currentColor" opacity="${it.x <= pos ? .85 : .35}">${it.flag}</text>`; } });
+    // cursor
+    s += `<line x1="${xx(pos)}" y1="${YS - H - 10}" x2="${xx(pos)}" y2="${YC + 6}" stroke="#e0a020" stroke-width="2" stroke-dasharray="4 3"/>`;
+    svg.innerHTML = s;
+    // caption: last passed item with caption
+    let c = "SCL과 SDA 모두 High인 쉬는 상태에서 시작합니다.";
+    items.forEach(it => { if (it.c && it.x <= pos) c = it.c; if (it.k === "bit" && it.grp && it.x <= pos && it.gi === 0) c = it.drv === "c" ? `컨트롤러가 <b>${it.grp}</b>를 맨 위 비트부터 보냅니다. SDA는 SCL이 Low일 때만 바뀝니다.` : `CS43L22가 <b>${it.grp}</b>를 SDA에 내보내고 STM32가 받습니다.`; if (it.ack && it.x <= pos) c = it.ack === "A" ? "9번째 클럭에 받는 쪽이 SDA를 당겨 <b>ACK(0)</b>로 답합니다." : "마지막 바이트라 컨트롤러가 손을 떼 <b>NA(1)</b>로 답합니다."; });
+    // event caption overrides (when just passed)
+    items.forEach(it => { if (it.k === "ev" && it.x <= pos && pos < it.x + Math.max(it.w, 1.6)) c = it.c; });
+    cap.innerHTML = c;
+  }
+  function restart() { slow = $("#frSlow").checked; build(); pos = 0; if (still) pos = total; draw(); }
+  $("#frPlay").onclick = restart; $("#frSlow").onchange = restart;
+  restart();
+  if (still) return;
+  let hold = 0;
+  loopRaf(dt => { if (pos < total) pos = Math.min(total, pos + dt * 2.2); else { hold += dt; if (hold > 3) { hold = 0; pos = 0; } } draw(); });
+})();
+
+// ---------- 3. CCR / TRISE calculator ----------
+(() => {
+  const svg = $("#sclSvg");
+  function calc() {
+    const P = +$("#cP").value, M = $("#cM").value, F = +$("#cF").value, T = 1000 / P; // ns
+    const k = M === "sm" ? 2 : M === "f0" ? 3 : 25, [kh, kl] = M === "sm" ? [1, 1] : M === "f0" ? [1, 2] : [9, 16];
+    const min = M === "f1" ? 1 : 4;
+    let ccr = Math.ceil(P * 1e3 / (k * F)); const clamped = ccr < min; ccr = Math.max(min, Math.min(4095, ccr));
+    const th = kh * ccr * T, tl = kl * ccr * T, fs = 1e6 / (th + tl);
+    const trMax = M === "sm" ? 1000 : 300, trise = Math.floor(trMax / T) + 1;
+    const freqOk = P >= (M === "sm" ? 2 : 4) && P <= 50, fsMax = M === "sm" ? 100 : 400;
+    const reg = ccr | (M !== "sm" ? 1 << 15 : 0) | (M === "f1" ? 1 << 14 : 0);
+    const csOk = M === "sm" && fs <= 100 && tl >= 4700 && th >= 4000;
+    $("#cRes").innerHTML = `<div>CR2 FREQ<b ${freqOk ? "" : 'style="color:#d9483b"'}>${P}${freqOk ? "" : " (범위 밖)"}</b></div><div>CCR (12비트 값)<b>${ccr}${clamped ? " (최소값)" : ""}</b></div><div>I2C_CCR에 쓸 값<b>0x${reg.toString(16).toUpperCase()}</b></div>` +
+      `<div>SCL High · Low<b>${f(th / 1000, 3)} · ${f(tl / 1000, 3)} µs</b></div><div ${fs > fsMax + .01 ? 'style="border-color:#d9483b"' : ""}>SCL 주파수 (CCR만으로)<b ${fs > fsMax + .01 ? 'style="color:#d9483b"' : ""}>${f(fs, 1)} kHz</b></div><div>TRISE (${trMax} ns / ${f(T, 2)} ns + 1)<b>${trise}</b></div>` +
+      `<div style="border-color:${csOk ? HI : LO}">CS43L22와 맞나 (≤100 kHz, Low ≥ 4.7, High ≥ 4.0 µs)<b style="color:${csOk ? HI : LO}">${csOk ? "맞음" : "안 맞음"}</b></div>`;
+    // waveform: 3 periods
+    const per = th + tl, W = 900, sc = W / (3 * per);
+    let d = "M50 120", x = 50, s = "";
+    for (let i = 0; i < 3; i++) { d += ` L${x} 40 L${x + th * sc} 40 L${x + th * sc} 120 L${x + per * sc} 120`; x += per * sc; }
+    s += `<path d="${d}" stroke="#5a6fd6" stroke-width="3" fill="none"/>`;
+    s += `<path d="M50 140 H${50 + th * sc}" stroke="${HI}" stroke-width="2"/><text x="${50 + th * sc / 2}" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="${HI}">High ${kh} × CCR</text><path d="M${50 + th * sc} 140 H${50 + per * sc}" stroke="${TG}" stroke-width="2"/><text x="${50 + th * sc + tl * sc / 2}" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="${TG}">Low ${kl} × CCR</text>`;
+    s += `<text x="960" y="30" text-anchor="end" font-size="12" fill="currentColor">한 주기 ${f(per / 1000, 3)} µs</text>`;
+    svg.innerHTML = s;
+  }
+  $("#cM").addEventListener("input", () => { $("#cF").value = $("#cM").value === "sm" ? 100 : 400; calc(); });
+  ["#cP", "#cF"].forEach(id => $(id).addEventListener("input", calc));
+  calc();
+})();
+
+// ---------- 4. pull-up ----------
+(() => {
+  const svg = $("#riseSvg");
+  let st = {}, ph = 0;
+  function calc() {
+    const V = +$("#pV").value, C = +$("#pC").value * 1e-12, M = $("#pM").value, R = +$("#pR").value * 1e3, tr = M === "sm" ? 1000e-9 : 300e-9;
+    $("#pRt").textContent = `${f(R / 1e3, 1)} kΩ`;
+    const rmin = (V - 0.4) / 3e-3, rmax = tr / (0.8473 * C), tAct = 0.8473 * R * C, tInt = 0.8473 * 40e3 * C, ok = R >= rmin && R <= rmax;
+    st = {V, C, R, tr, tAct, tInt, ok};
+    $("#pRes").innerHTML = `<div>최소 (VCC − 0.4 V) / 3 mA<b>${f(rmin / 1e3, 2)} kΩ</b></div><div>최대 t<sub>r</sub> / (0.8473 × C<sub>b</sub>)<b>${f(rmax / 1e3, 2)} kΩ</b></div><div style="border-color:${ok ? HI : LO}">고른 ${f(R / 1e3, 1)} kΩ의 상승 시간<b style="color:${ok ? HI : LO}">${f(tAct * 1e9, 0)} ns ${ok ? "· 범위 안" : R < rmin ? "· 너무 작음" : "· 너무 느림"}</b></div><div>칩 안 풀업 40 kΩ이면<b style="color:${tInt <= tr ? HI : LO}">${f(tInt * 1e9, 0)} ns</b></div><div>선이 0일 때 흐르는 전류<b>${f(V / R * 1e3, 2)} mA</b></div>`;
+    if (still) draw(1);
+  }
+  function draw(p) {
+    const {V, C, R, tr, tAct, tInt, ok} = st, tmax = Math.max(tr * 1.6, Math.min(tAct * 2.2, tr * 4)), X0 = 70, X1 = 960, Y0 = 250, Y1 = 30;
+    const xt = t => X0 + t / tmax * (X1 - X0), yv = v => Y0 - v / V * (Y0 - Y1);
+    let s = `<line x1="${X0}" y1="${Y0}" x2="${X1}" y2="${Y0}" stroke="currentColor" stroke-opacity=".4"/><line x1="${X0}" y1="${Y0}" x2="${X0}" y2="${Y1}" stroke="currentColor" stroke-opacity=".4"/>`;
+    [[0.3, "0.3 VCC (0으로 읽는 끝)"], [0.7, "0.7 VCC (1로 읽는 시작)"]].forEach(([k, n]) => s += `<line x1="${X0}" y1="${yv(V * k)}" x2="${X1}" y2="${yv(V * k)}" stroke="currentColor" stroke-dasharray="5 5" stroke-opacity=".45"/><text x="${X0 + 6}" y="${yv(V * k) - 5}" font-size="10.5" fill="currentColor" opacity=".8">${n}</text>`);
+    for (let i = 0; i <= 4; i++) { const t = tmax * i / 4; s += `<text x="${xt(t)}" y="${Y0 + 18}" text-anchor="${i === 4 ? "end" : "middle"}" font-size="10.5" fill="currentColor" opacity=".7">${f(t * 1e9, 0)} ns</text>`; }
+    s += `<text x="${X0 - 8}" y="${yv(V) + 4}" text-anchor="end" font-size="10.5" fill="currentColor" opacity=".7">${V} V</text><text x="${X0 - 8}" y="${Y0 + 4}" text-anchor="end" font-size="10.5" fill="currentColor" opacity=".7">0</text>`;
+    // allowed window: tr measured from 0.3 crossing
+    const t03 = -R * C * Math.log(0.7);
+    s += `<rect x="${xt(t03)}" y="${Y1}" width="${Math.max(0, xt(t03 + tr) - xt(t03))}" height="${Y0 - Y1}" fill="${HI}" opacity=".07"/><text x="${xt(t03) + 4}" y="${Y1 + 14}" font-size="10.5" fill="${HI}" font-weight="700">허용 상승 시간 ${f(tr * 1e9, 0)} ns</text>`;
+    const curve = (RR, dash, col, until) => { let d = ""; for (let i = 0; i <= 120; i++) { const t = tmax * i / 120 * until; d += `${i ? "L" : "M"}${xt(t)} ${yv(V * (1 - Math.exp(-t / (RR * C))))} `; } return `<path d="${d}" stroke="${col}" stroke-width="2.6" fill="none" ${dash ? 'stroke-dasharray="6 5"' : ""}/>`; };
+    s += curve(40e3, true, "#8a9bb0", 1) + `<text x="${X1 - 4}" y="${yv(V * (1 - Math.exp(-tmax / (40e3 * C)))) + 16}" text-anchor="end" font-size="10.5" fill="#8a9bb0" font-weight="700">칩 안 풀업 40 kΩ</text>`;
+    s += curve(R, false, ok ? CT : LO, p);
+    const t = tmax * p, v = V * (1 - Math.exp(-t / (R * C)));
+    s += `<circle cx="${xt(t)}" cy="${yv(v)}" r="7" fill="${ok ? CT : LO}"/><text x="${xt(t) > 880 ? xt(t) - 12 : xt(t) + 10}" y="${yv(v) - 8}" text-anchor="${xt(t) > 880 ? "end" : "start"}" font-size="11" font-weight="700" fill="${ok ? CT : LO}">${f(R / 1e3, 1)} kΩ</text>`;
+    svg.innerHTML = s;
+  }
+  ["#pV", "#pC", "#pM", "#pR"].forEach(id => $(id).addEventListener("input", calc));
+  calc();
+  if (still) { draw(1); return; }
+  loopRaf(dt => { ph += dt / 2; if (ph > 1.4) ph = 0; draw(Math.min(1, ph)); });
+})();
+
+// ---------- 5. pins ----------
+(() => {
+  const R = [["I2C1", "PB6", "PB7", "SCL·SDA", "PB6: 오디오 DAC SCL · PB7: 비어 있음"], ["I2C1", "PB8", "PB9", "SCL·SDA", "PB8: 비어 있음 · PB9: 오디오 DAC SDA"], ["I2C2", "PB10", "PB11", "SCL·SDA", "PB10: 오디오 센서(마이크) CLK · PB11: 비어 있음 (이더넷 TX_EN과 겹침)"], ["I2C3", "PA8", "PC9", "SCL·SDA", "둘 다 비어 있음"], ["I2C2", "PF1 · PH4", "PF0 · PH5", "SCL·SDA", "LQFP100에는 없는 핀"]];
+  $("#pinTable").innerHTML = `<tr><th>I2C</th><th>SCL</th><th>SDA</th><th>AF</th><th>디스커버리 (UM1472 표 7)</th></tr>` + R.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>AF4</td><td>${r[4]}</td></tr>`).join("") +
+    `<tr><td>리셋</td><td colspan="3">PD4 (GPIO 출력)</td><td>오디오 DAC RESET</td></tr>`;
+})();
+
+// ---------- 6. code ----------
+$("#codeOut").innerHTML = esc(`#include "stm32f4xx.h"
+// I2C1: PB6 = SCL, PB9 = SDA (AF4) · 디스커버리에서 오디오 DAC(CS43L22)에 이어진 핀
+
+void i2c1_init(void) {
+  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_GPIODEN;
+  RCC->APB1ENR |= RCC_APB1ENR_I2C1EN;
+
+  // PB6, PB9: 대체 기능(10) + 오픈 드레인 + AF4
+  GPIOB->MODER  = (GPIOB->MODER & ~((3u << 12) | (3u << 18))) | (2u << 12) | (2u << 18);
+  GPIOB->OTYPER |= (1u << 6) | (1u << 9);
+  GPIOB->AFR[0] = (GPIOB->AFR[0] & ~(0xFu << 24)) | (4u << 24);   // PB6
+  GPIOB->AFR[1] = (GPIOB->AFR[1] & ~(0xFu << 4))  | (4u << 4);    // PB9
+
+  // CS43L22 리셋 풀기: PD4 출력 High (UM1472 표 7, DS792F2 p.17: 그 뒤 550 ns 이상)
+  GPIOD->MODER = (GPIOD->MODER & ~(3u << 8)) | (1u << 8);
+  GPIOD->BSRR  = 1u << 4;
+
+  // 타이밍: PCLK1 42 MHz, 표준 모드 100 kHz (p.858, p.865, p.866)
+  I2C1->CR1   = I2C_CR1_SWRST;
+  I2C1->CR1   = 0;
+  I2C1->CR2   = 42;     // FREQ = 42 MHz
+  I2C1->CCR   = 210;    // High = Low = 210 × 23.8 ns = 5 µs
+  I2C1->TRISE = 43;     // 1000 ns / 23.8 ns = 42 → + 1
+  I2C1->CR1   = I2C_CR1_PE;
+}
+
+static int wait_flag(volatile uint32_t *reg, uint32_t mask) {
+  for (uint32_t n = 100000; n; n--) if (*reg & mask) return 0;
+  return -1;            // 시간 초과 (상대가 NACK면 AF가 서고 ADDR은 안 섬)
+}
+
+// CS43L22 레지스터 하나 읽기 (DS792F2 p.34 순서, RM0090 그림 243·244)
+int cs43l22_read(uint8_t reg, uint8_t *val) {
+  I2C1->CR1 |= I2C_CR1_START;                         // S
+  if (wait_flag(&I2C1->SR1, I2C_SR1_SB))   return -1; // EV5
+  I2C1->DR = 0x94;                                    // 0x4A + 쓰기
+  if (wait_flag(&I2C1->SR1, I2C_SR1_ADDR)) return -2; // EV6
+  (void)I2C1->SR2;                                    // SR1 읽고 SR2 읽기 → ADDR 지움
+  I2C1->DR = reg;                                     // EV8_1: MAP
+  if (wait_flag(&I2C1->SR1, I2C_SR1_BTF))  return -3; // EV8_2
+  I2C1->CR1 |= I2C_CR1_START;                         // Sr
+  if (wait_flag(&I2C1->SR1, I2C_SR1_SB))   return -4; // EV5
+  I2C1->DR = 0x95;                                    // 0x4A + 읽기
+  if (wait_flag(&I2C1->SR1, I2C_SR1_ADDR)) return -5; // EV6
+  I2C1->CR1 &= ~I2C_CR1_ACK;                          // 1바이트: ADDR 지우기 전에 ACK 끄기 (p.844)
+  (void)I2C1->SR2;
+  I2C1->CR1 |= I2C_CR1_STOP;                          // ADDR 지운 뒤 STOP
+  if (wait_flag(&I2C1->SR1, I2C_SR1_RXNE)) return -6; // EV7
+  *val = (uint8_t)I2C1->DR;
+  return 0;
+}
+
+// 사용: 레지스터 0x01의 위 5비트가 11100이면 CS43L22 (DS792F2 p.37)
+//   uint8_t id; if (cs43l22_read(0x01, &id) == 0 && (id >> 3) == 0x1C) { /* 찾음 */ }`);
+}
+
+</script>
+</body>
+</html>
