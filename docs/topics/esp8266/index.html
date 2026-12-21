@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP8266 IoT (UART·AT 명령·DMA) · 임베디드 주제 학습 · STM32F4</title>
+<meta name="description" content="STM32F407이 UART와 AT 명령으로 ESP8266 Wi-Fi 칩을 부려 인터넷에 데이터를 보내는 과정을, Espressif 데이터시트·ESP-AT 문서와 RM0090 값으로 확인하며 움직이는 그림으로 배웁니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--navy:#0a2242;--teal:#00b8bb;--tdk:light-dark(#00797b,#45d9db);--bg:light-dark(#fff,#0b1626);--panel:light-dark(#f3f7fa,#12233a);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9fb0c2);--line:light-dark(#d9e3ec,#24384f);--warn:light-dark(#fff6e3,#2e2714);--bad:#d9483b;--good:light-dark(#0f8a5f,#4fd39e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif;line-height:1.2}
+h2{font-size:24px;margin:40px 0 10px;scroll-margin-top:80px}
+h3{font-size:18px;margin:22px 0 6px}
+a{color:var(--tdk)}
+code,pre,.mono{font-family:"IBM Plex Mono",monospace}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:#0d1b2a;color:#dbe7f3;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
+pre .c{color:#7fd6c8}
+.brainbox{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#b8e6e6,#1f5a5c);background:light-dark(#effafa,#0f2a30);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.brainbox b{color:var(--tdk)}
+.cite{font-size:12px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.anim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.anim svg{width:100%;height:auto;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctrl button.on{background:var(--teal);color:#04222a;border-color:var(--teal)}
+.cap{font-size:15px;min-height:48px;margin-top:8px}
+.bit{transition:fill .25s}
+input,select,button{font:inherit;font-size:16px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.brand b{font:700 19px "Space Grotesk",sans-serif}
+.brand span{font-size:13px;color:#a9c3d9}
+.search{flex:1;position:relative;min-width:240px}
+.search input{background:#13345c;border-color:#24507f;color:#fff}
+.search input::placeholder{color:#a9c3d9}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:60vh;overflow:auto}
+.results a{display:block;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.results a:hover,.results a.sel{background:var(--panel)}
+.results small{display:block;color:var(--muted)}
+.chip{font-size:13px;color:#a9c3d9}
+.hero{background:var(--navy);color:#fff;padding:36px 0 44px}
+.hero h1{font-size:clamp(30px,4.5vw,48px);margin:0 0 10px}
+.hero p{color:#c9dbea;max-width:720px;margin:0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:26px}
+.topic{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:18px;text-decoration:none;background:#13345c;color:#fff;border:1px solid #24507f;min-height:150px}
+.topic:hover{border-color:var(--teal)}
+.topic b{font:700 21px "Space Grotesk","IBM Plex Sans KR",sans-serif}
+.topic span{color:#c9dbea;font-size:14px}
+.topic i{font-style:normal;margin-top:auto;font-size:13px;color:#7ff0f1}
+.topic.soon{opacity:.55;pointer-events:none}
+.topic.soon i{color:#a9c3d9}
+.intents{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.intents a{color:#fff;background:transparent;border:1px solid #3a6493;border-radius:20px;padding:5px 12px;text-decoration:none;font-size:14px}
+.intents a:hover{border-color:var(--teal)}
+.page{display:none}.page.on{display:block}
+.thead{background:var(--navy);color:#fff;padding:26px 0 0}
+.thead h1{font-size:clamp(28px,4vw,42px);margin:4px 0 6px}
+.thead p{color:#c9dbea;max-width:760px;margin:0 0 14px}
+.crumb{color:#a9c3d9;font-size:14px}.crumb a{color:#a9c3d9}
+.toc{display:flex;gap:4px;overflow-x:auto}
+.toc a{flex:none;color:#c9dbea;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-size:15px}
+.toc a:hover{background:#13345c}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{background:var(--panel);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#04222a;font-weight:700;display:grid;place-items:center}
+.steps b{display:block}
+.pit{background:var(--warn);border-left:4px solid #e0a020;border-radius:8px;padding:10px 14px;margin:10px 0}
+.pit b{display:block}
+.calc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--muted)}
+.checks{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.checks li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+.verdict{font:700 18px "Space Grotesk",sans-serif;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700}
+.scroll{overflow-x:auto}
+.src{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+.copy{position:absolute;top:8px;right:8px;min-height:30px;font-size:12px;background:#13345c;color:#fff;border-color:#24507f}
+.flash{animation:fl 2s ease-out}
+@keyframes fl{0%{background:light-dark(#c9f3f3,#164a50)}100%{background:transparent}}
+.dl{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9a8f5;color:light-dark(#5a3fd6,#c4b5ff);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px;background:transparent}
+footer{background:var(--navy);color:#a9c3d9;padding:26px 0;font-size:14px;margin-top:50px}
+footer a{color:#c9dbea}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.chipscroll{overflow-x:auto}.chipscroll svg{min-width:820px;display:block}.chiphint{display:none;text-align:center}@media(max-width:820px){.chiphint{display:block}}
+
+.navs{display:flex;gap:12px;font-size:14px;flex-wrap:wrap}.navs a{color:#c9dbea;text-decoration:none}.navs a.here{color:#7ff0f1;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.fact{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fact .q{font-weight:700}.fact .v{font:700 20px "Space Grotesk",sans-serif;margin:4px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:12px}
+.res div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}.res b{display:block;font:700 18px "Space Grotesk",sans-serif}
+table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}table.t th{background:var(--panel)}
+.flow{stroke-dasharray:6 10;animation:flw .5s linear infinite}@keyframes flw{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion: reduce){.flow{animation:none}}
+.glow{filter:drop-shadow(0 0 6px #00b8bb)}
+
+input[type=range]{min-height:0;padding:0}
+.term{font-family:"IBM Plex Mono",monospace;font-size:12.5px;background:#0b1a2e;color:#cfe8ff;border-radius:12px;padding:12px 14px;min-height:220px;line-height:1.55;overflow:hidden}
+.term .tx{color:#ffd27a}.term .rx{color:#7ff0c8}.term .cm{color:#8aa0b8}
+.seq{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.term{min-height:150px;max-height:230px}
+.wrap li,.pit{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a><nav class="navs"><a href="../#clock">클럭</a><a href="../#core">CPU 코어</a><a href="../#gpio">GPIO</a><a href="../irq/">인터럽트</a><a href="../uart/">UART</a><a href="../timer/">타이머</a><a href="../dma/">DMA</a><a href="../power/">저전력</a><a href="../ethernet/">이더넷</a><a href="../esp8266/" class=here>ESP8266</a><a href="../motor/">모터</a></nav></div></header>
+<div class="thead"><div class="wrap">
+  <div class="crumb"><a href="../">주제</a> › ESP8266 IoT</div>
+  <h1>STM32가 ESP8266에게 글자로 말해 인터넷에 닿기</h1>
+  <p>ESP8266EX는 TCP/IP와 802.11 b/g/n Wi-Fi MAC을 칩 안에서 처리하는 Wi-Fi 칩입니다(데이터시트 3.4, p.10). 그래서 STM32는 무선이나 TCP를 몰라도 됩니다. <b>UART로 AT 명령이라는 글자 줄</b>을 보내면 ESP8266이 공유기에 붙고, 서버에 연결하고, 데이터를 보냅니다. 숫자는 Espressif ESP8266EX 데이터시트 v7.1, ESP-AT 사용 설명서(ESP8266용 v2.2.0.0), ST RM0090·DS8626·UM1472에서 쪽 번호와 함께 가져왔고, 그림·설명·코드는 이 사이트가 새로 만들었습니다.</p>
+  <nav class="toc"><a href="#link">신호가 가는 길</a><a href="#idle">DMA로 받기</a><a href="#uart">UART 시간 계산</a><a href="#power">전류와 전원</a><a href="#pins">핀 연결</a><a href="#compare">이더넷과 비교</a><a href="#code">코드</a><a href="#pitfalls">자주 틀리는 것</a><a href="#sources">출처</a></nav>
+</div></div>
+
+<div class="wrap">
+  <div class="pit" style="margin-top:18px"><b>먼저 알아 둘 것: 새 설계에는 권하지 않는 칩</b>Espressif는 ESP8266EX를 「새 설계에 권하지 않음(NRND)」으로 바꾸고 ESP8684를 권합니다(데이터시트 v7.1 표지와 개정 기록). 이미 있는 모듈로 배우거나 고치는 데 쓰는 쪽입니다.</div>
+
+  <h2 id="link">신호가 가는 길: CPU → USART3 → ESP8266 → 공유기 → 서버</h2>
+  <p>STM32 쪽은 <b>USART3</b>(PD8 TX, PD9 RX, AF7, DS8626 표 9 p.67)를 씁니다. 이더넷이 PA2를 MDIO로 쓰기 때문에 USART2(PA2·PA3)는 피했고, PD8·PD9는 디스커버리 보드에서도 비어 있습니다(UM1472 표 7 p.30). ESP-AT 펌웨어(ESP8266용 v2.2)는 <b>GPIO13이 받기, GPIO15가 보내기</b>인 UART0로 AT 명령을 받습니다(ESP-AT 하드웨어 연결 문서). AT 명령은 기본 115200 보율, 한 줄 256바이트 이하, 끝은 CR-LF입니다(ESP-AT 명령 설명 첫 쪽).</p>
+  <div class="seq">
+    <div class="anim">
+      <svg id="linkSvg" viewBox="0 0 1000 420" role="img" aria-label="STM32 CPU가 USART3로 AT 명령을 보내고 ESP8266이 Wi-Fi로 공유기와 서버에 닿은 뒤 응답이 DMA로 SRAM에 돌아오는 애니메이션"></svg>
+      <div class="ctrl" id="seqBtns"><button id="bPlay" class="on">처음부터 재생</button><button id="bStep">한 단계씩</button></div>
+      <div class="cap" id="linkCap"></div>
+    </div>
+    <div class="term" id="term" aria-live="polite"></div>
+  </div>
+
+  <h2 id="idle">응답 길이를 모를 때: DMA 순환 버퍼 + IDLE 인터럽트</h2>
+  <p>ESP8266의 응답은 「OK」 두 글자일 수도, 「+IPD,…」 수백 바이트일 수도 있습니다. 글자마다 인터럽트를 받으면 115200 보율에서 1초에 1만 번이 넘습니다. 그래서 USART3 받기를 <b>DMA1 스트림 1 채널 4</b>(표 43 p.309)에 순환 모드로 맡기고, 줄이 한 글자 시간 동안 조용해지면 서는 <b>IDLE</b> 플래그(USART_SR 4번 비트, p.1003; 인터럽트는 CR1 IDLEIE, p.1007)로 「한 덩어리가 끝났다」를 압니다. 받은 양은 버퍼 크기에서 DMA의 남은 개수(NDTR)를 빼서 계산합니다.</p>
+  <div class="anim">
+    <svg id="idleSvg" viewBox="0 0 1000 330" role="img" aria-label="64바이트 순환 버퍼에 응답이 DMA로 채워지고 줄이 조용해지면 IDLE 인터럽트로 CPU가 새 부분만 읽는 애니메이션"></svg>
+    <div class="cap" id="idleCap"></div>
+  </div>
+
+  <h2 id="uart">UART 시간 계산: 글자 하나, 명령 하나, 데이터 한 묶음</h2>
+  <p>8비트 데이터·패리티 없음·정지 1비트(8N1)면 글자 하나에 시작 비트까지 10비트가 듭니다. ESP8266 쪽 보율 범위는 80~4,500,000입니다(AT+UART_CUR, ESP-AT 기본 명령). STM32 쪽 USART3은 APB1(42 MHz)에 있어 보율 레지스터 값과 오차를 UART 쪽 식으로 계산합니다(RM0090 30.3.4, p.973~981). 한 번에 보낼 데이터는 AT+CIPSEND 최대 2048바이트, 통과 모드에서 ESP8266은 한 번에 최대 1460바이트를 보냅니다(ESP-AT TCP/IP 명령).</p>
+  <div class="calc">
+    <label>보율 <select id="uB"><option>9600</option><option selected>115200</option><option>230400</option><option>460800</option><option>921600</option><option>2000000</option></select></label>
+    <label>보낼 데이터 (바이트) <input id="uN" type="number" value="64" min="1" max="2048"></label>
+    <div class="res" id="uRes"></div>
+  </div>
+  <div class="anim"><svg id="uSvg" viewBox="0 0 1000 150" role="img" aria-label="AT+CIPSEND 명령과 데이터가 UART에서 차지하는 시간 막대"></svg></div>
+
+  <h2 id="power">전류: 보낼 때 170 mA, 깊은 잠 20 µA</h2>
+  <p>데이터시트의 모드별 전류입니다. 보내기·받기는 3.0 V, 25 °C, 보내기 50% 듀티에서 잰 값입니다(표 5-3, p.20). 잠 모드는 표 3-4(p.11)입니다. <b>디스커버리 보드의 3V 핀은 100 mA보다 적게 써야 하므로</b>(UM1472 7.4, p.21) 보낼 때 170 mA가 드는 ESP8266을 거기서 먹이면 안 됩니다. 빨간 선이 그 한계입니다.</p>
+  <div class="anim"><svg id="pwrSvg" viewBox="0 0 1000 380" role="img" aria-label="ESP8266 모드별 전류를 로그 눈금 막대로 보여 주고 디스커버리 3V 핀 100 mA 한계를 표시"></svg></div>
+  <p>깊은 잠에서는 RTC만 살아 있고, 정해진 시간 뒤 깨려면 <b>GPIO16을 리셋(EXT_RSTB)에 이어야</b> 합니다(데이터시트 표 2-1 p.5, AT+GSLP). ESP8266의 깊은 잠 최대 시간은 약 3시간입니다(AT+GSLP). 데이터시트는 「100초마다 재고 300초 자다가 깨어 공유기에 붙는 데 0.3~1초」인 경우 평균 1 mA 아래라고 적고 있습니다(표 3-4 주석 ③). 아래 계산기는 깨어 있는 동안의 평균 전류를 직접 넣어 같은 계산을 해 봅니다.</p>
+  <div class="calc">
+    <label>깨어 있는 시간 (초) <input id="pOn" type="number" value="1" step="0.1" min="0.1"></label>
+    <label>깨어 있을 때 평균 (mA) <input id="pI" type="number" value="80" min="1"></label>
+    <label>자는 시간 (초) <input id="pOff" type="number" value="300" min="1"></label>
+    <label>배터리 (mAh) <input id="pBat" type="number" value="2000" min="1"></label>
+    <div class="res" id="pRes"></div>
+  </div>
+
+  <h2 id="pins">핀 연결과 부팅 핀</h2>
+  <p>두 칩 모두 3.3 V 쪽 논리입니다. ESP8266 동작 전압은 2.5~3.6 V(일반 3.3 V)이고 입력 High는 0.75×VIO 이상입니다(표 5-1 p.19). GPIO0·GPIO2·MTDO(=GPIO15)는 전원이 켜질 때 부팅 방식을 정하는 핀이고, U0TXD는 켜질 때 외부에서 Low로 당기면 안 됩니다(표 2-1 주석, p.6).</p>
+  <div class="grid2">
+    <div class="anim"><svg id="pinSvg" viewBox="0 0 520 380" role="img" aria-label="STM32 PD8, PD9와 ESP8266 GPIO13, GPIO15 연결, 별도 3.3V 전원, GPIO16-RST 연결"></svg></div>
+    <div style="overflow-x:auto"><table class="t" id="pinTable"></table></div>
+  </div>
+
+  <h2 id="compare">이더넷 (DMA) 과 ESP8266은 무엇이 다른가</h2>
+  <p>둘 다 STM32를 네트워크에 붙이지만 일을 나누는 방식이 다릅니다. 이더넷은 프레임을 이더넷 DMA가 SRAM에 직접 넣고 TCP/IP는 STM32가 돌립니다(<a href="../ethernet/">이더넷 쪽</a>). ESP8266은 TCP/IP까지 ESP가 하고 STM32는 글자만 주고받습니다.</p>
+  <div style="overflow-x:auto"><table class="t" id="cmpTable"></table></div>
+
+  <h2 id="code">코드: USART3 + DMA 받기 + AT 순서</h2>
+  <p>레지스터 단계를 보여 주는 뼈대입니다. 응답 해석은 줄 단위(CR-LF)로 「OK」·「ERROR」·「+IPD,」를 찾는 방식으로 붙이면 됩니다.</p>
+  <pre data-copy><code id="codeOut"></code></pre>
+
+  <h2 id="pitfalls">자주 틀리는 것</h2>
+  <div class="pit"><b>디스커버리 3V 핀으로 ESP8266을 먹임</b>3V 핀은 100 mA 미만으로 써야 합니다(UM1472 p.21). ESP8266은 보낼 때 일반 170 mA입니다(표 5-3). 3.3 V 레귤레이터를 따로 두고 GND만 공통으로 잇습니다.</div>
+  <div class="pit"><b>켤 때 쏟아지는 이상한 글자</b>켜질 때 UART0로 부팅 기록이 나오는데, 26 MHz 크리스털이면 74880 보율, 40 MHz면 115200 보율입니다(데이터시트 4.6 주석, p.16). 115200으로 보면 깨진 글자로 보입니다. 부팅이 끝날 때까지 기다렸다가 「AT」를 보내 「OK」가 오는지 먼저 확인하세요.</div>
+  <div class="pit"><b>보내기 선이 부팅 핀</b>ESP-AT(ESP8266) 명령 포트의 보내기 핀 GPIO15는 부팅을 정하는 MTDO입니다(p.6). 켜질 때 바깥 회로가 이 핀을 High로 끌면 부팅 방식이 바뀝니다. ESP-AT 문서는 그래서 GPIO5로 GPIO15와 MCU 사이 연결을 켜는 회로를 안내합니다(하드웨어 연결 주석).</div>
+  <div class="pit"><b>줄 끝을 빼먹음</b>AT 명령은 CR-LF로 끝나야 합니다. 단, AT+CIPSEND 뒤 「&gt;」가 나온 다음 보내는 데이터에는 CR-LF를 붙이지 않고 정한 길이만큼만 보냅니다(ESP-AT TCP 예제).</div>
+  <div class="pit"><b>깊은 잠에서 안 깸</b>GPIO16이 EXT_RSTB에 이어져 있지 않으면 시간이 돼도 깨지 못합니다(데이터시트 p.5, AT+GSLP). RST 핀에 Low 펄스를 주면 언제든 깨어납니다.</div>
+  <div class="pit"><b>이더넷과 USART2를 같이 씀</b>PA2는 USART2_TX이자 ETH_MDIO입니다(DS8626 표 9). 둘 다 쓰려면 이 쪽처럼 USART3(PD8·PD9)로 옮기세요.</div>
+
+  <h2 id="sources">출처와 저작권</h2>
+  <p>숫자·명령 이름·핀 이름은 사실 정보로, 아래 공식 문서에서 확인했습니다. 문서의 글·표·그림은 옮기지 않았고 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다. ESP8266은 Espressif Systems의 제품이며 이 사이트는 Espressif·ST와 관계가 없습니다.</p>
+  <ul>
+    <li>Espressif ESP8266EX Datasheet v7.1 (2025.11): 표지·개정 기록(NRND), 사양 요약 p.2, 표 2-1 핀(GPIO16 깊은 잠 깨우기 p.5, 부팅 핀·U0TXD 주석 p.6), 3.1 CPU 160 MHz p.7, 메모리 약 50 kB·외부 플래시 p.8, 3.4 Wi-Fi·TCP/IP p.10, 표 3-4 잠 모드 전류 p.11, 표 4-6 UART p.15, 부팅 기록 보율 p.16, 표 5-1 전기 특성 p.19, 표 5-3 RF 전류 p.20. <a href="https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf">espressif.com</a></li>
+    <li>Espressif ESP-AT User Guide (ESP8266, release v2.2.0.0): Hardware Connection, AT Command Set 첫 쪽(기본 115200·256바이트·CR-LF), Basic AT Commands(AT+UART_CUR·AT+GSLP·AT+SLEEP), Wi-Fi AT Commands(AT+CWMODE·AT+CWJAP), TCP/IP AT Commands(AT+CIPSTART·AT+CIPSEND·AT+CIPRECVMODE), TCP/IP AT Examples. <a href="https://docs.espressif.com/projects/esp-at/en/release-v2.2.0.0_esp8266/">docs.espressif.com</a></li>
+    <li>ST RM0090 Rev 23: 표 43 DMA1 요청 p.309, 표 62 USART3 위치 39 p.375, IDLE 문자 p.969, USART_SR IDLE p.1003, CR1 IDLEIE p.1007, CR3 DMAR p.1010, 보율 표 143 p.981. ST DS8626 Rev 12: 표 9 PD8·PD9 USART3 AF7 p.67. ST UM1472: 표 7 PD8·PD9 p.30, 7.4 전원 p.21. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+  </ul>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("pre[data-copy]").forEach(pre => {
+  const b = document.createElement("button"); b.className = "copy"; b.textContent = "복사";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch { b.textContent = "복사 안 됨"; } };
+  pre.append(b);
+});
+const f = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString();
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const box = (x, y, w, h, c, a, b, on) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${c}" fill-opacity="${on ? .33 : .12}" stroke="${on ? "#00b8bb" : c}" stroke-width="${on ? 3 : 1.4}" ${on ? 'class="glow"' : ""}/><text x="${x + w / 2}" y="${y + 22}" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">${a}</text>${b ? `<text x="${x + w / 2}" y="${y + 39}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".8">${b}</text>` : ""}`;
+const along = (pts, p) => { let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } let d = Math.max(0, Math.min(1, p)) * L, i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; } const a = pts[i], b = pts[i + 1], r = seg[i] ? Math.min(1, d / seg[i]) : 0; return [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r]; };
+
+// ---------- 1. link sequence ----------
+(() => {
+  const svg = $("#linkSvg"), cap = $("#linkCap"), term = $("#term");
+  // commands and replies follow ESP-AT v2.2 (ESP8266) docs; server address is the docs' TCP client example
+  const STEPS = [
+    {tx: "AT", net: 0, rx: ["OK"], c: "먼저 「AT」만 보내 ESP8266이 살아 있는지 봅니다. 응답은 「OK」."},
+    {tx: "AT+CWMODE=1", net: 0, rx: ["OK"], c: "Wi-Fi 방식을 1(스테이션, 공유기에 붙는 쪽)로 정합니다(AT+CWMODE)."},
+    {tx: 'AT+CWJAP="SSID","password"', net: 1, rx: ["WIFI CONNECTED", "WIFI GOT IP", "OK"], c: "공유기 이름과 비밀번호로 붙습니다. ESP8266이 무선으로 공유기와 주고받아 IP를 받습니다(AT+CWJAP, 기본 제한 15초)."},
+    {tx: 'AT+CIPSTART="TCP","192.168.3.116",8080', net: 2, rx: ["CONNECT", "OK"], c: "서버에 TCP로 연결합니다. TCP 연결 과정은 ESP8266 안에서 일어나고 STM32는 결과 글자만 받습니다(AT+CIPSTART)."},
+    {tx: "AT+CIPSEND=4", net: 0, rx: ["OK", ">"], c: "4바이트를 보내겠다고 알립니다. 「>」가 오면 데이터를 보낼 차례입니다(AT+CIPSEND)."},
+    {tx: "TEST", raw: 1, net: 2, rx: ["SEND OK"], c: "데이터 4바이트를 CR-LF 없이 보냅니다. ESP8266이 TCP로 서버에 보내고 「SEND OK」로 답합니다(ESP-AT TCP 예제)."},
+    {tx: null, net: -2, rx: ["+IPD,5:hello"], c: "서버가 보낸 데이터는 「+IPD,길이:데이터」로 저절로 올라옵니다. STM32는 DMA로 받고 IDLE 인터럽트로 끝을 압니다."}];
+  const PATH = {
+    tx: [[170, 85], [265, 85], [265, 150], [440, 150]],
+    out1: [[640, 110], [740, 100]], out2: [[640, 110], [740, 100], [860, 100], [920, 100], [920, 200]],
+    in2: [[920, 200], [920, 100], [860, 100], [740, 100], [640, 110]], in1: [[740, 100], [640, 110]],
+    rx: [[440, 190], [265, 190], [265, 260], [170, 300]], irq: [[105, 260], [105, 120]]};
+  let si = 0, ph = 0, t = 0, last = 0, auto = true, lines = [];
+  const phases = st => { const P = []; if (st.tx) P.push(["tx", 1.3]); if (st.net > 0) P.push([st.net === 1 ? "out1" : "out2", 1.0], [st.net === 1 ? "in1" : "in2", 1.0]); if (st.net < 0) P.push(["in2", 1.2]); P.push(["rx", 1.3], ["irq", .7], ["hold", 1.1]); return P; };
+  function addTerm() { term.innerHTML = lines.slice(-9).join("<br>"); }
+  function enterPhase(st, name) {
+    if (name === "tx") lines.push(`<span class="tx">→ ${esc(st.tx)}${st.raw ? "" : " ␍␊"}</span>`);
+    if (name === "rx" && !st.done) { st.done = true; st.rx.forEach(r => lines.push(`<span class="rx">← ${esc(r)}</span>`)); }
+    addTerm();
+  }
+  function draw(name, p) {
+    const on = k => name === k;
+    let s = `<rect x="20" y="20" width="350" height="380" rx="16" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="6 5"/><text x="34" y="392" font-size="11" fill="currentColor" opacity=".7">STM32F407</text>`;
+    s += box(40, 50, 130, 70, "#7c6cf0", "Cortex-M4", on("tx") ? "명령 쓰는 중" : on("irq") ? "IDLE 인터럽트!" : "다른 일", on("tx") || on("irq"));
+    s += box(200, 110, 130, 110, "#3fbf8f", "USART3", "APB1 · 115200 8N1", on("tx") || on("rx"));
+    s += `<text x="336" y="146" font-size="10.5" font-weight="700" fill="currentColor">PD8 TX</text><text x="336" y="206" font-size="10.5" font-weight="700" fill="currentColor">PD9 RX</text>`;
+    s += box(200, 250, 130, 70, "#e0a020", "DMA1 S1 C4", "순환 모드", on("rx"));
+    s += box(40, 260, 130, 90, "#00b8bb", "SRAM 버퍼", "받은 글자가 쌓임", on("rx") && p > .7);
+    s += `<path d="M170 85 H265 V110 M330 150 H440 M440 190 H330 M265 220 V250 M200 300 H170 M105 120 V260" stroke="currentColor" stroke-opacity=".35" stroke-width="3" fill="none"/>`;
+    // wires
+    s += `<text x="408" y="143" text-anchor="middle" font-size="10" fill="#e0a020" font-weight="700">TX→RX</text><text x="408" y="183" text-anchor="middle" font-size="10" fill="#3fbf8f" font-weight="700">RX←TX</text>`;
+    s += box(440, 80, 200, 190, "#c9a227", "ESP8266EX", "TCP/IP · Wi-Fi MAC 안에 있음", ["tx", "out1", "out2", "in1", "in2", "rx"].includes(name) && name !== "rx" ? true : false);
+    s += `<text x="452" y="154" font-size="10.5" fill="currentColor">GPIO13 (AT 받기)</text><text x="452" y="194" font-size="10.5" fill="currentColor">GPIO15 (AT 보내기)</text><text x="540" y="246" text-anchor="middle" font-size="10" fill="currentColor" opacity=".75">3.3 V 따로 · 보낼 때 170 mA</text>`;
+    // antenna + waves
+    s += `<path d="M640 110 V60 M630 70 L640 60 L650 70" stroke="currentColor" stroke-width="2" fill="none"/>`;
+    const wave = ["out1", "out2", "in1", "in2"].includes(name);
+    if (wave) for (let i = 0; i < 3; i++) { const r = 14 + ((p * 3 + i) % 3) * 14; s += `<path d="M${640 + r * .7} ${60 - r * .7} A${r} ${r} 0 0 1 ${640 + r * .7} ${60 + r * .7}" stroke="#c9a227" stroke-width="2.5" fill="none" opacity="${1 - ((p * 3 + i) % 3) / 3}"/>`; }
+    s += box(740, 60, 120, 70, "#8a9bb0", "공유기", "2.4 GHz 802.11 b/g/n", on("out1") || on("in1") || ((on("out2") || on("in2")) && p < .5));
+    s += box(860, 200, 120, 70, "#5a6fd6", "서버", "192.168.3.116:8080", (on("out2") && p > .6) || (on("in2") && p < .3));
+    s += `<path d="M860 100 H920 V200" stroke="currentColor" stroke-opacity=".35" stroke-width="3" fill="none" stroke-dasharray="6 4"/>`;
+    s += `<text x="680" y="320" font-size="11" fill="currentColor" opacity=".75">서버 주소는 ESP-AT 문서 TCP 예제의 값을 그대로 썼습니다</text>`;
+    if (name !== "hold" && PATH[name]) {
+      const [x, y] = along(PATH[name], p), col = name === "tx" ? "#e0a020" : name === "irq" ? "#d9483b" : ["rx"].includes(name) ? "#3fbf8f" : "#c9a227";
+      const lab = name === "tx" ? "AT" : name === "irq" ? "IRQ" : name === "rx" ? "응답" : "Wi-Fi";
+      s += `<g transform="translate(${x},${y})"><rect x="-22" y="-10" width="44" height="20" rx="5" fill="${col}" stroke="#fff" stroke-width="2" class="glow"/><text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#04222a">${lab}</text></g>`;
+    }
+    s += `<text x="400" y="390" font-size="13" font-weight="700" fill="currentColor">단계 ${si + 1} / ${STEPS.length}</text>`;
+    svg.innerHTML = s;
+  }
+  function reset() { STEPS.forEach(x => (x.done = false)); si = 0; ph = 0; t = 0; lines = [`<span class="cm">// 115200 보율, 8N1, 줄 끝 CR-LF</span>`]; addTerm(); enterPhase(STEPS[0], phases(STEPS[0])[0][0]); cap.innerHTML = STEPS[0].c; }
+  function advance() {
+    const P = phases(STEPS[si]); ph++;
+    if (ph >= P.length) { si++; ph = 0; if (si >= STEPS.length) { if (!auto) { si = STEPS.length - 1; ph = P.length - 1; return false; } reset(); return true; } cap.innerHTML = STEPS[si].c; }
+    enterPhase(STEPS[si], phases(STEPS[si])[ph][0]); return true;
+  }
+  function loop(now) {
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    const P = phases(STEPS[si]); const [name, dur] = P[ph];
+    if (auto || name !== "hold") { t += dt; if (t >= dur) { t = 0; if (!auto && name === "irq") { ph++; } else advance(); } }
+    const P2 = phases(STEPS[si]); draw(P2[ph][0], t / P2[ph][1]);
+    requestAnimationFrame(loop);
+  }
+  $("#bPlay").onclick = () => { auto = true; reset(); $("#bPlay").classList.add("on"); $("#bStep").classList.remove("on"); };
+  $("#bStep").onclick = () => {
+    $("#bStep").classList.add("on"); $("#bPlay").classList.remove("on");
+    if (auto) { auto = false; reset(); return; }
+    enterPhase(STEPS[si], "rx");
+    if (si < STEPS.length - 1) { si++; ph = 0; t = 0; cap.innerHTML = STEPS[si].c; enterPhase(STEPS[si], phases(STEPS[si])[0][0]); }
+    else { reset(); }
+  };
+  reset();
+  if (still) { lines = [`<span class="cm">// 115200 보율, 8N1, 줄 끝 CR-LF</span>`]; STEPS.forEach(st => { if (st.tx) lines.push(`<span class="tx">→ ${esc(st.tx)}</span>`); st.rx.forEach(r => lines.push(`<span class="rx">← ${esc(r)}</span>`)); }); addTerm(); draw("rx", .5); }
+  else requestAnimationFrame(loop);
+})();
+
+// ---------- 2. DMA circular + IDLE ----------
+(() => {
+  const svg = $("#idleSvg"), cap = $("#idleCap");
+  const N = 64, MSG = ["OK\r\n", "WIFI CONNECTED\r\n", "WIFI GOT IP\r\n", "OK\r\n", "CONNECT\r\n", "+IPD,5:hello"];
+  let buf = Array(N).fill(""), w = 0, r = 0, mi = 0, ci = 0, acc = 0, gap = 0, idleFlash = 0, last = 0, idleN = 0, charN = 0, got = "", state = "rx";
+  const BYTE = .09; // seconds per byte in the picture (slowed down)
+  function draw() {
+    let s = "";
+    const cw = 28, ch = 34, x0 = 30, y0 = 40;
+    for (let i = 0; i < N; i++) {
+      const row = Math.floor(i / 32), col = i % 32, x = x0 + col * cw, y = y0 + row * (ch + 26);
+      const unread = (w - r + N) % N, isUnread = ((i - r + N) % N) < unread;
+      const c = buf[i];
+      s += `<rect x="${x}" y="${y}" width="${cw - 3}" height="${ch}" rx="4" fill="${isUnread ? "#3fbf8f" : c ? "#8a9bb0" : "transparent"}" fill-opacity="${isUnread ? .45 : .15}" stroke="currentColor" stroke-opacity=".3"/>`;
+      if (c) s += `<text x="${x + (cw - 3) / 2}" y="${y + 22}" text-anchor="middle" font-size="12" font-family="IBM Plex Mono,monospace" fill="currentColor">${c === "\r" ? "␍" : c === "\n" ? "␊" : esc(c)}</text>`;
+      if (i === w) s += `<path d="M${x + 12} ${y - 4} l-6 -10 h12 z" fill="#e0a020"/>`;
+      if (i === r) s += `<path d="M${x + 12} ${y + ch + 4} l-6 10 h12 z" fill="#7c6cf0"/>`;
+    }
+    s += `<text x="30" y="24" font-size="12" font-weight="700" fill="#e0a020">▼ DMA가 쓸 다음 칸 = 64 − NDTR(${N - w})</text><text x="560" y="24" font-size="12" font-weight="700" fill="#7c6cf0">▲ CPU가 읽은 곳까지</text>`;
+    s += `<rect x="30" y="200" width="420" height="110" rx="12" fill="${idleFlash > 0 ? "#d9483b" : "currentColor"}" fill-opacity="${idleFlash > 0 ? .18 : .04}" stroke="${idleFlash > 0 ? "#d9483b" : "currentColor"}" stroke-opacity="${idleFlash > 0 ? 1 : .2}" ${idleFlash > 0 ? 'class="glow"' : ""}/>
+      <text x="48" y="228" font-size="13" font-weight="700" fill="currentColor">USART3 줄 상태: <tspan fill="${state === "rx" ? "#3fbf8f" : idleFlash > 0 ? "#d9483b" : "currentColor"}">${state === "rx" ? "글자 들어오는 중" : idleFlash > 0 ? "조용함 → IDLE 플래그!" : "조용함"}</tspan></text>
+      <text x="48" y="256" font-size="12" fill="currentColor">CPU가 꺼낸 한 덩어리:</text>
+      <text x="48" y="282" font-size="14" font-family="IBM Plex Mono,monospace" font-weight="700" fill="#7c6cf0">${esc(got.replace(/\r/g, "␍").replace(/\n/g, "␊")) || "-"}</text>`;
+    s += `<rect x="480" y="200" width="490" height="110" rx="12" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".2"/>
+      <text x="500" y="230" font-size="13" font-weight="700" fill="currentColor">인터럽트 횟수 비교</text>
+      <text x="500" y="258" font-size="13" fill="currentColor">IDLE 방식: <tspan font-weight="700" fill="var(--good)">${idleN}번</tspan></text>
+      <text x="500" y="284" font-size="13" fill="currentColor">글자마다 (RXNE) 방식이었다면: <tspan font-weight="700" fill="#d9483b">${charN}번</tspan></text>`;
+    svg.innerHTML = s;
+    cap.innerHTML = state === "rx" ? "DMA가 글자를 하나씩 버퍼에 넣습니다. CPU는 아무것도 하지 않습니다. 버퍼 끝에 닿으면 처음으로 돌아갑니다(순환 모드)." : "한 글자 시간 동안 줄이 조용하면 IDLE이 서고 인터럽트 한 번이 옵니다. CPU는 「읽은 곳 ~ 64−NDTR」 사이만 꺼내고, SR→DR 순서로 읽어 플래그를 지웁니다(p.1003).";
+  }
+  function loop(now) {
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    if (idleFlash > 0) idleFlash -= dt;
+    if (state === "rx") {
+      acc += dt;
+      while (acc >= BYTE && state === "rx") {
+        acc -= BYTE; buf[w] = MSG[mi][ci]; w = (w + 1) % N; ci++; charN++;
+        if (ci >= MSG[mi].length) { state = "gap"; gap = 0; }
+      }
+    } else {
+      gap += dt;
+      if (gap > .25 && idleFlash <= 0 && r !== w) { idleFlash = .9; idleN++; got = ""; let k = r; while (k !== w) { got += buf[k]; k = (k + 1) % N; } r = w; }
+      if (gap > 1.6) { state = "rx"; mi = (mi + 1) % MSG.length; ci = 0; acc = 0; }
+    }
+    draw(); requestAnimationFrame(loop);
+  }
+  if (still) { "OK\r\nWIFI CONNECTED\r\n".split("").forEach(c => { buf[w] = c; w++; }); r = 4; got = "OK\r\n"; idleN = 1; charN = 20; state = "gap"; draw(); }
+  else requestAnimationFrame(loop);
+})();
+
+// ---------- 3. UART time ----------
+(() => {
+  function upd() {
+    const b = +$("#uB").value, n = Math.max(1, Math.min(2048, Math.round(+$("#uN").value || 1)));
+    const cmd = `AT+CIPSEND=${n}\r\n`, tb = 10 / b, tc = cmd.length * tb, td = n * tb;
+    // STM32 USART3 on APB1 42 MHz, OVER8=0: USARTDIV = fPCLK / (16 * baud), 4-bit fraction (RM0090 30.3.4)
+    const div = 42e6 / (16 * b); let m = Math.floor(div), fr = Math.round((div - m) * 16); if (fr === 16) { m++; fr = 0; }
+    const real = 42e6 / (16 * (m + fr / 16)), err = (real - b) / b * 100, ok = m >= 1;
+    $("#uRes").innerHTML = `<div><b>${f(tb * 1e6, 2)} µs</b>글자 하나 (10비트)</div><div><b>${(b / 10).toLocaleString()} B/s</b>쉬지 않을 때 최대</div><div><b>${f(tc * 1e3, 3)} ms</b>명령 「AT+CIPSEND=${n}␍␊」 ${cmd.length}글자</div><div><b>${f(td * 1e3, 3)} ms</b>데이터 ${n}바이트</div><div style="border-color:${ok && Math.abs(err) < 1 ? "var(--line)" : "#d9483b"}"><b>${ok ? `${m} + ${fr}/16 = ${f(m + fr / 16, 4)}` : "불가"}</b>STM32 USARTDIV (42 MHz) · 오차 ${ok ? f(err, 2) : "-"} %</div>`;
+    const W = 900, sc = W / (tc + td);
+    $("#uSvg").innerHTML = `<rect x="40" y="30" width="${tc * sc}" height="40" fill="#e0a020" fill-opacity=".6"/><rect x="${40 + tc * sc}" y="30" width="${td * sc}" height="40" fill="#00b8bb" fill-opacity=".6"/>
+      <text x="40" y="20" font-size="12" font-weight="700" fill="currentColor">UART에서 차지하는 시간 (응답 「OK」와 「&gt;」를 기다리는 시간은 빼고)</text>
+      <text x="40" y="94" font-size="12" fill="currentColor">주황: 명령 ${f(tc * 1e3, 3)} ms · 파랑: 데이터 ${f(td * 1e3, 3)} ms · 합 ${f((tc + td) * 1e3, 3)} ms</text>
+      <text x="40" y="118" font-size="11" fill="currentColor" opacity=".75">같은 ${n}바이트를 100 Mbit/s 이더넷 선에 실으면 ${f(n * 8 / 100, 2)} µs입니다(프레임 머리·꼬리 빼고).</text>`;
+  }
+  $("#uB").onchange = upd; $("#uN").oninput = upd; upd();
+})();
+
+// ---------- 4. power ----------
+(() => {
+  // ESP8266EX datasheet v7.1: Table 5-3 p.20 (3.0 V, 25 °C, TX 50% duty), Table 3-4 p.11
+  const D = [["보내기 802.11b 11 Mbps (+17 dBm)", 170, "표 5-3"], ["보내기 802.11g 54 Mbps (+15 dBm)", 140, "표 5-3"], ["보내기 802.11n MCS7 (+13 dBm)", 120, "표 5-3"], ["받기 802.11g (1024 B)", 56, "표 5-3"], ["받기 802.11n (1024 B)", 56, "표 5-3"], ["받기 802.11b (1024 B)", 50, "표 5-3"], ["모뎀 잠 (CPU 동작)", 15, "표 3-4"], ["가벼운 잠", .9, "표 3-4"], ["깊은 잠 (RTC만)", .02, "표 3-4"], ["꺼짐", .0005, "표 3-4"]];
+  const lo = -4, hi = 3, X0 = 300, W = 640, lx = v => X0 + (Math.log10(v) - lo) / (hi - lo) * W;
+  let t = 0, last = 0;
+  function draw() {
+    const g = still ? 1 : Math.min(1, t / 1.5);
+    let s = "";
+    for (let e = lo; e <= hi; e++) { const x = lx(10 ** e); s += `<line x1="${x}" y1="20" x2="${x}" y2="336" stroke="currentColor" stroke-opacity=".12"/><text x="${x}" y="354" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">${e >= 0 ? 10 ** e : (10 ** e).toString()} mA</text>`; }
+    D.forEach(([n, v, src], i) => {
+      const y = 26 + i * 31, w = (lx(v) - X0) * g, over = v > 100;
+      s += `<text x="${X0 - 8}" y="${y + 15}" text-anchor="end" font-size="11.5" fill="currentColor">${n}</text><rect x="${X0}" y="${y}" width="${Math.max(2, w)}" height="22" rx="4" fill="${over ? "#d9483b" : v >= 1 ? "#e0a020" : "#3fbf8f"}" fill-opacity="${over ? .65 + .25 * Math.sin(t * 5) : .6}"/>`;
+      if (g >= 1) s += `<text x="${X0 + w + 6}" y="${y + 15}" font-size="11.5" font-weight="700" fill="currentColor">${v >= 1 ? v + " mA" : v * 1000 + " µA"}</text>`;
+    });
+    const x100 = lx(100);
+    s += `<line x1="${x100}" y1="16" x2="${x100}" y2="340" stroke="#d9483b" stroke-width="2.5" stroke-dasharray="6 4"/><text x="${x100 - 6}" y="372" text-anchor="end" font-size="11.5" font-weight="700" fill="#d9483b">디스커버리 3V 핀 한계 100 mA (UM1472 p.21)</text>`;
+    $("#pwrSvg").innerHTML = s;
+  }
+  function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt; draw(); requestAnimationFrame(loop); }
+  if (still) draw(); else requestAnimationFrame(loop);
+  function upd() {
+    const on = Math.max(.01, +$("#pOn").value), I = Math.max(0, +$("#pI").value), off = Math.max(.01, +$("#pOff").value), bat = Math.max(1, +$("#pBat").value), Is = .02;
+    const avg = (I * on + Is * off) / (on + off), h = bat / avg;
+    $("#pRes").innerHTML = `<div><b>${f(avg, 3)} mA</b>평균 전류 (잠 20 µA 포함)</div><div><b>${f(h / 24, 1)} 일</b>${bat} mAh를 다 쓰는 데 (계산값)</div><div><b>${f(on / (on + off) * 100, 2)} %</b>깨어 있는 비율</div><div><b>${f(I * on / (I * on + Is * off) * 100, 1)} %</b>전체 소모 중 깨어 있을 때 몫</div>`;
+  }
+  ["#pOn", "#pI", "#pOff", "#pBat"].forEach(id => ($(id).oninput = upd)); upd();
+})();
+
+// ---------- 5. pins ----------
+(() => {
+  const ROWS = [["PD8 · USART3_TX (AF7)", "→", "GPIO13 · AT 명령 받기", "DS8626 표 9 p.67 · ESP-AT 연결"], ["PD9 · USART3_RX (AF7)", "←", "GPIO15 · AT 응답 보내기 (부팅 핀 MTDO)", "같음 · 데이터시트 p.6"], ["(선택) 아무 GPIO 출력", "→", "EXT_RSTB · Low면 리셋", "데이터시트 표 2-1 p.5"], ["-", "", "CHIP_EN · High여야 동작", "표 2-1 p.5"], ["-", "", "GPIO16 ↔ EXT_RSTB · 깊은 잠 깨우기", "p.5 · AT+GSLP"], ["3.3 V 레귤레이터 (따로)", "→", "VDD3P3·VDDA·VDDPST (2.5~3.6 V)", "표 5-1 p.19"], ["GND", "—", "GND", "공통"]];
+  $("#pinTable").innerHTML = `<tr><th>STM32 / 전원</th><th></th><th>ESP8266EX</th><th>근거</th></tr>` + ROWS.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
+  let t = 0, last = 0;
+  function draw() {
+    let s = `<rect x="20" y="20" width="150" height="300" rx="14" fill="#7c6cf0" fill-opacity=".1" stroke="#7c6cf0"/><text x="95" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">STM32F407</text>
+      <rect x="350" y="20" width="150" height="300" rx="14" fill="#c9a227" fill-opacity=".12" stroke="#c9a227"/><text x="425" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">ESP8266</text>`;
+    const L = [["PD8", "GPIO13", 90, 1, "#e0a020", "TX → RX"], ["PD9", "GPIO15", 140, -1, "#3fbf8f", "RX ← TX"]];
+    L.forEach(([a, b, y, d, c, lab]) => {
+      s += `<line x1="170" y1="${y}" x2="350" y2="${y}" stroke="${c}" stroke-width="3"/><text x="176" y="${y - 6}" font-size="11" font-weight="700" fill="currentColor">${a}</text><text x="344" y="${y - 6}" text-anchor="end" font-size="11" font-weight="700" fill="currentColor">${b}</text><text x="260" y="${y + 16}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".75">${lab}</text>`;
+      for (let k = 0; k < 3; k++) { const ph = (t * .8 + k / 3) % 1, x = d > 0 ? 170 + ph * 180 : 350 - ph * 180; s += `<circle cx="${x}" cy="${y}" r="4.5" fill="${c}"/>`; }
+    });
+    s += `<path d="M500 230 H512 V275 H500" stroke="#d9483b" stroke-width="2.5" fill="none"/><text x="406" y="234" font-size="10.5" fill="currentColor">GPIO16</text><text x="406" y="279" font-size="10.5" fill="currentColor">EXT_RSTB</text><text x="430" y="300" text-anchor="middle" font-size="9.5" fill="#d9483b">깊은 잠 깨우기</text>`;
+    s += `<text x="406" y="190" font-size="10.5" fill="currentColor">CHIP_EN ← 3.3 V</text>`;
+    s += `<rect x="190" y="200" width="140" height="60" rx="10" fill="#3fbf8f" fill-opacity=".14" stroke="#3fbf8f"/><text x="260" y="224" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">3.3 V 레귤레이터</text><text x="260" y="242" text-anchor="middle" font-size="10" fill="currentColor" opacity=".8">170 mA 넘게 줄 수 있게</text><path d="M330 230 H350" stroke="#3fbf8f" stroke-width="3"/>`;
+    s += `<line x1="170" y1="300" x2="350" y2="300" stroke="currentColor" stroke-opacity=".6" stroke-width="2"/><text x="260" y="294" text-anchor="middle" font-size="10.5" fill="currentColor">GND 공통</text>`;
+    s += `<text x="20" y="350" font-size="10.5" fill="currentColor" opacity=".8">디스커버리 3V 핀은 100 mA 미만 (UM1472 p.21) → ESP 전원으로 쓰지 않음</text><text x="20" y="368" font-size="10.5" fill="currentColor" opacity=".8">핀 이름은 ESP-AT v2.2 (ESP8266) 기준. 펌웨어가 다르면 AT 포트도 다를 수 있음</text>`;
+    $("#pinSvg").innerHTML = s;
+  }
+  function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt; draw(); requestAnimationFrame(loop); }
+  if (still) draw(); else requestAnimationFrame(loop);
+})();
+
+// ---------- 6. compare ----------
+$("#cmpTable").innerHTML = `<tr><th></th><th>이더넷 (STM32F407 안의 MAC)</th><th>ESP8266 (UART로 붙인 Wi-Fi 칩)</th></tr>` + [
+  ["TCP/IP를 돌리는 곳", "STM32 (lwIP 같은 스택)", "ESP8266 안 (데이터시트 3.4, p.10)"],
+  ["STM32와의 연결", "RMII 7핀 + MDC·MDIO, 바깥 PHY 칩 (RM0090 p.1122)", "UART 2선 (+선택 RTS·CTS) (ESP-AT 연결)"],
+  ["선 위 속도", "10/100 Mbit/s", "UART 기본 115200, 최대 4.5 Mbps (데이터시트 4.6, p.15)"],
+  ["데이터 옮기는 방법", "이더넷 전용 DMA가 SRAM 디스크립터를 따라감 (33.6)", "DMA1 S1 C4 순환 + IDLE 인터럽트 (표 43, p.1003)"],
+  ["CPU가 깨는 때", "프레임 하나가 다 들어온 뒤 (ETH 인터럽트, 위치 61)", "응답 한 덩어리가 끝난 뒤 (USART3 인터럽트, 위치 39)"],
+  ["전원에서 볼 것", "PHY 칩 전류 (칩마다 다름)", "보낼 때 일반 170 mA (표 5-3)"],
+  ["무선 / 유선", "랜선", "2.4 GHz 802.11 b/g/n (데이터시트 p.2)"]].map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+
+// ---------- 7. code ----------
+$("#codeOut").textContent = `// STM32F407 USART3 (PD8 TX, PD9 RX) ↔ ESP8266 (ESP-AT) 뼈대
+// RM0090: USART 30장, DMA1 표 43 (USART3_RX = 스트림 1 채널 4), USART3 인터럽트 위치 39
+#include "stm32f4xx.h"
+#include <string.h>
+
+#define RXN 256
+static volatile uint8_t rx[RXN];      // DMA 순환 버퍼 (SRAM)
+static volatile uint16_t rd;          // CPU가 읽은 곳
+
+void esp_uart_init(void)
+{
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIODEN | RCC_AHB1ENR_DMA1EN;
+    RCC->APB1ENR |= RCC_APB1ENR_USART3EN;
+
+    // PD8, PD9 → 대체 기능 AF7 (DS8626 표 9)
+    GPIOD->MODER  = (GPIOD->MODER & ~(0xFu << 16)) | (0xAu << 16);
+    GPIOD->AFR[1] = (GPIOD->AFR[1] & ~0xFFu) | 0x77u;
+
+    // 115200 보율 @ 42 MHz: USARTDIV 22.8125 → 0x16D (RM0090 표 143)
+    USART3->BRR = 0x16D;
+
+    // 받기 DMA: DMA1 스트림 1, 채널 4, 주변→메모리, 순환, 메모리 증가
+    DMA1_Stream1->CR  = 0;
+    while (DMA1_Stream1->CR & DMA_SxCR_EN) { }
+    DMA1_Stream1->PAR  = (uint32_t)&USART3->DR;
+    DMA1_Stream1->M0AR = (uint32_t)rx;
+    DMA1_Stream1->NDTR = RXN;
+    DMA1_Stream1->CR   = (4u << 25) | DMA_SxCR_MINC | DMA_SxCR_CIRC | DMA_SxCR_EN;
+
+    USART3->CR3 = USART_CR3_DMAR;                                   // 6번 비트 (p.1010)
+    USART3->CR1 = USART_CR1_UE | USART_CR1_TE | USART_CR1_RE | USART_CR1_IDLEIE;  // IDLEIE (p.1007)
+    NVIC_EnableIRQ(USART3_IRQn);
+}
+
+void USART3_IRQHandler(void)
+{
+    if (USART3->SR & USART_SR_IDLE) {
+        (void)USART3->DR;                                           // SR 읽고 DR 읽어 IDLE 지움 (p.1003)
+        uint16_t wr = RXN - DMA1_Stream1->NDTR;                     // DMA가 쓴 곳
+        while (rd != wr) { /* rx[rd] 를 줄 버퍼에 모아 CR-LF 마다 해석 */ rd = (rd + 1) % RXN; }
+    }
+}
+
+static void uart_puts(const char *s)
+{
+    while (*s) { while (!(USART3->SR & USART_SR_TXE)) { } USART3->DR = (uint8_t)*s++; }
+}
+
+void esp_demo(void)          // 각 줄 뒤에 OK 를 기다리는 부분은 생략
+{
+    uart_puts("AT\\r\\n");                                          // → OK
+    uart_puts("AT+CWMODE=1\\r\\n");                                 // 스테이션
+    uart_puts("AT+CWJAP=\\"SSID\\",\\"password\\"\\r\\n");              // → WIFI CONNECTED / WIFI GOT IP / OK
+    uart_puts("AT+CIPSTART=\\"TCP\\",\\"192.168.3.116\\",8080\\r\\n");  // → CONNECT / OK
+    uart_puts("AT+CIPSEND=4\\r\\n");                                // → OK, 그리고 '>'
+    uart_puts("TEST");                                              // CR-LF 없이 4바이트 → SEND OK
+}`;
+}
+
+</script>
+</body>
+</html>
