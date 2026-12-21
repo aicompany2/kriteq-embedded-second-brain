@@ -1,0 +1,7 @@
+{
+  "userIgnoreFilters": ["raw/", "uploads/", "app/", "gates/", "eval/", "scripts/", "output/"],
+  "newFileLocation": "folder",
+  "newFileFolderPath": "wiki",
+  "alwaysUpdateLinks": true,
+  "showFrontmatter": true
+}

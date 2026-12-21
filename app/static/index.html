@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embedded Second Brain</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+</head>
+<body>
+<aside class="nav">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg>
+    <div><b>Embedded</b><span>Second Brain</span></div>
+  </div>
+  <nav>
+    <a href="#home" data-tab="home">홈</a>
+    <a href="#docs" data-tab="docs">문서 넣기</a>
+    <a href="#wiki" data-tab="wiki">위키 둘러보기</a>
+    <a href="#study" data-tab="study">학습 퀴즈</a>
+    <a href="#errata" data-tab="errata">에라타</a>
+    <a href="#gate" data-tab="gate">게이트</a>
+    <a href="#ask" data-tab="ask">질문하기</a>
+    <a href="#" id="navObs">옵시디언에서 열기 ↗</a>
+  </nav>
+  <div class="navfoot">로컬 전용 · 127.0.0.1<br>문서는 이 PC 밖으로 나가지 않습니다</div>
+</aside>
+
+<main>
+  <!-- HOME -->
+  <section id="tab-home" class="tab">
+    <h1>내 데이터시트 위키</h1>
+    <p class="sub">문서를 넣으면 Claude가 레지스터·제약·절차·에라타로 정리하고, 숫자는 게이트가 계산으로 검사합니다. 모든 숫자에는 문서 쪽 번호가 붙어 있어서 눌러 보면 원문 쪽이 열립니다.</p>
+    <div class="stats" id="stats"></div>
+    <div id="obsBox"></div>
+    <div class="steps">
+      <div><b>1</b>문서 넣기에서 PDF를 올리고 쓰는 장만 고릅니다.</div>
+      <div><b>2</b>정리가 끝나면 위키 둘러보기에서 쪽마다 원문과 대조합니다.</div>
+      <div><b>3</b>학습 퀴즈로 한도·계산을 익히고, 틀린 문제만 다시 풉니다.</div>
+    </div>
+    <h3>최근 작업</h3>
+    <div id="jobs"></div>
+  </section>
+
+  <!-- DOCS -->
+  <section id="tab-docs" class="tab">
+    <h1>문서 넣기</h1>
+    <p class="sub">레퍼런스 매뉴얼이나 데이터시트 PDF를 올리세요. 책갈피(목차)를 읽어 장 목록을 보여 줍니다. 처음에는 쓰는 주변장치 장 한두 개만 고르는 걸 권합니다.</p>
+    <label class="drop" id="drop">
+      <input type="file" id="pdf" accept="application/pdf" hidden>
+      <span>PDF를 여기에 끌어 놓거나 눌러서 고르세요</span>
+    </label>
+    <div id="docinfo"></div>
+    <div id="outline"></div>
+    <div class="ingestbar" id="ingestbar" hidden>
+      <div><span id="selcount">0쪽 선택</span> · 예상 비용 <b id="estimate">$0</b></div>
+      <label>모델 <select id="model"><option value="sonnet">Sonnet (정리 품질 높음)</option><option value="haiku">Haiku (저렴)</option></select></label>
+      <button id="ingestBtn" class="primary">선택한 장 정리하기</button>
+    </div>
+    <div id="jobview"></div>
+  </section>
+
+  <!-- WIKI -->
+  <section id="tab-wiki" class="tab">
+    <div class="wikigrid">
+      <div class="wikilist">
+        <input id="search" placeholder="위키 검색 (예: PLLN, BRR)">
+        <div id="tree"></div>
+      </div>
+      <div class="wikipage" id="page"><p class="sub">왼쪽에서 쪽을 고르세요.</p></div>
+      <div class="rawpane" id="raw" hidden></div>
+    </div>
+  </section>
+
+  <!-- STUDY -->
+  <section id="tab-study" class="tab">
+    <h1>학습 퀴즈</h1>
+    <p class="sub">문제와 정답은 모두 위키의 제약 쪽에서 계산으로 만들어집니다. 한도 암기, 클럭 설정 판정, USART_BRR 계산이 섞여 나옵니다.</p>
+    <div class="quizbar">
+      <button id="newQuiz" class="primary">새 문제 10개</button>
+      <button id="wrongQuiz">틀린 문제만</button>
+      <button id="resetProg" class="ghost">기록 지우기</button>
+      <span id="score"></span>
+    </div>
+    <div id="quiz"></div>
+  </section>
+
+  <!-- ERRATA -->
+  <section id="tab-errata" class="tab">
+    <h1>에라타</h1>
+    <p class="sub">정리하면서 발견한 문서 오기와 문서 안의 모순입니다. 보드에 값을 쓰기 전에 꼭 확인하세요.</p>
+    <div id="errataList"></div>
+  </section>
+
+  <!-- GATE -->
+  <section id="tab-gate" class="tab">
+    <h1>게이트</h1>
+    <p class="sub">위키의 한도를 읽어 계산으로 판정합니다. 위키에 한도가 없으면 MISSING으로 통과시키지 않습니다.</p>
+    <div class="tool">
+      <h3>STM32F4 클럭</h3>
+      <div class="fields" id="clockFields">
+        <label>HSE MHz<input name="hse" value="8"></label><label>PLLM<input name="m" value="8"></label>
+        <label>PLLN<input name="n" value="336"></label><label>PLLP<input name="p" value="2"></label>
+        <label>PLLQ<input name="q" value="7"></label><label>AHB /<input name="ahb" value="1"></label>
+        <label>APB1 /<input name="apb1" value="4"></label><label>APB2 /<input name="apb2" value="2"></label>
+        <label class="chk"><input type="checkbox" name="usb" checked> USB 사용</label>
+      </div>
+      <button id="runClock" class="primary">검사</button>
+      <pre class="out" id="clockOut"></pre>
+    </div>
+    <div class="tool">
+      <h3>USART_BRR</h3>
+      <div class="fields" id="baudFields">
+        <label>USART 클럭 MHz<input name="pclk" value="84"></label><label>bps<input name="baud" value="115200"></label>
+        <label>OVER8<input name="over8" value="0"></label><label>검사할 BRR<input name="brr" placeholder="0x2D9"></label>
+      </div>
+      <button id="runBaud" class="primary">계산</button>
+      <pre class="out" id="baudOut"></pre>
+    </div>
+  </section>
+
+  <!-- ASK -->
+  <section id="tab-ask" class="tab">
+    <h1>질문하기</h1>
+    <p class="sub">위키에 있는 내용으로만 답합니다. 없는 내용은 "볼트에 없음"이라고 답해요. 질문마다 Claude 사용료가 조금 듭니다(Haiku 약 $0.02).</p>
+    <div class="askbar"><input id="askq" placeholder="예: PCLK2 84 MHz에서 115200 bps용 BRR은?"><select id="askModel"><option value="haiku">Haiku</option><option value="sonnet">Sonnet</option></select><button id="askBtn" class="primary">묻기</button></div>
+    <div id="askOut"></div>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# your vendor documents and anything derived from them stay local
+raw/*
+!raw/README.md
+!raw/assets/
+raw/assets/*
+!raw/assets/.gitkeep
+eval/answers/
+__pycache__/
+
+# study site: uploaded PDFs and local progress
+uploads/
+app/data/
+# Obsidian: keep shared settings, drop per-user state
+.obsidian/*
+!.obsidian/app.json
+!.obsidian/graph.json

@@ -1,0 +1,63 @@
+{
+  "collapse-filter": false,
+  "search": "path:wiki",
+  "showTags": false,
+  "showAttachments": false,
+  "hideUnresolved": false,
+  "showOrphans": true,
+  "colorGroups": [
+    {
+      "query": "path:wiki/registers",
+      "color": {
+        "a": 1,
+        "rgb": 47291
+      }
+    },
+    {
+      "query": "path:wiki/constraints",
+      "color": {
+        "a": 1,
+        "rgb": 16164387
+      }
+    },
+    {
+      "query": "path:wiki/errata",
+      "color": {
+        "a": 1,
+        "rgb": 15026253
+      }
+    },
+    {
+      "query": "path:wiki/peripherals",
+      "color": {
+        "a": 1,
+        "rgb": 4029408
+      }
+    },
+    {
+      "query": "path:wiki/devices",
+      "color": {
+        "a": 1,
+        "rgb": 664130
+      }
+    },
+    {
+      "query": "path:wiki/procedures",
+      "color": {
+        "a": 1,
+        "rgb": 3122027
+      }
+    },
+    {
+      "query": "path:wiki/sources",
+      "color": {
+        "a": 1,
+        "rgb": 10134961
+      }
+    }
+  ],
+  "showArrow": true,
+  "textFadeMultiplier": 0,
+  "nodeSizeMultiplier": 1,
+  "lineSizeMultiplier": 1
+}

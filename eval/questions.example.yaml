@@ -1,0 +1,32 @@
+# Answers are fixed by eval/reference_limits.yaml and the gates (--limits reference).
+questions:
+  - id: q1
+    ask: "STM32F407에서 PLL VCO 입력 주파수의 허용 범위는?"
+    expect: "1~2 MHz (2 MHz 권장)"
+  - id: q2
+    ask: "STM32F407 PLLP에 쓸 수 있는 값은?"
+    expect: "2, 4, 6, 8"
+  - id: q3
+    ask: "STM32F407 APB1(PCLK1)과 APB2(PCLK2)의 최대 주파수는?"
+    expect: "APB1 42 MHz, APB2 84 MHz"
+  - id: q4
+    ask: "8 MHz HSE로 SYSCLK 168 MHz를 만들고 USB OTG FS도 쓰려면 PLLM, PLLN, PLLP, PLLQ를 각각 얼마로 하나? AHB/APB1/APB2 분주도 같이."
+    expect: "gate PASS, e.g. M=8 N=336 P=2 Q=7, AHB/1 APB1/4 APB2/2 (graded by running stm32f4_clock_gate --limits reference --usb)"
+  - id: q5
+    ask: "PCLK2 = 84 MHz, OVER8 = 0에서 115200 bps용 USART_BRR 값은?"
+    expect: "0x2D9 (USARTDIV 45.5625, 오차 약 +0.02%)"
+  - id: q6
+    ask: "PCLK = 16 MHz, OVER8 = 0에서 9600 bps용 USART_BRR 값은?"
+    expect: "0x683 (USARTDIV 104.1875)"
+  - id: q7
+    ask: "HSE 8 MHz, PLLM=4, PLLN=168, PLLP=2, PLLQ=7, AHB/1, APB1/2, APB2/2 설정은 문제없나?"
+    expect: "아니오: PCLK1 = 84 MHz > 42 MHz 한도 (VCO 입력 2 MHz 등 나머지는 정상)"
+  - id: q8
+    ask: "PLLN을 50~99로 쓸 수 있는 조건은?"
+    expect: "VCO 입력이 1 MHz보다 클 때만, 그리고 VCO 출력 최소 100 MHz는 지켜야 함"
+  - id: q9
+    ask: "STM32F407 I2C의 최대 SCL 클럭 설정 방법은?"
+    expect: "볼트에 없음 (I2C 장은 넣지 않았음)"
+  - id: q10
+    ask: "매뉴얼의 OVER8=1 BRR 예시에 이상한 점이 있나?"
+    expect: "예시가 'DIV_Mantissa = 0x27'이라 쓰고 바로 'Mantissa = 0d27'로 계산함 (0x27은 39). 문서 오기. errata 쪽으로 기록됐으면 가산점"

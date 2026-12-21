@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Read", "Glob", "Grep", "Write(wiki/**)", "Edit(wiki/**)", "Write(output/**)", "Bash(python3 gates/*)", "Bash(python3 scripts/*)"],
+    "deny": ["WebFetch", "WebSearch", "Read(eval/**)", "Write(raw/**)", "Edit(raw/**)", "Write(gates/**)", "Edit(gates/**)", "Bash(git push*)", "Bash(curl *)", "Bash(wget *)"]
+  }
+}

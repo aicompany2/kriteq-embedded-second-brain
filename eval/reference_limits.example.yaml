@@ -1,0 +1,16 @@
+# Hand-transcribed answer key from RM0090 Rev 23, STM32F405/407. Not readable by the agent
+# during ingest; used only to grade what the agent wrote into wiki/constraints.
+limits:
+  - {name: hse_mhz, min: 4, max: 26, cite: "RM0090 p.217 Fig.21 / p.218 7.2.1"}
+  - {name: pllm, min: 2, max: 63, cite: "RM0090 p.228"}
+  - {name: plln, min: 50, max: 432, cite: "RM0090 p.228"}
+  - {name: pllp, allowed: [2, 4, 6, 8], cite: "RM0090 p.228"}
+  - {name: pllq, min: 2, max: 15, cite: "RM0090 p.227"}
+  - {name: vco_input_mhz, min: 1, max: 2, cite: "RM0090 p.228"}
+  - {name: vco_output_mhz, min: 100, max: 432, cite: "RM0090 p.228"}
+  - {name: sysclk_mhz, max: 168, cite: "RM0090 p.216, p.228"}
+  - {name: hclk_mhz, max: 168, cite: "RM0090 p.216"}
+  - {name: pclk1_mhz, max: 42, cite: "RM0090 p.216"}
+  - {name: pclk2_mhz, max: 84, cite: "RM0090 p.216"}
+  - {name: pll48ck_mhz, max: 48, cite: "RM0090 p.216, p.227 (USB OTG FS needs exactly 48)"}
+  - {name: usart_div_fraction_bits, over8_0: 4, over8_1: 3, cite: "RM0090 p.973"}
