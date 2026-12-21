@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>타이머·PWM · 임베디드 주제 학습 · STM32F4</title>
+<meta name="description" content="STM32F407 타이머가 숫자를 세어 PWM을 만드는 원리, PSC·ARR·CCR 계산, 프리로드와 UG, 핀 고르기를 RM0090 값으로 확인하며 움직이는 그림으로 배웁니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--navy:#0a2242;--teal:#00b8bb;--tdk:light-dark(#00797b,#45d9db);--bg:light-dark(#fff,#0b1626);--panel:light-dark(#f3f7fa,#12233a);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9fb0c2);--line:light-dark(#d9e3ec,#24384f);--warn:light-dark(#fff6e3,#2e2714);--bad:#d9483b;--good:light-dark(#0f8a5f,#4fd39e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif;line-height:1.2}
+h2{font-size:24px;margin:40px 0 10px;scroll-margin-top:80px}
+h3{font-size:18px;margin:22px 0 6px}
+a{color:var(--tdk)}
+code,pre,.mono{font-family:"IBM Plex Mono",monospace}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:#0d1b2a;color:#dbe7f3;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
+pre .c{color:#7fd6c8}
+.brainbox{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#b8e6e6,#1f5a5c);background:light-dark(#effafa,#0f2a30);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.brainbox b{color:var(--tdk)}
+.cite{font-size:12px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.anim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.anim svg{width:100%;height:auto;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctrl button.on{background:var(--teal);color:#04222a;border-color:var(--teal)}
+.cap{font-size:15px;min-height:48px;margin-top:8px}
+.bit{transition:fill .25s}
+input,select,button{font:inherit;font-size:16px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.brand b{font:700 19px "Space Grotesk",sans-serif}
+.brand span{font-size:13px;color:#a9c3d9}
+.search{flex:1;position:relative;min-width:240px}
+.search input{background:#13345c;border-color:#24507f;color:#fff}
+.search input::placeholder{color:#a9c3d9}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:60vh;overflow:auto}
+.results a{display:block;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.results a:hover,.results a.sel{background:var(--panel)}
+.results small{display:block;color:var(--muted)}
+.chip{font-size:13px;color:#a9c3d9}
+.hero{background:var(--navy);color:#fff;padding:36px 0 44px}
+.hero h1{font-size:clamp(30px,4.5vw,48px);margin:0 0 10px}
+.hero p{color:#c9dbea;max-width:720px;margin:0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:26px}
+.topic{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:18px;text-decoration:none;background:#13345c;color:#fff;border:1px solid #24507f;min-height:150px}
+.topic:hover{border-color:var(--teal)}
+.topic b{font:700 21px "Space Grotesk","IBM Plex Sans KR",sans-serif}
+.topic span{color:#c9dbea;font-size:14px}
+.topic i{font-style:normal;margin-top:auto;font-size:13px;color:#7ff0f1}
+.topic.soon{opacity:.55;pointer-events:none}
+.topic.soon i{color:#a9c3d9}
+.intents{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.intents a{color:#fff;background:transparent;border:1px solid #3a6493;border-radius:20px;padding:5px 12px;text-decoration:none;font-size:14px}
+.intents a:hover{border-color:var(--teal)}
+.page{display:none}.page.on{display:block}
+.thead{background:var(--navy);color:#fff;padding:26px 0 0}
+.thead h1{font-size:clamp(28px,4vw,42px);margin:4px 0 6px}
+.thead p{color:#c9dbea;max-width:760px;margin:0 0 14px}
+.crumb{color:#a9c3d9;font-size:14px}.crumb a{color:#a9c3d9}
+.toc{display:flex;gap:4px;overflow-x:auto}
+.toc a{flex:none;color:#c9dbea;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-size:15px}
+.toc a:hover{background:#13345c}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{background:var(--panel);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#04222a;font-weight:700;display:grid;place-items:center}
+.steps b{display:block}
+.pit{background:var(--warn);border-left:4px solid #e0a020;border-radius:8px;padding:10px 14px;margin:10px 0}
+.pit b{display:block}
+.calc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--muted)}
+.checks{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.checks li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+.verdict{font:700 18px "Space Grotesk",sans-serif;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700}
+.scroll{overflow-x:auto}
+.src{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+.copy{position:absolute;top:8px;right:8px;min-height:30px;font-size:12px;background:#13345c;color:#fff;border-color:#24507f}
+.flash{animation:fl 2s ease-out}
+@keyframes fl{0%{background:light-dark(#c9f3f3,#164a50)}100%{background:transparent}}
+.dl{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9a8f5;color:light-dark(#5a3fd6,#c4b5ff);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px;background:transparent}
+footer{background:var(--navy);color:#a9c3d9;padding:26px 0;font-size:14px;margin-top:50px}
+footer a{color:#c9dbea}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.chipscroll{overflow-x:auto}.chipscroll svg{min-width:820px;display:block}.chiphint{display:none;text-align:center}@media(max-width:820px){.chiphint{display:block}}
+
+.navs{display:flex;gap:12px;font-size:14px;flex-wrap:wrap}.navs a{color:#c9dbea;text-decoration:none}.navs a.here{color:#7ff0f1;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.fact{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fact .q{font-weight:700}.fact .v{font:700 20px "Space Grotesk",sans-serif;margin:4px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:12px}
+.res div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}.res b{display:block;font:700 18px "Space Grotesk",sans-serif}
+table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}table.t th{background:var(--panel)}
+.flow{stroke-dasharray:6 10;animation:flw .5s linear infinite}@keyframes flw{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion: reduce){.flow{animation:none}}
+.glow{filter:drop-shadow(0 0 6px #00b8bb)}
+
+input[type=range]{min-height:0;padding:0}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a><nav class="navs"><a href="../#clock">클럭</a><a href="../#core">CPU 코어</a><a href="../#gpio">GPIO</a><a href="../irq/">인터럽트</a><a href="../uart/">UART</a><a href="../timer/" class=here>타이머</a><a href="../dma/">DMA</a><a href="../power/">저전력</a><a href="../ethernet/">이더넷</a><a href="../esp8266/">ESP8266</a><a href="../motor/">모터</a></nav></div></header>
+<div class="thead"><div class="wrap">
+  <div class="crumb"><a href="../">주제</a> › 타이머·PWM</div>
+  <h1>숫자를 세서 파형을 만드는 타이머</h1>
+  <p>타이머는 클럭을 나눠(PSC) 0부터 정한 끝(ARR)까지 세기를 되풀이합니다. 셈이 비교값(CCR)보다 작은 동안만 핀을 High로 두면 PWM이 됩니다. CPU는 숫자 세 개만 써 두고 손을 뗍니다. 숫자는 RM0090 Rev 23과 DS8626에서 쪽 번호와 함께 가져왔고, 그림·설명·코드는 이 사이트가 새로 만들었습니다.</p>
+  <nav class="toc"><a href="#count">세기와 비교</a><a href="#calc">주파수·듀티 계산기</a><a href="#modes">PWM 1·2와 끝값</a><a href="#preload">프리로드와 UG</a><a href="#pins">핀 고르기</a><a href="#code">코드</a><a href="#pitfalls">자주 틀리는 것</a><a href="#sources">출처</a></nav>
+</div></div>
+
+<div class="wrap">
+  <h2 id="count">세기(CNT)와 비교(CCR)가 PWM이 되는 순간</h2>
+  <p>위는 카운터 값, 아래는 핀 출력입니다. CNT가 ARR에 닿으면 0으로 돌아가며 <b>업데이트 이벤트</b>가 나고, PWM 모드 1에서는 CNT &lt; CCR인 동안 출력이 High입니다(RM0090 18.3.9, p.607~608). 막대를 움직여 보세요. 그림은 천천히 돌려 보여 줍니다.</p>
+  <div class="anim">
+    <svg id="cntSvg" viewBox="0 0 1000 330" role="img" aria-label="타이머 카운터 톱니파와 비교값, PWM 출력 애니메이션"></svg>
+    <div class="grid2" style="margin-top:6px">
+      <label>ARR (끝값) <b id="vArr"></b><input id="sArr" type="range" min="4" max="20" value="9"></label>
+      <label>CCR (비교값) <b id="vCcr"></b><input id="sCcr" type="range" min="0" max="22" value="6"></label>
+    </div>
+    <div class="cap" id="cntCap"></div>
+  </div>
+
+  <h2 id="calc">주파수·듀티 계산기</h2>
+  <p>PWM 주파수 = 타이머 클럭 / ((PSC + 1) × (ARR + 1)), 듀티 = CCR / (ARR + 1)입니다. 타이머 클럭은 APB 분주가 1이 아니면 PCLK의 2배입니다(RM0090 6.2, p.218). 168 MHz 기본 설정(APB1 /4, APB2 /2)에서 APB1 타이머는 84 MHz, APB2 타이머는 168 MHz입니다.</p>
+  <div class="grid2">
+    <div class="calc">
+      <label>타이머 <select id="tT"><option value="TIM3">TIM3 (APB1, 16비트)</option><option value="TIM4">TIM4 (APB1, 16비트)</option><option value="TIM2">TIM2 (APB1, 32비트)</option><option value="TIM5">TIM5 (APB1, 32비트)</option><option value="TIM1">TIM1 (APB2, 16비트, 고급)</option></select></label>
+      <label style="display:block;margin-top:8px">원하는 주파수 (Hz) <input id="tF" type="number" value="20000"></label>
+      <label style="display:block;margin-top:8px">듀티 (%) <input id="tD" type="number" value="25" min="0" max="100"></label>
+      <div class="res" id="tRes"></div>
+    </div>
+    <div class="anim"><svg id="resSvg" viewBox="0 0 520 260" role="img" aria-label="주파수에 따른 듀티 해상도 차트"></svg><div class="cap" style="font-size:14px">주파수를 높일수록 ARR이 작아져 듀티를 나눌 칸(해상도)이 줄어듭니다. 점은 지금 고른 값입니다.</div></div>
+  </div>
+
+  <h2 id="modes">PWM 모드 1·2와 끝값에서 일어나는 일</h2>
+  <p>모드 1(OCxM = 110)은 CNT &lt; CCR일 때 High, 모드 2(111)는 반대입니다(p.633). CCR이 ARR보다 크면 계속 1, CCR = 0이면 계속 0입니다(p.608). 극성은 CCxP, 출력 켜기는 CCxE로 합니다(p.607).</p>
+  <div class="anim">
+    <svg id="modeSvg" viewBox="0 0 1000 250" role="img" aria-label="PWM 모드 1과 모드 2, CCR 끝값별 파형 비교"></svg>
+    <div class="ctrl" id="modeBtns"><button data-c="4" class="on">CCR = 4</button><button data-c="8">CCR = 8 (= ARR)</button><button data-c="9">CCR &gt; ARR</button><button data-c="0">CCR = 0</button></div>
+  </div>
+
+  <h2 id="preload">프리로드와 UG: 바꾼 값은 언제 들어가나</h2>
+  <p>OCxPE(CCMR 3번 비트)와 ARPE(CR1 7번 비트)를 켜면, 새 값은 그림자 레지스터에 기다렸다가 <b>다음 업데이트 이벤트</b>에 들어갑니다. 그래서 시작 전에 EGR의 UG(0번 비트)로 한 번 업데이트를 일으켜 값을 채워 넣습니다(p.607, p.624·632·633). 프리로드를 끄면 주기 한가운데서 값이 바뀌어 한 번 이상한 펄스가 나올 수 있습니다.</p>
+  <div class="anim">
+    <svg id="preSvg" viewBox="0 0 1000 260" role="img" aria-label="프리로드 켜짐과 꺼짐일 때 CCR 변경이 파형에 반영되는 시점 비교"></svg>
+    <div class="ctrl" id="preBtns"><button data-p="1" class="on">프리로드 켬 (OC1PE=1)</button><button data-p="0">프리로드 끔</button></div>
+    <div class="cap" id="preCap"></div>
+  </div>
+
+  <h2 id="pins">PWM을 낼 수 있는 핀 (일부)</h2>
+  <p>타이머 채널은 정해진 핀에서만 나옵니다. 디스커버리 보드의 LED 네 개(PD12~PD15)는 모두 TIM4 채널이라 PWM으로 밝기를 바꿀 수 있습니다. 아래는 DS8626 표 9(p.64~67)에서 확인한 것 중 자주 쓰는 핀입니다. 전체 표는 데이터시트에서 보세요.</p>
+  <div style="overflow-x:auto"><table class="t" id="pinTable"></table></div>
+
+  <h2 id="code">코드 만들기</h2>
+  <div class="grid2">
+    <div class="calc">
+      <label>핀 <select id="cPin"></select></label>
+      <label style="display:block;margin-top:8px">주파수 (Hz) <input id="cF" type="number" value="1000"></label>
+      <label style="display:block;margin-top:8px">듀티 (%) <input id="cD" type="number" value="25" min="0" max="100"></label>
+    </div>
+    <div class="anim" style="font-size:15px"><b>이 코드가 하는 일</b><ol class="steps" style="margin-top:8px"><li>포트와 타이머 클럭 켜기</li><li>핀을 대체 기능(AF)으로</li><li>PSC·ARR·CCR 쓰기</li><li>PWM 모드 1 + 프리로드, 출력 켜기</li><li>UG로 값 넣고 카운터 시작</li></ol></div>
+  </div>
+  <pre data-copy><code id="codeOut"></code></pre>
+
+  <h2 id="pitfalls">자주 틀리는 것</h2>
+  <div class="pit"><b>타이머 클럭을 PCLK로 계산</b>APB1 /4이면 PCLK1은 42 MHz지만 TIM2~5 클럭은 84 MHz입니다(p.218). 주파수가 정확히 두 배로 틀리면 이것입니다.</div>
+  <div class="pit"><b>TIM1·TIM8에서 아무것도 안 나옴</b>고급 타이머는 BDTR의 MOE(주 출력 켜기)를 1로 해야 핀이 움직입니다(RM0090 17장 TIMx_BDTR). CCxE만 켜서는 안 나옵니다.</div>
+  <div class="pit"><b>16비트 타이머에 큰 ARR</b>TIM3·TIM4는 16비트라 ARR은 최대 65535입니다(p.586). 낮은 주파수는 PSC를 키우세요. TIM2·TIM5는 32비트입니다.</div>
+  <div class="pit"><b>UG를 안 씀</b>프리로드를 켜 두고 UG를 안 쓰면 첫 업데이트까지 PSC와 CCR이 0인 상태로 돌아, 처음 한동안 엉뚱한 파형이 나옵니다.</div>
+  <div class="pit"><b>CCR을 ARR+1 기준으로 안 씀</b>듀티 100 %를 만들려면 CCR ≥ ARR + 1이어야 합니다. CCR = ARR이면 한 칸이 Low로 남습니다(위 「CCR = 8」 그림).</div>
+
+  <h2 id="sources">출처와 저작권</h2>
+  <p>숫자와 레지스터 이름은 사실 정보로, 아래 공식 문서에서 쪽 번호와 함께 확인했습니다. 문서의 글·표·그림은 옮기지 않았고, 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다.</p>
+  <ul>
+    <li>ST RM0090 Rev 23: 6.2 클럭(타이머 클럭 2배) p.218, 18.2 TIM2~5 특징 p.586, 18.3.1 타임베이스 p.588, 18.3.9 PWM 모드 p.607~608, TIMx_CR1 ARPE p.624, TIMx_EGR UG p.632, TIMx_CCMR1 OC1M·OC1PE p.633, TIMx_CCER CC1E p.637, 17장 TIM1·8 BDTR MOE p.536. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+    <li>ST UM1472 Rev 9 (STM32F4DISCOVERY 사용 설명서): 사용자 LED PD12~PD15 p.21. <a href="https://www.st.com/resource/en/user_manual/um1472-discovery-kit-with-stm32f407vg-mcu-stmicroelectronics.pdf">st.com</a></li>
+    <li>ST DS8626 Rev 12: 표 9 대체 기능 p.64~67. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
+  </ul>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("pre[data-copy]").forEach(pre => {
+  const b = document.createElement("button"); b.className = "copy"; b.textContent = "복사";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch { b.textContent = "복사 안 됨"; } };
+  pre.append(b);
+});
+const f = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toString();
+const hz = v => v >= 1e6 ? f(v / 1e6, 3) + " MHz" : v >= 1e3 ? f(v / 1e3, 3) + " kHz" : f(v, 3) + " Hz";
+// timer clock with 168 MHz default (APB1 /4 -> 84, APB2 /2 -> 168), RM0090 p.218
+const TIM = {TIM2: [84e6, 32, "APB1"], TIM3: [84e6, 16, "APB1"], TIM4: [84e6, 16, "APB1"], TIM5: [84e6, 32, "APB1"], TIM1: [168e6, 16, "APB2"]};
+
+// ---------- 1. counter + compare ----------
+(() => {
+  const svg = $("#cntSvg"), cap = $("#cntCap");
+  let arr = 9, ccr = 6, t = 0, last = 0;
+  const X0 = 60, X1 = 960, TICKS = 44, dx = (X1 - X0) / TICKS;
+  function draw() {
+    const now = Math.floor(t), tot = TICKS;
+    const top = 40, bot = 170, yv = v => bot - (v / 22) * (bot - top);
+    let s = `<text x="10" y="${top - 12}" font-size="12" font-weight="700" fill="currentColor">CNT</text>`;
+    s += `<line x1="${X0}" y1="${yv(arr)}" x2="${X1}" y2="${yv(arr)}" stroke="#7c6cf0" stroke-dasharray="5 5"/><text x="${X1 + 4}" y="${yv(arr) + 4}" font-size="11" font-weight="700" fill="#7c6cf0">ARR</text>`;
+    s += `<line x1="${X0}" y1="${yv(Math.min(ccr, 22))}" x2="${X1}" y2="${yv(Math.min(ccr, 22))}" stroke="#e0a020" stroke-dasharray="5 5"/><text x="${X1 + 4}" y="${yv(Math.min(ccr, 22)) + 4}" font-size="11" font-weight="700" fill="#e0a020">CCR</text>`;
+    let bars = "", out = "", prevHi = null, d = "";
+    for (let i = 0; i < tot && i <= now; i++) {
+      const c = i % (arr + 1), hi = c < ccr, x = X0 + i * dx;
+      bars += `<rect x="${x + 1}" y="${yv(c)}" width="${dx - 2}" height="${bot - yv(c)}" rx="2" fill="${hi ? "#00b8bb" : "currentColor"}" fill-opacity="${i === now ? .9 : hi ? .45 : .18}"/>`;
+      if (c === 0 && i > 0) out += `<line x1="${x}" y1="${top - 6}" x2="${x}" y2="300" stroke="#7c6cf0" stroke-opacity=".35"/><text x="${x + 3}" y="${top - 8}" font-size="9.5" fill="#7c6cf0">UEV</text>`;
+      const y = hi ? 220 : 280;
+      d += i === 0 ? `M${x} ${y}` : (prevHi !== hi ? ` L${x} ${prevHi ? 220 : 280} L${x} ${y}` : "");
+      d += ` L${x + dx} ${y}`; prevHi = hi;
+    }
+    s += bars + out + `<text x="10" y="216" font-size="12" font-weight="700" fill="currentColor">핀</text><text x="10" y="232" font-size="10" fill="currentColor">High</text><text x="10" y="284" font-size="10" fill="currentColor">Low</text><path d="${d}" fill="none" stroke="#00b8bb" stroke-width="3.5"/>`;
+    const c = now % (arr + 1);
+    s += `<text x="${X0}" y="318" font-size="12" fill="currentColor">지금 CNT = <tspan font-weight="700">${c}</tspan> ${c < ccr ? "< CCR → High" : "≥ CCR → Low"} · 한 주기 = ARR + 1 = ${arr + 1}칸 · 듀티 = ${Math.min(ccr, arr + 1)}/${arr + 1} = ${f(Math.min(ccr, arr + 1) / (arr + 1) * 100, 1)} %</text>`;
+    svg.innerHTML = s;
+    $("#vArr").textContent = arr; $("#vCcr").textContent = ccr;
+    cap.innerHTML = ccr === 0 ? "CCR = 0이면 출력은 계속 Low입니다(p.608)." : ccr > arr ? "CCR이 ARR보다 크면 출력은 계속 High입니다(p.608)." : "카운터가 ARR에서 0으로 돌아갈 때마다 업데이트 이벤트(UEV)가 나고 출력이 다시 High가 됩니다.";
+  }
+  function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt * 6; if (t > TICKS + 6) t = 0; draw(); requestAnimationFrame(loop); }
+  $("#sArr").oninput = e => { arr = +e.target.value; t = 0; draw(); };
+  $("#sCcr").oninput = e => { ccr = +e.target.value; t = 0; draw(); };
+  if (still) { t = TICKS; draw(); } else requestAnimationFrame(loop);
+})();
+
+// best PSC/ARR for a frequency: keep ARR as large as possible (finest duty)
+function solve(tim, fw) {
+  const [clk, bits] = TIM[tim], maxA = bits === 32 ? 2 ** 32 - 1 : 65535;
+  const total = clk / fw; if (!(total >= 2)) return null;
+  let psc = Math.max(0, Math.ceil(total / (maxA + 1)) - 1);
+  if (psc > 65535) return null;
+  const arr = Math.max(1, Math.round(total / (psc + 1)) - 1);
+  const act = clk / ((psc + 1) * (arr + 1));
+  return {clk, psc, arr, act, err: (act - fw) / fw * 100, steps: arr + 1, bits: Math.log2(arr + 1)};
+}
+
+// ---------- 2. calculator + resolution chart ----------
+(() => {
+  function upd() {
+    const tim = $("#tT").value, fw = +$("#tF").value, du = Math.max(0, Math.min(100, +$("#tD").value));
+    const r = solve(tim, fw);
+    if (!r) { $("#tRes").innerHTML = `<div style="border-color:#d9483b"><b style="color:#d9483b">만들 수 없는 주파수</b>너무 높거나 너무 낮습니다.</div>`; return; }
+    const ccr = Math.round(du / 100 * (r.arr + 1));
+    $("#tRes").innerHTML = `<div><b>${hz(r.clk)}</b>${tim} 클럭 (${TIM[tim][2]} ×2)</div><div><b>PSC = ${r.psc}</b>ARR = ${r.arr}</div><div><b>CCR = ${ccr}</b>듀티 ${f(ccr / (r.arr + 1) * 100, 2)} %</div><div><b>${hz(r.act)}</b>실제 주파수 (오차 ${f(r.err, 3)} %)</div><div><b>${r.steps.toLocaleString()}칸</b>듀티 해상도 ≈ ${f(r.bits, 1)}비트</div>`;
+    // chart: log f from 10 Hz to 10 MHz vs bits
+    const X0 = 50, X1 = 500, Y0 = 220, Y1 = 20, lx = v => X0 + (Math.log10(v) - 1) / 6 * (X1 - X0), ly = b => Y0 - b / 16 * (Y0 - Y1);
+    let s = "";
+    [10, 100, 1e3, 1e4, 1e5, 1e6, 1e7].forEach(v => s += `<line x1="${lx(v)}" y1="${Y1}" x2="${lx(v)}" y2="${Y0}" stroke="currentColor" stroke-opacity=".1"/><text x="${lx(v)}" y="${Y0 + 16}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${hz(v).replace(".000", "")}</text>`);
+    [0, 4, 8, 12, 16].forEach(b => s += `<text x="${X0 - 6}" y="${ly(b) + 4}" text-anchor="end" font-size="10" fill="currentColor" opacity=".7">${b}</text><line x1="${X0}" y1="${ly(b)}" x2="${X1}" y2="${ly(b)}" stroke="currentColor" stroke-opacity=".08"/>`);
+    let d = ""; for (let e = 1; e <= 7; e += 0.02) { const v = 10 ** e, q = solve(tim, v); if (!q) continue; d += (d ? " L" : "M") + `${lx(v)} ${ly(Math.min(16, q.bits))}`; }
+    s += `<path d="${d}" fill="none" stroke="#00b8bb" stroke-width="2.5"/><circle cx="${lx(Math.max(10, Math.min(1e7, fw)))}" cy="${ly(Math.min(16, r.bits))}" r="7" fill="#e0a020" stroke="#fff" stroke-width="2"/>
+      <text x="${X0}" y="12" font-size="11" font-weight="700" fill="currentColor">듀티 해상도 (비트, 16에서 자름)</text><text x="${X1}" y="${Y0 + 34}" text-anchor="end" font-size="10" fill="currentColor" opacity=".7">PWM 주파수 · ${tim} ${hz(r.clk)}</text>`;
+    $("#resSvg").innerHTML = s;
+  }
+  ["#tT", "#tF", "#tD"].forEach(id => $(id).addEventListener("input", upd)); upd();
+})();
+
+// ---------- 3. PWM mode 1 / 2 and edge values (ARR = 8) ----------
+(() => {
+  let c = 4;
+  function draw() {
+    const A = 8, X0 = 120, dx = 36, N = 20;
+    let s = `<text x="10" y="30" font-size="12" font-weight="700" fill="currentColor">CNT</text>`;
+    for (let i = 0; i < N; i++) s += `<text x="${X0 + i * dx + dx / 2}" y="30" text-anchor="middle" font-size="12" fill="currentColor">${i % (A + 1)}</text>`;
+    [["모드 1 (110)", 0, "#00b8bb"], ["모드 2 (111)", 1, "#7c6cf0"]].forEach(([lab, m, col], r) => {
+      const y0 = 70 + r * 85, hiY = y0, loY = y0 + 45;
+      let d = "", prev = null;
+      for (let i = 0; i < N; i++) { const cnt = i % (A + 1); let hi = cnt < c; if (m) hi = !hi; const x = X0 + i * dx, y = hi ? hiY : loY; d += i === 0 ? `M${x} ${y}` : prev !== hi ? ` L${x} ${prev ? hiY : loY} L${x} ${y}` : ""; d += ` L${x + dx} ${y}`; prev = hi; }
+      s += `<text x="10" y="${y0 + 27}" font-size="12" font-weight="700" fill="${col}">${lab}</text><path d="${d}" fill="none" stroke="${col}" stroke-width="3.5"/>`;
+    });
+    s += `<text x="120" y="240" font-size="12" fill="currentColor">ARR = 8 (한 주기 9칸) · CCR = ${c > 8 ? "9 이상" : c} → 모드 1 듀티 ${f(Math.min(c, 9) / 9 * 100, 1)} %</text>`;
+    $("#modeSvg").innerHTML = s;
+  }
+  $("#modeBtns").onclick = e => { const b = e.target.closest("button"); if (!b) return; c = +b.dataset.c; [...$("#modeBtns").children].forEach(x => x.classList.toggle("on", x === b)); draw(); };
+  draw();
+})();
+
+// ---------- 4. preload ----------
+(() => {
+  let pre = 1, t = 0, last = 0;
+  const A = 9, X0 = 60, dx = 22, N = 40, CH = 14.5; // software writes new CCR at tick 14.5 (middle of period 2)
+  function draw() {
+    const now = Math.floor(t);
+    let s = "", d = "", prev = null;
+    for (let i = 0; i < N && i <= now; i++) {
+      const cnt = i % (A + 1), period = Math.floor(i / (A + 1));
+      const active = pre ? (period >= 2 ? 3 : 7) : (i >= CH ? 3 : 7);
+      const hi = cnt < active, x = X0 + i * dx, y = hi ? 120 : 170;
+      d += i === 0 ? `M${x} ${y}` : prev !== hi ? ` L${x} ${prev ? 120 : 170} L${x} ${y}` : ""; d += ` L${x + dx} ${y}`; prev = hi;
+      if (cnt === 0) s += `<line x1="${x}" y1="40" x2="${x}" y2="190" stroke="#7c6cf0" stroke-opacity=".3"/><text x="${x + 2}" y="38" font-size="9.5" fill="#7c6cf0">UEV</text>`;
+    }
+    s += `<path d="${d}" fill="none" stroke="#00b8bb" stroke-width="3.5"/>`;
+    if (now >= CH) s += `<line x1="${X0 + CH * dx}" y1="60" x2="${X0 + CH * dx}" y2="200" stroke="#e0a020" stroke-width="2.5"/><text x="${X0 + CH * dx + 6}" y="74" font-size="12" font-weight="700" fill="#e0a020">CPU가 CCR 7 → 3 씀</text>`;
+    if (pre && now >= 20) s += `<text x="${X0 + 20 * dx + 6}" y="96" font-size="12" font-weight="700" fill="#3fbf8f">다음 UEV에 새 값 들어감</text>`;
+    if (!pre && now >= 15) s += `<rect x="${X0 + 10 * dx}" y="104" width="${10 * dx}" height="80" fill="#d9483b" fill-opacity=".12" stroke="#d9483b" stroke-dasharray="4 3"/><text x="${X0 + 10 * dx + 4}" y="214" font-size="12" font-weight="700" fill="#d9483b">이 주기만 듀티가 7도 3도 아님</text>`;
+    s += `<text x="10" y="124" font-size="10" fill="currentColor">High</text><text x="10" y="174" font-size="10" fill="currentColor">Low</text><text x="${X0}" y="248" font-size="11" fill="currentColor" opacity=".75">ARR = 9, CCR을 7에서 3으로 바꾸는 예. ${pre ? "그림자 레지스터 덕분에 주기가 끝날 때 깔끔하게 바뀝니다." : "주기 가운데에서 바로 바뀌어, 그 주기는 CNT가 이미 3을 넘었으므로 바로 Low가 됩니다."}</text>`;
+    $("#preSvg").innerHTML = s;
+    $("#preCap").innerHTML = pre ? "<b>프리로드 켬</b>: 모터·LED 밝기처럼 듀티를 자주 바꾸는 곳에서는 켜 두는 것이 안전합니다." : "<b>프리로드 끔</b>: 값이 바로 들어가 반응은 빠르지만, 바꾸는 순간 그 주기 하나가 짧아지거나 길어질 수 있습니다.";
+  }
+  function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt * 7; if (t > N + 8) t = 0; draw(); requestAnimationFrame(loop); }
+  $("#preBtns").onclick = e => { const b = e.target.closest("button"); if (!b) return; pre = +b.dataset.p; t = 0; [...$("#preBtns").children].forEach(x => x.classList.toggle("on", x === b)); draw(); };
+  if (still) { t = N; draw(); } else requestAnimationFrame(loop);
+})();
+
+// ---------- 5. pins + code ----------
+// [pin, timer, channel, AF]  DS8626 Table 9 p.64~67
+const PINS = [["PD12", "TIM4", 1, 2], ["PD13", "TIM4", 2, 2], ["PD14", "TIM4", 3, 2], ["PD15", "TIM4", 4, 2], ["PC6", "TIM3", 1, 2], ["PC8", "TIM3", 3, 2], ["PC9", "TIM3", 4, 2], ["PA6", "TIM3", 1, 2], ["PA7", "TIM3", 2, 2], ["PB0", "TIM3", 3, 2], ["PB1", "TIM3", 4, 2], ["PA0", "TIM5", 1, 2], ["PA8", "TIM1", 1, 1], ["PA9", "TIM1", 2, 1], ["PA10", "TIM1", 3, 1]];
+(() => {
+  $("#pinTable").innerHTML = `<tr><th>핀</th><th>타이머·채널</th><th>AF</th><th>타이머 클럭 (168 MHz 기본)</th><th>메모</th></tr>` + PINS.map(([p, t, c, af]) => `<tr><td><b>${p}</b></td><td>${t}_CH${c}</td><td>AF${af}</td><td>${hz(TIM[t][0])}</td><td>${({PD12: "디스커버리 보드 초록 LED (LD4)", PD13: "주황 LED (LD3)", PD14: "빨강 LED (LD5)", PD15: "파랑 LED (LD6)"})[p] ? ({PD12: "디스커버리 보드 초록 LED (LD4)", PD13: "주황 LED (LD3)", PD14: "빨강 LED (LD5)", PD15: "파랑 LED (LD6)"})[p] + " · UM1472 p.21" : p === "PC8" ? "<a href='../motor/'>모터 쪽</a> 회로" : p === "PA9" ? "USART1_TX(AF7)와 같은 핀" : t === "TIM1" ? "고급 타이머: MOE 필요" : ""}</td></tr>`).join("");
+  $("#cPin").innerHTML = PINS.map(([p, t, c]) => `<option value="${p}">${p} (${t}_CH${c})</option>`).join("");
+  function gen() {
+    const [p, t, c, af] = PINS.find(x => x[0] === $("#cPin").value), fw = +$("#cF").value, du = Math.max(0, Math.min(100, +$("#cD").value));
+    const r = solve(t, fw); if (!r) { $("#codeOut").textContent = "// 이 주파수는 만들 수 없습니다"; return; }
+    const port = p[1], n = +p.slice(2), ccr = Math.round(du / 100 * (r.arr + 1)), bus = TIM[t][2], ccmr = c <= 2 ? 1 : 2, sh = c % 2 ? 0 : 8, afr = n < 8 ? 0 : 1, afs = (n % 8) * 4;
+    $("#codeOut").textContent = `// ${p} = ${t}_CH${c} (AF${af}), ${hz(r.act)} PWM, 듀티 ${f(ccr / (r.arr + 1) * 100, 2)} %
+// ${t} 클럭 ${hz(r.clk)} (168 MHz, ${bus} 분주 ≠ 1 → PCLK × 2, RM0090 p.218)
+#include "stm32f4xx.h"
+
+void pwm_init(void)
+{
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIO${port}EN;
+    RCC->${bus}ENR |= RCC_${bus}ENR_${t}EN;
+
+    GPIO${port}->MODER = (GPIO${port}->MODER & ~(3u << (${n} * 2))) | (2u << (${n} * 2));      // 대체 기능
+    GPIO${port}->AFR[${afr}] = (GPIO${port}->AFR[${afr}] & ~(0xFu << ${afs})) | (${af}u << ${afs});    // AF${af} (DS8626 표 9)
+
+    ${t}->PSC  = ${r.psc};
+    ${t}->ARR  = ${r.arr};
+    ${t}->CCR${c} = ${ccr};
+
+    ${t}->CCMR${ccmr} = (${t}->CCMR${ccmr} & ~(0xFFu << ${sh})) | ((6u << 4 | 1u << 3) << ${sh});  // OC${c}M = 110 (PWM 1), OC${c}PE = 1
+    ${t}->CCER |= TIM_CCER_CC${c}E;                // 출력 켜기
+    ${t}->CR1  |= TIM_CR1_ARPE;                    // ARR 프리로드${t === "TIM1" ? `
+    ${t}->BDTR |= TIM_BDTR_MOE;                    // 고급 타이머: 주 출력 켜기` : ""}
+    ${t}->EGR   = TIM_EGR_UG;                      // 값을 그림자 레지스터로
+    ${t}->CR1  |= TIM_CR1_CEN;                     // 세기 시작
+}
+
+void pwm_set_percent(unsigned pct)                 // 0~100
+{
+    ${t}->CCR${c} = (pct * (${t}->ARR + 1)) / 100;    // 다음 UEV에 반영
+}`;
+  }
+  ["#cPin", "#cF", "#cD"].forEach(id => $(id).addEventListener("input", gen)); gen();
+})();
+}
+
+</script>
+</body>
+</html>
