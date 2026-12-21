@@ -154,7 +154,7 @@ input[type=range]{min-height:0;padding:0}
   <p>센서 쪽 읽기는 16클럭입니다. 첫 비트(센서 문서의 bit 0)가 <b>RW = 1(읽기)</b>, 다음 7비트가 레지스터 주소, 그 뒤 8클럭 동안 센서가 SDO(=MISO)로 값을 내보냅니다(LIS3DSH p.25~26, IIS2DLPC p.41~42). LIS302DL은 두 번째 비트가 주소 자동 증가(MS)이고 주소가 6비트지만, 0x0F를 한 번 읽는 첫 바이트는 똑같이 0x8F입니다(LIS302DL p.21). 디스커버리 보드는 개정판마다 센서가 다릅니다(UM1472 표 9 p.35).</p>
   <div class="anim">
     <svg id="readSvg" viewBox="0 0 1000 340" role="img" aria-label="CS가 내려가고 SCK 16번 동안 MOSI로 0x8F를 보내고 MISO로 WHO_AM_I 값을 받는 파형"></svg>
-    <div class="ctrl" id="devBtns"><button data-d="0">B01 · LIS302DL</button><button data-d="1" class="on">B02~E01 · LIS3DSH</button><button data-d="2">G01 · IIS2DLPC</button></div>
+    <div class="ctrl" id="devBtns"><button data-d="0">B01·B02 · LIS302DL</button><button data-d="1" class="on">C01~E01 · LIS3DSH</button><button data-d="2">G01 · IIS2DLPC</button></div>
     <div class="cap" id="readCap"></div>
   </div>
 

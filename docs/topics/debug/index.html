@@ -246,7 +246,7 @@ const STEPS = [
   ["칩 선택 (CS)", "PE3가 출력이고, 읽는 동안 Low로 내려가는가", "로직 분석기: CS 채널", "LIS3DSH p.25: CS가 Low일 때만 SPI 통신. 통신이 없을 때 SDO는 풀업으로 High (p.14) → 0xFF"],
   ["파형 모양 (모드·속도)", "SCK가 쉴 때 High이고, 올라갈 때 읽고, 10 MHz 이하인가", "로직 분석기: SCK와 MISO, 디버거: SPI1->CR1", "LIS3DSH p.25 (= 모드 3), p.14 (최대 10 MHz). CR1의 CPOL·CPHA·BR, RM0090 p.912~913"],
   ["읽는 순서 (RXNE)", "한 바이트마다 RXNE를 기다린 뒤 DR을 읽는가", "코드 읽기, 디버거: SPI1->SR", "RM0090 p.881. 안 기다리면 DR의 처음 값 0x0000 (p.915)이나 앞 바이트를 가져옴"],
-  ["기대값", "내 보드의 센서가 무엇이고 WHO_AM_I가 몇인가", "보드 뒷면 개정판 + UM1472 표 9", "UM1472 p.35: B01 LIS302DL (0x3B), B02~E01 LIS3DSH (0x3F), G01 IIS2DLPC (0x44)"]];
+  ["기대값", "내 보드의 센서가 무엇이고 WHO_AM_I가 몇인가", "보드 뒷면 개정판 + UM1472 표 9", "UM1472 p.35: B01·B02 LIS302DL (0x3B), C01~E01 LIS3DSH (0x3F), G01 IIS2DLPC (0x44)"]];
 {
   let cur = 0;
   const show = () => {
