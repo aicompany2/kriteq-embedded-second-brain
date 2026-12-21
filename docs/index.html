@@ -74,6 +74,10 @@
   pre.cmd{background:#0d1b2e;color:#d6e2f0;border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14px}
   .shots{display:grid;grid-template-columns:1fr;max-width:900px;gap:16px;margin-top:20px}
   .shots img{width:100%;border:1px solid var(--line);border-radius:10px}
+  .shots figure{position:relative;margin:0}
+  .shots figure::before{content:"화면 사진 · 여기서는 누르거나 파일을 놓을 수 없습니다";position:absolute;top:10px;right:10px;background:#0a2242;color:#fff;font-size:12px;padding:4px 10px;border-radius:12px;opacity:.92}
+  .shots img{pointer-events:none;user-select:none}
+  .howto{background:#eafafa;border:1px solid #9fe0e1;border-radius:10px;padding:14px 18px;margin:16px 0;line-height:1.7}
   .shots figcaption{font-size:13px;color:var(--muted);margin-top:6px}
   @media (max-width:800px){.appgrid,.shots{grid-template-columns:1fr}}
 </style>
@@ -201,6 +205,7 @@
   <div class="wrap">
     <h2>데이터시트 학습 프로그램 (내 PC에서)</h2>
     <p class="sub">PDF를 넣고 쓰는 장만 고르면 Claude가 정리해서 바로 <b>공부 화면</b>을 만들어 줍니다. 한 줄 요약, 꼭 알 것, 공부 순서, 자주 틀리는 것, 용어. 데이터시트를 처음부터 다 읽지 않아도 됩니다. 항목마다 "옵시디언 ↗"을 누르면 옵시디언이 그 쪽의 그 제목으로 바로 열립니다. 설명은 한국어로, 레지스터 이름·비트 필드·숫자·단위는 데이터시트 원문 그대로 둡니다.</p>
+    <div class="howto"><b>이 페이지는 소개입니다. 파일은 내 PC의 프로그램에서 넣습니다.</b><br>API 키를 브라우저가 아니라 내 PC가 읽게 하려고 프로그램을 PC에서 돌립니다. 아래 명령으로 켜면 브라우저가 <code>http://127.0.0.1:8420</code>으로 열리고, 거기 "문서 넣기"에 PDF를 끌어다 놓습니다. 아래 그림은 그 화면의 사진입니다.</div>
     <div class="shots">
       <figure><img src="images/study_course_from_datasheet.png" alt="공부하기 화면: 한 줄 요약, 꼭 알 것, 공부 순서, 항목마다 옵시디언 버튼"><figcaption>RM0090 클럭 15쪽을 넣고 나온 공부하기 화면. 항목의 "위키 ›"는 그 제목으로, "옵시디언 ↗"은 옵시디언의 그 제목으로 갑니다.</figcaption></figure>
     </div>
