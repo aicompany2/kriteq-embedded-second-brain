@@ -317,7 +317,7 @@ while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) {}</code></pre>
     </div>
 
     <h2 id="gpio-led">LED 켜기·버튼 읽기 (STM32F4 Discovery)</h2>
-    <p>STM32F4 Discovery 보드는 초록 LED가 <code>PD12</code>, 사용자 버튼이 <code>PA0</code>(누르면 High)입니다. 다른 보드는 회로도에서 핀을 확인하세요.</p>
+    <p>STM32F4 Discovery 보드는 초록 LED(LD4)가 <code>PD12</code>, 사용자 버튼(B1)이 <code>PA0</code>입니다(UM1472 p.21). 아래 코드는 누르면 PA0이 High가 된다고 놓고 짰으니, 눌렀을 때의 값은 IDR을 읽어 먼저 확인하세요. 다른 보드는 회로도에서 핀을 확인하세요.</p>
     <pre data-copy><code>RCC->AHB1ENR |= RCC_AHB1ENR_GPIODEN | RCC_AHB1ENR_GPIOAEN;   <span class="c">// 포트 D, A 클럭</span>
 
 GPIOD->MODER = (GPIOD->MODER & ~(3u << (12*2))) | (1u << (12*2)); <span class="c">// PD12 출력</span>
@@ -335,7 +335,7 @@ GPIOA->MODER = (GPIOA->MODER & ~(3u << (2*2))) | (2u << (2*2));   <span class="c
 GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFu << (2*4))) | (7u << (2*4)); <span class="c">// AF7 = USART2_TX</span></code></pre>
 
     <h2 id="gpio-pitfalls">자주 틀리는 것</h2>
-    <div class="pit"><b>포트 클럭을 안 켬</b>RCC_AHB1ENR의 GPIOxEN을 켜기 전에는 레지스터에 써도 아무 일도 일어나지 않습니다. 가장 흔한 "LED가 안 켜져요"의 원인입니다.</div>
+    <div class="pit"><b>포트 클럭을 안 켬</b>RCC_AHB1ENR의 GPIOxEN(RM0090 p.183)부터 켜고 설정합니다. "LED가 안 켜져요"일 때는 이 비트와, MODER에 쓴 값이 실제로 들어 있는지를 디버거로 먼저 읽어 보세요.</div>
     <div class="pit"><b>PA13·PA14를 건드려 디버거가 끊김</b>포트 A의 MODER 리셋값은 0xA800 0000으로, PA13·PA14·PA15가 이미 디버그(SWD/JTAG) 대체 기능입니다. <code>GPIOA->MODER = 값;</code>처럼 통째로 쓰면 디버거 연결이 끊깁니다. 늘 해당 비트만 지우고 씁니다. 포트 B의 PB3·PB4도 같습니다.</div>
     <div class="pit"><b>ODR을 읽고 고쳐 쓰기(RMW)</b>인터럽트가 사이에 같은 포트를 바꾸면 그 값이 사라집니다. 켜기·끄기는 BSRR로 한 번에 씁니다.</div>
     <div class="pit"><b>오픈드레인인데 풀업이 없음</b>오픈드레인은 Low만 만들 수 있습니다. I2C처럼 외부 풀업이 없으면 High가 되지 않습니다.</div>
