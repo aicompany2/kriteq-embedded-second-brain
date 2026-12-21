@@ -266,7 +266,7 @@ const SIT = {
   pins:   {b: "SCK가 안 나옴 (GPIOA 클럭·AF)", rx: "센서 값 아님",
            t: "CS는 내려가는데 PA5에 클럭이 하나도 없습니다. SPI1 안에서는 주고받기가 돌지만 핀이 SPI1에 이어지지 않은 상태입니다. RCC->AHB1ENR bit 0(GPIOAEN), GPIOA->MODER(10 = 대체 기능), AFR[0]의 번호가 5인지(DS8626 표 9 p.64) 레지스터 판독기로 보세요."},
   cs:     {b: "CS를 안 내림 (PE3)", rx: "0xFF",
-           t: "SCK와 MOSI는 정상인데 CS가 High 그대로입니다. 센서는 고르지 않은 상태라 대답하지 않고, SDO는 내부 풀업으로 High입니다(LIS3DSH p.14 주석 2). 그래서 8비트가 모두 1, 0xFF가 됩니다. GPIOE 클럭(bit 4)과 PE3 출력 설정을 보세요."},
+           t: "SCK와 MOSI는 정상인데 CS가 High 그대로입니다. CS가 High면 센서는 SPI 쉬는 상태(LIS3DSH p.11)라 대답하지 않고, SDO는 내부 풀업으로 High입니다(p.14 주석 2). 그래서 8비트가 모두 1, 0xFF가 됩니다. GPIOE 클럭(bit 4)과 PE3 출력 설정을 보세요. GPIOE 클럭이 꺼져 있으면 PE3는 리셋 상태(입력, 플로팅, RM0090 p.271)라 STM32가 CS를 몰지 못하고, 그때 CS 높이는 보장되지 않습니다."},
   rw:     {b: "읽기 비트 빠짐 (0x0F)", rx: "센서 값 아님",
            t: "첫 바이트가 0x0F라 맨 앞 비트(RW)가 0입니다. 센서는 「0x0F에 쓰기」로 알아듣고 두 번째 바이트를 받기만 합니다(LIS3DSH p.25·27). MISO에 WHO_AM_I가 나오지 않습니다. 0x80 | 주소로 보내야 합니다."},
   mode:   {b: "모드 1로 설정 (CPOL 0, CPHA 1)", rx: "흔들림",
@@ -437,7 +437,7 @@ const AI_LINES = [
   ["  return accel_read(0x0F) == 0x3F;   // 아니면 센서 없음", 6],
   ["}", 0]];
 const AI_WHY = {
-  1: ["GPIOE 클럭을 안 켬", "PE3(CS)도 쓰는데 GPIOEEN(bit 4)이 없습니다. PE3 설정이 들어가지 않아 CS가 내려가지 않고 0xFF가 나옵니다.", "cs", "RM0090 p.180~183, LIS3DSH p.14"],
+  1: ["GPIOE 클럭을 안 켬", "PE3(CS)도 쓰는데 GPIOEEN(bit 4)이 없습니다. PE3가 리셋 상태(입력)로 남아 STM32가 CS를 내리지 못합니다. CS가 High로 있으면 0xFF가 나옵니다.", "cs", "RM0090 p.181~183·p.271, LIS3DSH p.11·14"],
   2: ["AF 번호가 6", "PA5~7의 SPI1은 AF5입니다. AF6이면 핀이 SPI1에 이어지지 않아 SCK가 나오지 않습니다.", "pins", "DS8626 표 9 p.64"],
   3: ["BR을 안 정함 (÷2 = 42 MHz)", "BR = 000은 84 MHz ÷ 2 = 42 MHz로 센서 최대 10 MHz를 넘습니다. (3u << 3)으로 ÷16을 넣습니다.", "fast", "RM0090 p.912, LIS3DSH p.14"],
   4: ["RXNE를 안 기다림", "DR에 쓰자마자 읽으면 아직 받은 바이트가 없어 처음 값 0x00이나 앞 바이트를 가져옵니다. RXNE를 기다린 뒤 읽습니다.", "rxne", "RM0090 p.881, p.915"],
@@ -486,8 +486,8 @@ void spi1_init(void) {
   GPIOA->MODER  = (GPIOA->MODER & ~(0x3Fu << 10)) | (0x2Au << 10);   // PA5~7 대체 기능
   GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFFFu << 20)) | (0x555u << 20); // ② AF5 = SPI1
 
+  GPIOE->BSRR   = 1u << 3;                                            // 출력으로 바꾸기 전에 High부터 (ODR 리셋값 0, RM0090 p.285)
   GPIOE->MODER  = (GPIOE->MODER & ~(3u << 6)) | (1u << 6);            // PE3 출력
-  GPIOE->BSRR   = 1u << 3;                                            // 처음엔 High
 
   // ③ 84 MHz ÷ 16 = 5.25 MHz (센서 최대 10 MHz), 모드 3, CS는 GPIO로
   SPI1->CR1 = SPI_CR1_MSTR | (3u << 3) | SPI_CR1_CPOL | SPI_CR1_CPHA | SPI_CR1_SSM | SPI_CR1_SSI;
