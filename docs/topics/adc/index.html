@@ -198,7 +198,7 @@ input[type=range]{min-height:0;padding:0}
   <div class="anim"><svg id="tempSvg" viewBox="0 0 1000 300" role="img" aria-label="온도에 따라 센서 전압이 2.5 mV/°C로 오르는 직선과 지금 읽은 값의 위치"></svg></div>
 
   <h2 id="pins">어느 핀으로 잴까: 채널 핀과 겹침</h2>
-  <p>ADC1·2가 함께 쓰는 채널은 0~15, ADC3만 쓰는 PF 핀들도 있습니다(DS8626 표 9). 아래는 LQFP100(디스커버리 보드) 기준 ADC1 채널입니다. 디스커버리에서 비어 있는지는 UM1472 표 7, 이더넷 RMII와 겹치는지는 <a href="../ethernet/">이더넷 쪽</a>의 핀 표입니다. 핀은 GPIO MODER를 <b>11(아날로그)</b>로 둡니다.</p>
+  <p>ADC1·2가 함께 쓰는 채널은 0~15, ADC3만 쓰는 PF 핀들도 있습니다(DS8626 표 7 p.50~52). 아래는 LQFP100(디스커버리 보드) 기준 ADC1 채널입니다. 디스커버리에서 비어 있는지는 UM1472 표 7, 이더넷 RMII와 겹치는지는 <a href="../ethernet/">이더넷 쪽</a>의 핀 표입니다. 핀은 GPIO MODER를 <b>11(아날로그)</b>로 둡니다.</p>
   <div style="overflow-x:auto"><table class="t" id="pinTable"></table></div>
 
   <h2 id="code">코드: 4채널 스캔 + DMA2 순환</h2>
@@ -218,7 +218,7 @@ input[type=range]{min-height:0;padding:0}
   <p>숫자·레지스터 이름·핀 이름은 사실 정보로, 아래 공식 문서에서 확인했습니다. 문서의 글·표·그림은 옮기지 않았고 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다. 이 사이트는 ST와 관계가 없습니다.</p>
   <ul>
     <li>ST RM0090 Rev 23: 13.1 개요 p.390, 내부 채널 p.393, 13.5 샘플링·변환 시간 p.399, 13.8.1 DMA·DDS·OVR 복구 p.402, 13.10 온도 센서 p.414~415, VBAT p.416, ADC_SR p.417, CR1 RES p.418·SCAN p.419, CR2 p.420~422, SMPR p.422~423, SQR1 L p.424, CCR ADCPRE·TSVREFE p.429~430, 표 44 DMA2 요청 p.310, RCC_APB2ENR ADC1EN p.250. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
-    <li>ST DS8626 (STM32F405xx/407xx) Rev 12: 표 9 핀 기능 p.50~52, 표 67 ADC 특성 p.135~136, 식 1 RAIN p.137, 표 68 정확도·음전류 주석 p.137, 표 69·70 온도 센서 p.140, 표 72·73 VREFINT p.141. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
+    <li>ST DS8626 (STM32F405xx/407xx) Rev 12: 표 7 핀 정의 p.50~52, 표 67 ADC 특성 p.135~136, 식 1 RAIN p.137, 표 68 정확도·음전류 주석 p.137, 표 69·70 온도 센서 p.140, 표 72·73 VREFINT p.141. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
     <li>ST UM1472 (STM32F4DISCOVERY) Rev 9: 표 7 보드 핀 기능 p.26~29, B1 USER 버튼 PA0 p.21.</li>
   </ul>
 </div>
