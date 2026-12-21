@@ -162,7 +162,7 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td
         <li><code>RCC-&gt;AHB1ENR</code>에서 GPIO 포트 클럭, <code>RCC-&gt;APB2ENR</code>의 SYSCFGEN(14번 비트, RM0090 6.3.14 p.189)을 켭니다.</li>
         <li>핀을 입력으로, 필요하면 풀업·풀다운을 겁니다(<a href="../#gpio">GPIO 쪽</a>).</li>
         <li><code>SYSCFG-&gt;EXTICR[n]</code>에 포트 번호를 씁니다. 0000 = PA … 1000 = PI (p.293).</li>
-        <li><code>EXTI-&gt;RTSR</code>·<code>FTSR</code>로 엣지를 고르고 <code>EXTI-&gt;IMR</code>로 줄을 엽니다(p.383 순서).</li>
+        <li><code>EXTI-&gt;IMR</code>로 줄을 열고 <code>EXTI-&gt;RTSR</code>·<code>FTSR</code>로 엣지를 고릅니다(p.383).</li>
         <li>NVIC에서 우선순위(0~15, 4비트, p.373)를 주고 IRQ를 켭니다.</li>
         <li>핸들러 맨 앞에서 <code>EXTI-&gt;PR</code>에 1을 써서 지웁니다.</li>
       </ol>
