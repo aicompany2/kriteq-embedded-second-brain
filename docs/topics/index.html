@@ -994,8 +994,8 @@ gpio();
     ["rcc", 110, 40, 100, 120, "RCC", "PLL · 분주기", "#00b8bb", "AHB1 · 0x4002 3800. 모든 클럭과 리셋을 나눠 주는 곳.", "#clock"],
     ["ccm", 220, 18, 92, 44, "CCM RAM", "64 KB", "#3fbf8f", "0x1000 0000. 버스 매트릭스 밖, CPU D-버스 전용. DMA 불가.", "#core-bus"],
     ["cpu", 330, 18, 230, 92, "Cortex-M4F", "168 MHz · FPU · NVIC · SysTick", "#7c6cf0", "코어. I-버스(명령)·D-버스(데이터)·S-버스(주변장치)로 매트릭스에 연결.", "#core"],
-    ["dma1", 600, 56, 95, 40, "DMA1", "", "#e0a020", "AHB1 · 0x4002 6000. 메모리 쪽은 매트릭스, 주변장치 쪽은 APB1로 바로.", "#core-bus"],
-    ["dma2", 708, 56, 95, 40, "DMA2", "", "#e0a020", "AHB1 · 0x4002 6400. 메모리·주변장치 쪽 모두 매트릭스에 연결.", "#core-bus"],
+    ["dma1", 600, 56, 95, 40, "DMA1", "", "#e0a020", "AHB1 · 0x4002 6000. 메모리 쪽은 매트릭스, 주변장치 쪽은 APB1로 바로.", "dma/"],
+    ["dma2", 708, 56, 95, 40, "DMA2", "", "#e0a020", "AHB1 · 0x4002 6400. 메모리·주변장치 쪽 모두 매트릭스에 연결.", "dma/"],
     ["mtx", 330, 150, 520, 40, "버스 매트릭스", "마스터 8 ↔ 슬레이브 7", "#5a6fd6", "RM0090 2.1: CPU I/D/S, DMA1 메모리, DMA2 메모리·주변장치, 이더넷 DMA, USB HS DMA ↔ 플래시 I/D, SRAM1, SRAM2, AHB1, AHB2, FSMC.", "#core-bus"],
     ["flash", 880, 18, 110, 44, "플래시 1 MB", "ART 가속", "#0a62c2", "0x0800 0000. 명령 캐시로 대기 상태를 숨김.", "#clock-flash"],
     ["sram1", 880, 70, 110, 44, "SRAM1", "112 KB", "#00b8bb", "0x2000 0000. 변수·스택·DMA 버퍼.", "#core-map"],
@@ -1004,27 +1004,29 @@ gpio();
     ["ahb1", 330, 240, 350, 30, "AHB1 · 최대 168 MHz", "", "#00b8bb", "GPIOA~I, RCC, CRC, 플래시 인터페이스, DMA1·2, 이더넷, USB OTG HS. AHB/APB 다리도 여기에.", "#clock-limits"],
     ["ahb2", 700, 240, 150, 30, "AHB2", "", "#00b8bb", "USB OTG FS(0x5000 0000), DCMI(카메라), RNG.", ""],
     ["gpio", 330, 285, 105, 40, "GPIOA~I", "0x4002 0000~", "#00b8bb", "AHB1. 포트마다 0x400씩. 핀 하나하나의 모드·출력·입력.", "#gpio"],
-    ["eth", 445, 285, 115, 40, "이더넷·USB HS", "", "#8a9bb0", "AHB1 · 이더넷 MAC 0x4002 8000, USB OTG HS 0x4004 0000. 자체 DMA를 가짐.", ""],
+    ["eth", 445, 285, 115, 40, "이더넷·USB HS", "", "#8a9bb0", "AHB1 · 이더넷 MAC 0x4002 8000, USB OTG HS 0x4004 0000. 이더넷은 자체 DMA가 매트릭스 마스터로 SRAM에 바로 씀(RM0090 2.1.6).", "ethernet/"],
     ["fs", 700, 285, 150, 40, "USB FS · DCMI · RNG", "", "#8a9bb0", "AHB2 주변장치.", ""],
     ["apb2", 330, 360, 250, 30, "APB2 · 최대 84 MHz", "", "#7c6cf0", "AHB에서 다리를 건너 나뉜 빠른 APB. 0x4001 0000~", "#clock-limits"],
     ["apb1", 600, 360, 250, 30, "APB1 · 최대 42 MHz", "", "#e0a020", "느린 APB. 타이머 클럭은 분주가 1이 아니면 2배. 0x4000 0000~", "#clock-limits"],
     ["tim18", 330, 403, 80, 36, "TIM1 · 8", "고급 타이머", "#7c6cf0", "APB2 · TIM1 0x4001 0000, TIM8 0x4001 0400.", ""],
-    ["usart16", 415, 403, 80, 36, "USART1 · 6", "", "#7c6cf0", "APB2 · 0x4001 1000 / 0x4001 1400.", ""],
+    ["usart16", 415, 403, 80, 36, "USART1 · 6", "", "#7c6cf0", "APB2 · 0x4001 1000 / 0x4001 1400.", "uart/"],
     ["adc", 500, 403, 80, 36, "ADC1~3", "", "#7c6cf0", "APB2 · 0x4001 2000. ADC1 요청은 DMA2로(RM0090 DMA2 요청 표).", ""],
     ["spi1", 330, 445, 80, 36, "SPI1", "", "#7c6cf0", "APB2 · 0x4001 3000.", ""],
-    ["exti", 415, 445, 80, 36, "EXTI", "SYSCFG", "#7c6cf0", "APB2 · EXTI 0x4001 3C00, SYSCFG 0x4001 3800. 핀 변화를 인터럽트로.", "#core-nvic-anim"],
+    ["exti", 415, 445, 80, 36, "EXTI", "SYSCFG", "#7c6cf0", "APB2 · EXTI 0x4001 3C00, SYSCFG 0x4001 3800. 핀 변화를 인터럽트로.", "irq/"],
     ["sdio", 500, 445, 80, 36, "SDIO", "TIM9~11", "#7c6cf0", "APB2 · SDIO 0x4001 2C00, TIM9~11 0x4001 4000~.", ""],
-    ["tim27", 600, 403, 80, 36, "TIM2~7", "TIM12~14", "#e0a020", "APB1 · TIM2 0x4000 0000 … TIM7 0x4000 1400. TIM3로 PWM.", "motor/"],
-    ["usart23", 685, 403, 80, 36, "USART2 · 3", "UART4 · 5", "#e0a020", "APB1 · USART2 0x4000 4400. USART2 수신 요청은 DMA1로.", ""],
+    ["tim27", 600, 403, 80, 36, "TIM2~7", "TIM12~14", "#e0a020", "APB1 · TIM2 0x4000 0000 … TIM7 0x4000 1400. TIM3·TIM4로 PWM.", "timer/"],
+    ["usart23", 685, 403, 80, 36, "USART2 · 3", "UART4 · 5", "#e0a020", "APB1 · USART2 0x4000 4400, USART3 0x4000 4800. 수신 요청은 DMA1로(USART3_RX = 스트림1 채널4). ESP8266은 USART3에.", "uart/"],
     ["i2c", 770, 403, 80, 36, "I2C1~3", "", "#e0a020", "APB1 · 0x4000 5400~. 오픈드레인 + 풀업.", "#gpio-inside"],
     ["spi23", 600, 445, 80, 36, "SPI2 · 3", "I2S", "#e0a020", "APB1 · 0x4000 3800 / 0x4000 3C00.", ""],
     ["can", 685, 445, 80, 36, "CAN1 · 2", "", "#e0a020", "APB1 · 0x4000 6400 / 0x4000 6800.", ""],
-    ["dac", 770, 445, 80, 36, "DAC · PWR", "RTC · 워치독", "#e0a020", "APB1 · DAC 0x4000 7400, PWR 0x4000 7000, RTC 0x4000 2800, WWDG·IWDG.", "#clock-steps"],
+    ["dac", 770, 445, 80, 36, "DAC · PWR", "RTC · 워치독", "#e0a020", "APB1 · DAC 0x4000 7400, PWR 0x4000 7000, RTC 0x4000 2800, WWDG·IWDG.", "power/"],
     ["pins", 330, 520, 520, 40, "", "", "#c9a227", "핀은 GPIO가 직접 움직이거나(출력), 대체 기능(AF)으로 주변장치에 넘깁니다. AF 번호는 데이터시트 표 9.", "#gpio-af"],
     ["motor", 880, 505, 110, 60, "MOSFET", "→ 모터", "#d9483b", "칩 밖. PWM 핀이 MOSFET 게이트를 켜고 끔.", "motor/"],
+    ["phy", 880, 240, 110, 50, "PHY 칩", "칩 밖 · 랜선", "#8a9bb0", "칩 밖. RMII 7핀(AF11)과 50 MHz 기준 클럭으로 이더넷 MAC과 연결(RM0090 33.4.3).", "ethernet/"],
+    ["esp", 880, 420, 110, 56, "ESP8266", "칩 밖 · Wi-Fi", "#c9a227", "칩 밖. USART3(PD8·PD9)로 AT 명령을 받아 Wi-Fi와 TCP/IP를 처리. 보낼 때 170 mA.", "esp8266/"],
   ];
   const BY = Object.fromEntries(B.map(b => [b[0], b]));
-  const PINS = [[382, "PD12 LED"], [455, "PA0 버튼"], [540, "PA1 ADC"], [640, "PC8 PWM"], [725, "PA3 UART RX"]];
+  const PINS = [[382, "PD12 LED"], [455, "PA0 버튼"], [540, "PA1 ADC"], [640, "PC8 PWM"], [725, "PA3·PD8 UART"]];
   // scenarios: each leg = points + caption
   const SC = [
     {b: "클럭이 퍼지는 길", link: "#clock", legs: [
@@ -1059,6 +1061,17 @@ gpio();
       [[[510, 110], [510, 255], [660, 255], [660, 390], [640, 390], [640, 403]], "CPU가 TIM3의 CCR3(듀티)를 씁니다. 길: S-버스 → 매트릭스 → AHB1 → <b>APB1</b> → TIM3."],
       [[[640, 439], [640, 520]], "TIM3가 스스로 <b>PWM 파형</b>을 만들어 <b>PC8</b>(AF2)로 냅니다. CPU는 손을 뗍니다."],
       [[[640, 560], [640, 585], [935, 585], [935, 565]], "PC8이 <b>MOSFET 게이트</b>를 켜고 끄며 모터 속도를 조절합니다."]]},
+    {b: "이더넷 수신 (이더넷 DMA → SRAM)", link: "ethernet/", legs: [
+      [[[880, 265], [865, 265], [865, 338], [575, 338], [575, 305], [560, 305]], "랜선의 프레임을 <b>PHY 칩</b>이 RMII 7핀(AF11, 50 MHz 기준 클럭)으로 <b>이더넷 MAC</b>에 넘깁니다. MAC은 2 KB 수신 FIFO에 쌓습니다."],
+      [[[530, 285], [530, 170], [865, 170], [865, 92], [880, 92]], "<b>이더넷 DMA</b>는 자기 버스 마스터로 <b>매트릭스를 지나 SRAM1</b>의 디스크립터가 가리키는 버퍼에 프레임을 씁니다(RM0090 2.1.6). DMA1·2를 쓰지 않습니다."],
+      [[[445, 300], [318, 300], [318, 90], [330, 90]], "다 쓰면 디스크립터의 <b>OWN을 0</b>으로 돌려주고 <b>ETH 인터럽트(위치 61)</b>로 CPU에 알립니다."],
+      [[[440, 110], [440, 170], [865, 170], [865, 92], [880, 92]], "CPU(TCP/IP 스택)가 <b>D-버스</b>로 SRAM1 버퍼를 읽어 처리하고, 디스크립터를 다시 DMA에 줍니다."]]},
+    {b: "ESP8266 Wi-Fi (USART3 → AT 명령)", link: "esp8266/", legs: [
+      [[[510, 110], [510, 255], [660, 255], [660, 390], [725, 390], [725, 403]], "CPU가 S-버스 → 매트릭스 → AHB1 → <b>APB1</b>을 지나 <b>USART3</b>에 AT 명령 글자를 씁니다."],
+      [[[725, 439], [725, 575], [860, 575], [860, 448], [880, 448]], "<b>PD8</b>(USART3_TX, AF7)로 115200 보율 글자가 <b>ESP8266</b> GPIO13에 갑니다. Wi-Fi와 TCP/IP는 ESP8266이 처리합니다."],
+      [[[880, 448], [860, 448], [860, 575], [725, 575], [725, 439]], "응답(OK, +IPD…)이 ESP8266 GPIO15 → <b>PD9</b>(USART3_RX)로 돌아옵니다."],
+      [[[725, 403], [725, 390], [690, 390], [690, 96], [650, 96], [650, 170], [865, 170], [865, 92], [880, 92]], "USART3_RX 요청은 <b>DMA1 스트림1 채널4</b>. DMA1이 APB1에서 바로 받아 매트릭스를 지나 <b>SRAM1 순환 버퍼</b>에 씁니다."],
+      [[[685, 410], [685, 397], [318, 397], [318, 90], [330, 90]], "줄이 조용해지면 <b>IDLE 인터럽트</b>(USART3, 위치 39)로 CPU가 받은 덩어리만 꺼내 읽습니다."]]},
   ];
   let sc = 0, raf = 0, sel = null, fx;
   function drawBase() { svg.innerHTML = `<g id="chipBase">${base()}</g><g id="chipFx" style="pointer-events:none"></g>`; fx = $("#chipFx"); }
@@ -1074,6 +1087,9 @@ gpio();
       ...PINS.map(([x]) => [[x, 520], [x, x === 382 ? 325 : 481]])];
     s += W.map(p => `<path d="M${p.map(q => q.join(" ")).join(" L")}" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1.5"/>`).join("");
     s += `<path d="M690 96 V360" fill="none" stroke="#e0a020" stroke-opacity=".55" stroke-dasharray="5 4" stroke-width="1.5"/>`;
+    s += `<path d="M560 305 H575 V338 H865 V265 H880" fill="none" stroke="#8a9bb0" stroke-opacity=".7" stroke-width="2"/><text x="700" y="332" font-size="9.5" fill="currentColor" opacity=".75">RMII 7핀 (AF11)</text>
+      <path d="M530 285 V190" fill="none" stroke="#00b8bb" stroke-opacity=".7" stroke-dasharray="4 3" stroke-width="2"/><text x="534" y="232" font-size="9.5" fill="#00b8bb">ETH DMA</text>
+      <path d="M725 560 V575 H860 V448 H880" fill="none" stroke="#c9a227" stroke-opacity=".7" stroke-width="2"/><text x="738" y="571" font-size="9.5" fill="currentColor" opacity=".75">PD8·PD9 ↔ ESP8266 (115200 보율)</text>`;
     B.forEach(([id, x, y, w, h, t, sub, c]) => {
       if (id === "pins") return;
       const on = sel === id, bar = ["mtx", "ahb1", "ahb2", "apb1", "apb2"].includes(id);
@@ -1099,10 +1115,12 @@ gpio();
     const render = (k, prog) => {
       let s = "";
       S.legs.forEach(([pts], i) => { if (i < k || (i === k)) s += `<path id="leg${i}" d="M${pts.map(q => q.join(" ")).join(" L")}" fill="none" stroke="#00b8bb" stroke-width="${i === k ? 4 : 3}" stroke-opacity="${i === k ? .9 : .45}" stroke-linecap="round" ${i === k ? 'stroke-dasharray="6 6"' : ""}/>`; });
-      s += `<g id="pkt"><circle r="9" fill="#00b8bb" stroke="#fff" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#04222a">${k + 1}</text></g>`;
+      s += `<g id="trail">${[1, 2, 3, 4, 5].map(i => `<circle r="${7 - i}" fill="#00b8bb" opacity="${.55 - i * .09}"/>`).join("")}</g><circle id="halo" r="16" fill="#00b8bb" opacity=".25"/><g id="pkt"><circle r="9" fill="#00b8bb" stroke="#fff" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#04222a">${k + 1}</text></g>`;
       fx.innerHTML = s;
       const p = $("#leg" + k), L = p.getTotalLength(), pt = p.getPointAtLength(L * prog);
       $("#pkt").setAttribute("transform", `translate(${pt.x},${pt.y})`);
+      const hr = 13 + 5 * Math.sin(performance.now() / 120); $("#halo").setAttribute("r", hr); $("#halo").setAttribute("cx", pt.x); $("#halo").setAttribute("cy", pt.y);
+      [...$("#trail").children].forEach((c, i) => { const q = p.getPointAtLength(Math.max(0, L * prog - (i + 1) * 9)); c.setAttribute("cx", q.x); c.setAttribute("cy", q.y); });
       cap.innerHTML = `<b>${k + 1}/${S.legs.length}</b> · ${S.legs[k][1]} <a href="${S.link}" style="white-space:nowrap">자세히 →</a>`;
     };
     if (still) { render(S.legs.length - 1, 1); return; }
