@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인터럽트·EXTI · 임베디드 주제 학습 · STM32F4</title>
+<meta name="description" content="STM32F407에서 버튼 핀 변화를 EXTI와 NVIC로 인터럽트로 받는 길을, RM0090 값으로 확인하며 움직이는 그림으로 배웁니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--navy:#0a2242;--teal:#00b8bb;--tdk:light-dark(#00797b,#45d9db);--bg:light-dark(#fff,#0b1626);--panel:light-dark(#f3f7fa,#12233a);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9fb0c2);--line:light-dark(#d9e3ec,#24384f);--warn:light-dark(#fff6e3,#2e2714);--bad:#d9483b;--good:light-dark(#0f8a5f,#4fd39e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif;line-height:1.2}
+h2{font-size:24px;margin:40px 0 10px;scroll-margin-top:80px}
+h3{font-size:18px;margin:22px 0 6px}
+a{color:var(--tdk)}
+code,pre,.mono{font-family:"IBM Plex Mono",monospace}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:#0d1b2a;color:#dbe7f3;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
+pre .c{color:#7fd6c8}
+.brainbox{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#b8e6e6,#1f5a5c);background:light-dark(#effafa,#0f2a30);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.brainbox b{color:var(--tdk)}
+.cite{font-size:12px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.anim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.anim svg{width:100%;height:auto;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctrl button.on{background:var(--teal);color:#04222a;border-color:var(--teal)}
+.cap{font-size:15px;min-height:48px;margin-top:8px}
+.bit{transition:fill .25s}
+input,select,button{font:inherit;font-size:16px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.brand b{font:700 19px "Space Grotesk",sans-serif}
+.brand span{font-size:13px;color:#a9c3d9}
+.search{flex:1;position:relative;min-width:240px}
+.search input{background:#13345c;border-color:#24507f;color:#fff}
+.search input::placeholder{color:#a9c3d9}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:60vh;overflow:auto}
+.results a{display:block;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.results a:hover,.results a.sel{background:var(--panel)}
+.results small{display:block;color:var(--muted)}
+.chip{font-size:13px;color:#a9c3d9}
+.hero{background:var(--navy);color:#fff;padding:36px 0 44px}
+.hero h1{font-size:clamp(30px,4.5vw,48px);margin:0 0 10px}
+.hero p{color:#c9dbea;max-width:720px;margin:0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:26px}
+.topic{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:18px;text-decoration:none;background:#13345c;color:#fff;border:1px solid #24507f;min-height:150px}
+.topic:hover{border-color:var(--teal)}
+.topic b{font:700 21px "Space Grotesk","IBM Plex Sans KR",sans-serif}
+.topic span{color:#c9dbea;font-size:14px}
+.topic i{font-style:normal;margin-top:auto;font-size:13px;color:#7ff0f1}
+.topic.soon{opacity:.55;pointer-events:none}
+.topic.soon i{color:#a9c3d9}
+.intents{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.intents a{color:#fff;background:transparent;border:1px solid #3a6493;border-radius:20px;padding:5px 12px;text-decoration:none;font-size:14px}
+.intents a:hover{border-color:var(--teal)}
+.page{display:none}.page.on{display:block}
+.thead{background:var(--navy);color:#fff;padding:26px 0 0}
+.thead h1{font-size:clamp(28px,4vw,42px);margin:4px 0 6px}
+.thead p{color:#c9dbea;max-width:760px;margin:0 0 14px}
+.crumb{color:#a9c3d9;font-size:14px}.crumb a{color:#a9c3d9}
+.toc{display:flex;gap:4px;overflow-x:auto}
+.toc a{flex:none;color:#c9dbea;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-size:15px}
+.toc a:hover{background:#13345c}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{background:var(--panel);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#04222a;font-weight:700;display:grid;place-items:center}
+.steps b{display:block}
+.pit{background:var(--warn);border-left:4px solid #e0a020;border-radius:8px;padding:10px 14px;margin:10px 0}
+.pit b{display:block}
+.calc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--muted)}
+.checks{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.checks li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+.verdict{font:700 18px "Space Grotesk",sans-serif;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700}
+.scroll{overflow-x:auto}
+.src{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+.copy{position:absolute;top:8px;right:8px;min-height:30px;font-size:12px;background:#13345c;color:#fff;border-color:#24507f}
+.flash{animation:fl 2s ease-out}
+@keyframes fl{0%{background:light-dark(#c9f3f3,#164a50)}100%{background:transparent}}
+.dl{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9a8f5;color:light-dark(#5a3fd6,#c4b5ff);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px;background:transparent}
+footer{background:var(--navy);color:#a9c3d9;padding:26px 0;font-size:14px;margin-top:50px}
+footer a{color:#c9dbea}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.chipscroll{overflow-x:auto}.chipscroll svg{min-width:820px;display:block}.chiphint{display:none;text-align:center}@media(max-width:820px){.chiphint{display:block}}
+
+.navs{display:flex;gap:12px;font-size:14px;flex-wrap:wrap}.navs a{color:#c9dbea;text-decoration:none}.navs a.here{color:#7ff0f1;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.fact{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fact .q{font-weight:700}.fact .v{font:700 20px "Space Grotesk",sans-serif;margin:4px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:12px}
+.res div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}.res b{display:block;font:700 18px "Space Grotesk",sans-serif}
+table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}table.t th{background:var(--panel)}
+.flow{stroke-dasharray:6 10;animation:flw .5s linear infinite}@keyframes flw{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion: reduce){.flow{animation:none}}
+.glow{filter:drop-shadow(0 0 6px #00b8bb)}
+
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a><nav class="navs"><a href="../#clock">클럭</a><a href="../#core">CPU 코어</a><a href="../#gpio">GPIO</a><a href="../irq/" class=here>인터럽트</a><a href="../uart/">UART</a><a href="../timer/">타이머</a><a href="../dma/">DMA</a><a href="../power/">저전력</a><a href="../ethernet/">이더넷</a><a href="../esp8266/">ESP8266</a><a href="../motor/">모터</a></nav></div></header>
+<div class="thead"><div class="wrap">
+  <div class="crumb"><a href="../">주제</a> › 인터럽트·EXTI</div>
+  <h1>버튼을 누르면 CPU가 하던 일을 멈추는 길</h1>
+  <p>핀이 바뀌는 순간을 CPU가 계속 들여다보지 않아도 되게 해 주는 것이 EXTI(외부 인터럽트)와 NVIC입니다. 신호가 핀에서 핸들러까지 가는 다섯 단계를 움직이는 그림으로 보고, 어떤 레지스터에 무엇을 쓰는지 확인합니다. 숫자는 RM0090 Rev 23에서 쪽 번호와 함께 가져왔고, 그림과 설명은 이 사이트가 새로 만들었습니다.</p>
+  <nav class="toc"><a href="#path">신호의 길</a><a href="#mux">핀 → EXTI 줄</a><a href="#edge">엣지 고르기</a><a href="#lines">23줄 전체</a><a href="#code">코드 만들기</a><a href="#pitfalls">자주 틀리는 것</a><a href="#sources">출처</a></nav>
+</div></div>
+
+<div class="wrap">
+  <h2 id="path">신호의 길: 핀 → SYSCFG → EXTI → NVIC → CPU</h2>
+  <p>버튼을 눌러 보세요. 전압 변화가 어느 블록을 지나 CPU 핸들러까지 가는지, 각 단계에서 어떤 비트가 바뀌는지 차례로 보여 줍니다.</p>
+  <div class="anim">
+    <svg id="pathSvg" viewBox="0 0 1000 330" role="img" aria-label="버튼 핀에서 CPU 핸들러까지 인터럽트 신호가 가는 길 애니메이션"></svg>
+    <div class="cap" id="pathCap"></div>
+    <div class="ctrl"><button id="pressBtn" class="on">버튼 누르기 ▶</button><button id="clrToggle">핸들러에서 PR 지우기: 켜짐</button></div>
+  </div>
+
+  <h2 id="mux">핀 번호가 곧 EXTI 줄 번호</h2>
+  <p>EXTI0~15 줄은 핀 <b>번호</b>로 나뉩니다. PA0, PB0, …, PI0은 모두 EXTI0 하나를 놓고 다투고, SYSCFG_EXTICR에서 그중 <b>한 포트만</b> 고릅니다(RM0090 그림 42, p.384; SYSCFG_EXTICR1~4, p.293~295). 그래서 PA0과 PB0을 동시에 인터럽트로 쓸 수 없습니다.</p>
+  <div class="grid2">
+    <div class="anim"><svg id="muxSvg" viewBox="0 0 520 330" role="img" aria-label="포트 9개가 EXTI 줄 하나로 모이는 선택기 그림"></svg></div>
+    <div class="calc">
+      <label>핀 1 <select id="m1p"></select></label>
+      <label style="margin-top:8px;display:block">핀 2 (같이 쓰고 싶은 핀) <select id="m2p"></select></label>
+      <div class="res" id="muxRes"></div>
+    </div>
+  </div>
+
+  <h2 id="edge">올라갈 때, 내려갈 때, 둘 다</h2>
+  <p>EXTI_RTSR(올라가는 엣지)과 EXTI_FTSR(내려가는 엣지)에서 줄마다 고릅니다. 고른 엣지가 오면 EXTI_PR의 비트가 1이 되고, 1을 써야 지워집니다(RM0090 12.3.3~12.3.6, p.387~388).</p>
+  <div class="anim">
+    <svg id="edgeSvg" viewBox="0 0 1000 250" role="img" aria-label="버튼 전압 파형과 엣지 선택에 따른 PR 비트 변화"></svg>
+    <div class="ctrl" id="edgeBtns"><button data-e="f" class="on">내려갈 때 (풀업 + 버튼이 GND로)</button><button data-e="r">올라갈 때</button><button data-e="b">둘 다</button></div>
+    <div class="cap" id="edgeCap"></div>
+  </div>
+
+  <h2 id="lines">EXTI 23줄과 핸들러</h2>
+  <p>0~15번은 GPIO 핀, 16~22번은 칩 안 신호에 붙어 있습니다(RM0090 12.2.5, p.385). 핸들러는 0~4번만 줄마다 따로 있고, 5~9번과 10~15번은 하나씩을 나눠 씁니다(표 62 벡터 표, p.374~376).</p>
+  <div class="anim"><svg id="lineSvg" viewBox="0 0 1000 300" role="img" aria-label="EXTI 23줄이 NVIC 핸들러로 묶이는 그림"></svg><div class="cap" id="lineCap">줄을 눌러 보세요.</div></div>
+
+  <h2 id="code">설정 순서와 코드 만들기</h2>
+  <div class="grid2">
+    <div>
+      <ol class="steps">
+        <li><code>RCC-&gt;AHB1ENR</code>에서 GPIO 포트 클럭, <code>RCC-&gt;APB2ENR</code>의 SYSCFGEN(14번 비트, RM0090 6.3.14 p.189)을 켭니다.</li>
+        <li>핀을 입력으로, 필요하면 풀업·풀다운을 겁니다(<a href="../#gpio">GPIO 쪽</a>).</li>
+        <li><code>SYSCFG-&gt;EXTICR[n]</code>에 포트 번호를 씁니다. 0000 = PA … 1000 = PI (p.293).</li>
+        <li><code>EXTI-&gt;RTSR</code>·<code>FTSR</code>로 엣지를 고르고 <code>EXTI-&gt;IMR</code>로 줄을 엽니다(p.383 순서).</li>
+        <li>NVIC에서 우선순위(0~15, 4비트, p.373)를 주고 IRQ를 켭니다.</li>
+        <li>핸들러 맨 앞에서 <code>EXTI-&gt;PR</code>에 1을 써서 지웁니다.</li>
+      </ol>
+    </div>
+    <div class="calc">
+      <label>포트 <select id="cPort"></select></label>
+      <label style="display:block;margin-top:8px">핀 번호 <select id="cPin"></select></label>
+      <label style="display:block;margin-top:8px">엣지 <select id="cEdge"><option value="f">내려갈 때</option><option value="r">올라갈 때</option><option value="b">둘 다</option></select></label>
+      <label style="display:block;margin-top:8px">풀업·풀다운 <select id="cPull"><option value="1">풀업 (버튼이 GND로)</option><option value="2">풀다운 (버튼이 3.3 V로)</option><option value="0">없음 (외부 저항)</option></select></label>
+      <label style="display:block;margin-top:8px">우선순위 (0이 가장 높음) <input id="cPri" type="number" min="0" max="15" value="5"></label>
+    </div>
+  </div>
+  <pre data-copy><code id="codeOut"></code></pre>
+
+  <h2 id="pitfalls">자주 틀리는 것</h2>
+  <div class="pit"><b>핸들러에서 PR을 안 지움</b>EXTI_PR 비트가 1로 남아 있으면 핸들러가 끝나자마자 다시 불립니다. 프로그램이 멈춘 것처럼 보입니다. 위 그림에서 「PR 지우기」를 끄고 눌러 보세요.</div>
+  <div class="pit"><b>SYSCFG 클럭을 안 켬</b>EXTICR에 쓴 값이 들어가지 않아 기본값(PA)이 그대로 남습니다. PB·PC 핀이 반응하지 않는 가장 흔한 원인입니다.</div>
+  <div class="pit"><b>같은 번호 핀 두 개</b>PA0과 PC0을 둘 다 EXTI로 쓸 수 없습니다. 하나는 다른 번호 핀으로 옮기세요.</div>
+  <div class="pit"><b>공유 핸들러에서 어느 줄인지 안 봄</b>EXTI9_5_IRQHandler는 5~9번이 함께 씁니다. PR을 읽어 어느 비트가 1인지 보고, 그 비트만 지웁니다.</div>
+  <div class="pit"><b>버튼 떨림</b>기계식 버튼은 누르는 순간 여러 번 붙었다 떨어질 수 있어 인터럽트가 여러 번 옵니다. 떨림의 길이는 버튼마다 달라 이 사이트에 숫자는 적지 않았습니다. 하드웨어 RC 필터나 타이머로 다시 확인하는 방법을 씁니다.</div>
+
+  <h2 id="sources">출처와 저작권</h2>
+  <p>숫자와 레지스터 이름은 사실 정보로, 아래 공식 문서에서 쪽 번호와 함께 확인했습니다. 문서의 글·표·그림은 옮기지 않았고, 이 쪽의 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다. 원문은 공식 사이트에서 보세요.</p>
+  <ul>
+    <li>ST RM0090 Rev 23 (STM32F405/415, 407/417, 427/437, 429/439 참조 매뉴얼): 12.1 NVIC 특징 p.373, 표 62 벡터 표(F405/407용) p.374~377, 12.2 EXTI p.373·383~385, 12.3 EXTI 레지스터 p.386~388, 9.2.3~9.2.6 SYSCFG_EXTICR p.293~295, 6.3.14 RCC_APB2ENR p.189. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+  </ul>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("pre[data-copy]").forEach(pre => {
+  const b = document.createElement("button"); b.className = "copy"; b.textContent = "복사";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch { b.textContent = "복사 안 됨"; } };
+  pre.append(b);
+});
+const PORTS = "ABCDEFGHI".split("");
+// RM0090 Table 62 (p.374~377): position, vector address
+const HANDLER = n => n <= 4 ? [`EXTI${n}_IRQHandler`, `EXTI${n}_IRQn`, 6 + n, "0x0000 00" + (0x58 + 4 * n).toString(16).toUpperCase()]
+  : n <= 9 ? ["EXTI9_5_IRQHandler", "EXTI9_5_IRQn", 23, "0x0000 009C"] : ["EXTI15_10_IRQHandler", "EXTI15_10_IRQn", 40, "0x0000 00E0"];
+const box = (x, y, w, h, c, t, sub, on) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${c}" fill-opacity="${on ? .32 : .13}" stroke="${on ? "#00b8bb" : c}" stroke-width="${on ? 3 : 1.4}" ${on ? 'class="glow"' : ""}/><text x="${x + w / 2}" y="${y + 20}" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">${t}</text>${sub ? `<text x="${x + w / 2}" y="${y + 37}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".8">${sub}</text>` : ""}`;
+const cell = (x, y, v, lbl, hot) => `<rect x="${x}" y="${y}" width="34" height="24" rx="4" fill="${v ? "#00b8bb" : "transparent"}" stroke="${hot ? "#e0a020" : "currentColor"}" stroke-opacity="${hot ? 1 : .5}" stroke-width="${hot ? 2.5 : 1}"/><text x="${x + 17}" y="${y + 17}" text-anchor="middle" font-size="13" font-weight="700" fill="${v ? "#04222a" : "currentColor"}">${v}</text><text x="${x + 17}" y="${y + 38}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".75">${lbl}</text>`;
+
+// ---------- 1. the whole path ----------
+(() => {
+  const svg = $("#pathSvg"), cap = $("#pathCap");
+  let clr = true, t = -1, last = 0, mainCnt = 0, hCnt = 0, raf = 0;
+  // timeline (seconds): 0 press, 1 pin->syscfg, 2 ->exti, 3 PR=1, 4 ->nvic, 5 cpu enters, 6.5 PR clear, 7.5 return
+  const CAPS = [
+    [0, "<b>1.</b> 버튼을 누르면 풀업으로 3.3 V였던 <b>PA0</b>이 0 V로 떨어집니다."],
+    [1, "<b>2.</b> <b>SYSCFG_EXTICR1</b>의 EXTI0 칸이 0000(PA)이므로, 9개 포트 중 PA0의 신호만 EXTI0 줄로 넘어갑니다 (RM0090 p.293)."],
+    [2, "<b>3.</b> EXTI가 내려가는 엣지를 봅니다. <b>FTSR</b> 0번 비트가 1이라 이 엣지를 잡습니다 (p.387)."],
+    [3, "<b>4.</b> <b>PR</b> 0번 비트가 1이 됩니다. <b>IMR</b> 0번 비트가 1이라 요청이 NVIC로 나갑니다 (p.383)."],
+    [4, "<b>5.</b> NVIC에서 <b>EXTI0</b>(위치 6, 벡터 주소 0x0000 0058, 표 62 p.374)이 대기 상태가 됩니다. 우선순위가 지금 하는 일보다 높으면 바로 들어갑니다."],
+    [5, "<b>6.</b> CPU가 main을 멈추고 벡터 주소에 적힌 <b>EXTI0_IRQHandler</b>로 뜁니다."],
+    [6.5, "<b>7.</b> 핸들러가 <code>EXTI->PR = 1</code>로 PR을 지웁니다. 1을 써야 지워집니다 (p.388)."],
+    [7.5, "<b>8.</b> 핸들러가 끝나고 main이 멈췄던 곳에서 다시 돕니다. 이것으로 한 번의 인터럽트가 끝납니다."]];
+  const CAPS_BAD = [[6.5, "<b>7.</b> 핸들러가 PR을 지우지 않았습니다. PR 0번이 <b>1로 남아</b> 있습니다."], [7.5, "<b>8.</b> PR이 1이라 NVIC가 <b>또</b> 핸들러를 부릅니다. main은 다시 돌지 못하고 핸들러만 계속 돕니다."]];
+  function draw() {
+    const pressed = t >= 0 && t < 9, k = t, inH = clr ? (k >= 5 && k < 7.5) : k >= 5;
+    const pr = (k >= 3 && (clr ? k < 6.5 : true)) ? 1 : 0;
+    const act = id => ({pin: k >= 0 && k < 1, sys: k >= 1 && k < 2, exti: k >= 2 && k < 4, nvic: k >= 4 && k < 5.2, cpu: k >= 5}[id]);
+    let s = `<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" opacity=".6"/></marker></defs>`;
+    // button + pullup
+    s += `<text x="20" y="22" font-size="12" font-weight="700" fill="currentColor">3.3 V</text><line x1="60" y1="18" x2="60" y2="60" stroke="currentColor"/>
+      <path d="M60 60 l7 5 l-14 8 l14 8 l-14 8 l14 8 l-7 5" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="72" y="88" font-size="11" fill="currentColor" opacity=".8">내부 풀업</text>
+      <line x1="60" y1="102" x2="60" y2="150" stroke="currentColor"/><circle cx="60" cy="150" r="3" fill="currentColor"/>
+      <line x1="60" y1="150" x2="60" y2="186" stroke="currentColor"/><line x1="${pressed ? 60 : 60}" y1="186" x2="${pressed ? 60 : 82}" y2="${pressed ? 214 : 200}" stroke="${pressed ? "#00b8bb" : "currentColor"}" stroke-width="3"/>
+      <circle cx="60" cy="216" r="3" fill="currentColor"/><line x1="60" y1="216" x2="60" y2="250" stroke="currentColor"/><line x1="44" y1="250" x2="76" y2="250" stroke="currentColor" stroke-width="2"/><text x="84" y="254" font-size="11" fill="currentColor">GND</text>
+      <text x="92" y="206" font-size="12" font-weight="700" fill="currentColor">버튼</text>`;
+    s += box(110, 125, 95, 50, "#c9a227", "PA0", pressed ? "0 V" : "3.3 V", act("pin"));
+    s += `<line x1="60" y1="150" x2="110" y2="150" stroke="currentColor"/>`;
+    // syscfg mux
+    s += box(240, 95, 140, 110, "#7c6cf0", "SYSCFG", "EXTICR1 · EXTI0", act("sys"));
+    PORTS.forEach((p, i) => s += `<text x="${252 + i * 14}" y="${160}" font-size="10" font-weight="700" fill="${i === 0 ? "#00b8bb" : "currentColor"}" opacity="${i === 0 ? 1 : .45}">${p}</text>`);
+    s += `<text x="310" y="185" text-anchor="middle" font-size="11" fill="currentColor">값 0000 → PA 선택</text>`;
+    // exti
+    s += box(415, 60, 230, 190, "#00b8bb", "EXTI (줄 0)", "", act("exti"));
+    s += cell(430, 100, 0, "RTSR", false) + cell(474, 100, 1, "FTSR", k >= 2 && k < 3) + cell(518, 100, 1, "IMR", k >= 3 && k < 4) + cell(562, 100, pr, "PR", k >= 3 && k < 4 || (k >= 6.5 && k < 7.5));
+    s += `<text x="430" y="172" font-size="11" fill="currentColor" opacity=".85">엣지 검출 → PR=1 → IMR=1이면</text><text x="430" y="188" font-size="11" fill="currentColor" opacity=".85">NVIC로 요청. PR은 1을 써야 0.</text>
+      <text x="430" y="222" font-size="11" fill="currentColor" opacity=".7">EXTI 0x4001 3C00</text><text x="430" y="238" font-size="11" fill="currentColor" opacity=".7">PR 오프셋 0x14 (p.388)</text>`;
+    // nvic
+    s += box(680, 95, 130, 110, "#e0a020", "NVIC", "EXTI0 · 위치 6", act("nvic"));
+    s += `<text x="745" y="160" text-anchor="middle" font-size="11" fill="currentColor">${pr ? "대기 중 (pending)" : "조용함"}</text><text x="745" y="178" text-anchor="middle" font-size="11" fill="currentColor">벡터 0x0000 0058</text><text x="745" y="194" text-anchor="middle" font-size="11" fill="currentColor" opacity=".75">우선순위 0~15</text>`;
+    // cpu
+    s += box(845, 70, 140, 160, "#7c6cf0", "Cortex-M4", "", act("cpu"));
+    s += `<rect x="858" y="104" width="114" height="44" rx="6" fill="${inH ? "transparent" : "#3fbf8f"}" fill-opacity=".35" stroke="currentColor" stroke-opacity=".4"/><text x="915" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">main()</text><text x="915" y="139" text-anchor="middle" font-size="11" fill="currentColor">돈 횟수 ${mainCnt}</text>
+      <rect x="858" y="160" width="114" height="56" rx="6" fill="${inH ? "#00b8bb" : "transparent"}" fill-opacity=".45" stroke="currentColor" stroke-opacity=".4"/><text x="915" y="178" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor">EXTI0_IRQHandler</text><text x="915" y="196" text-anchor="middle" font-size="11" fill="currentColor">들어간 횟수 ${hCnt}</text>`;
+    // wires
+    const W = [[205, 150, 240, 150], [380, 150, 415, 150], [645, 150, 680, 150], [810, 150, 845, 150]];
+    W.forEach(([a, b, c, d]) => s += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="currentColor" stroke-opacity=".5" stroke-width="2" marker-end="url(#ar)"/>`);
+    // packet
+    const legs = [[0, 1, 205, 240], [1, 2, 380, 415], [3, 4, 645, 680], [4, 5, 810, 845]];
+    legs.forEach(([a, b, x1, x2]) => { if (k >= a && k < b) { const p = (k - a) / (b - a); s += `<circle cx="${x1 + (x2 - x1) * p}" cy="150" r="9" fill="#00b8bb" stroke="#fff" stroke-width="2" class="glow"/>`; } });
+    if (k >= 6.5 && k < 7.5 && clr) s += `<path d="M915 216 V290 H579 V150" fill="none" stroke="#e0a020" stroke-width="3" class="flow"/><text x="700" y="285" font-size="12" font-weight="700" fill="#e0a020">EXTI->PR = 1 (지우기)</text>`;
+    if (!clr && k >= 7.5) s += `<path d="M579 124 V40 H745 V95" fill="none" stroke="#d9483b" stroke-width="3" class="flow"/><text x="600" y="34" font-size="12" font-weight="700" fill="#d9483b">PR이 1 그대로 → 다시 요청</text>`;
+    s += `<text x="20" y="318" font-size="11" fill="currentColor" opacity=".65">그림은 이 사이트가 RM0090 12.2절 설명을 바탕으로 새로 그린 단순화 그림입니다.</text>`;
+    svg.innerHTML = s;
+    const L = (!clr && k >= 6.5) ? [...CAPS.filter(c => c[0] < 6.5), ...CAPS_BAD] : CAPS;
+    let c = "버튼 누르기 ▶를 눌러 보세요. main은 그동안 계속 돕니다.";
+    L.forEach(([tt, txt]) => { if (k >= tt) c = txt; });
+    cap.innerHTML = c;
+  }
+  let hEnter = false;
+  function loop(now) {
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    if (t >= 0) {
+      t += dt * (still ? 50 : 1);
+      const inH = clr ? (t >= 5 && t < 7.5) : t >= 5;
+      if (inH && !hEnter) { hCnt++; hEnter = true; }
+      if (!inH) hEnter = false;
+      if (!clr && t >= 8.5) { t = 5; hEnter = false; } // re-enter forever
+      if (clr && t >= 9.5) t = -1;
+    }
+    const inH = t >= 0 && (clr ? (t >= 5 && t < 7.5) : t >= 5);
+    if (!inH && Math.floor(now / 400) !== Math.floor((now - dt * 1000) / 400)) mainCnt++;
+    draw();
+    raf = requestAnimationFrame(loop);
+  }
+  $("#pressBtn").onclick = () => { t = 0; hEnter = false; };
+  $("#clrToggle").onclick = e => { clr = !clr; e.target.textContent = "핸들러에서 PR 지우기: " + (clr ? "켜짐" : "꺼짐 (버그 재현)"); e.target.classList.toggle("on", !clr); t = -1; hCnt = 0; };
+  if (still) { t = 7.6; draw(); $("#pressBtn").onclick = () => { t = 7.6; draw(); }; } else raf = requestAnimationFrame(loop);
+})();
+
+// ---------- 2. pin -> EXTI line mux ----------
+(() => {
+  const opts = []; PORTS.forEach(p => { for (let n = 0; n < 16; n++) opts.push(`P${p}${n}`); });
+  const fill = (sel, v) => { sel.innerHTML = opts.map(o => `<option${o === v ? " selected" : ""}>${o}</option>`).join(""); };
+  fill($("#m1p"), "PA0"); fill($("#m2p"), "PC0");
+  function upd() {
+    const a = $("#m1p").value, b = $("#m2p").value, pa = a[1], na = +a.slice(2), pb = b[1], nb = +b.slice(2);
+    const [hn, irq, pos, vec] = HANDLER(na), reg = na >> 2, lo = (na % 4) * 4, val = PORTS.indexOf(pa).toString(2).padStart(4, "0");
+    const clash = na === nb && pa !== pb;
+    let s = "";
+    PORTS.forEach((p, i) => { const on = p === pa, other = clash && p === pb; s += `<text x="20" y="${38 + i * 30}" font-size="13" font-weight="700" fill="${on ? "#00b8bb" : other ? "#d9483b" : "currentColor"}" opacity="${on || other ? 1 : .45}">P${p}${na}</text><path d="M70 ${34 + i * 30} C150 ${34 + i * 30} 150 165 210 165" fill="none" stroke="${on ? "#00b8bb" : other ? "#d9483b" : "currentColor"}" stroke-opacity="${on || other ? 1 : .2}" stroke-width="${on ? 3.5 : 1.5}" ${on ? 'class="flow"' : ""}/>`; });
+    s += `<path d="M210 70 L290 110 L290 220 L210 260 Z" fill="#7c6cf0" fill-opacity=".18" stroke="#7c6cf0" stroke-width="1.6"/><text x="250" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">선택기</text><text x="250" y="178" text-anchor="middle" font-size="10" fill="currentColor">EXTICR${reg + 1}</text>
+      <line x1="290" y1="165" x2="360" y2="165" stroke="#00b8bb" stroke-width="3.5" class="flow"/><rect x="360" y="140" width="140" height="50" rx="10" fill="#00b8bb" fill-opacity=".2" stroke="#00b8bb"/><text x="430" y="162" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">EXTI${na}</text><text x="430" y="180" text-anchor="middle" font-size="11" fill="currentColor">→ ${hn}</text>`;
+    if (clash) s += `<text x="260" y="300" text-anchor="middle" font-size="13" font-weight="700" fill="#d9483b">P${pb}${nb}은 같은 EXTI${na}를 써야 해서 함께 못 씁니다</text>`;
+    $("#muxSvg").innerHTML = s;
+    $("#muxRes").innerHTML = `<div><b>EXTI${na}</b>EXTI 줄</div><div><b>SYSCFG->EXTICR[${reg}]</b>비트 ${lo + 3}:${lo}에 ${val} (P${pa})</div><div><b>${hn}</b>위치 ${pos}, 벡터 ${vec} (표 62)</div><div style="border-color:${clash ? "#d9483b" : "var(--line)"}"><b style="color:${clash ? "#d9483b" : "inherit"}">${clash ? "같이 못 씀" : na === nb ? "같은 핀" : "같이 써도 됨"}</b>${clash ? `둘 다 EXTI${na}` : na === nb ? "" : `EXTI${na}와 EXTI${nb}` + (HANDLER(na)[0] === HANDLER(nb)[0] ? ", 핸들러는 하나를 나눠 씀" : "")}</div>`;
+  }
+  $("#m1p").onchange = $("#m2p").onchange = upd; upd();
+})();
+
+// ---------- 3. edge selection ----------
+(() => {
+  let e = "f", x = 0, last = 0;
+  const T0 = 60, T1 = 940, press = 0.3, rel = 0.7, X = f => T0 + (T1 - T0) * f;
+  const CAP = {f: "풀업을 걸고 버튼이 GND로 가는 회로에서 <b>누르는 순간</b>은 내려가는 엣지입니다. FTSR 비트만 1이면 누를 때 한 번 PR이 1이 됩니다.", r: "RTSR만 1이면 <b>손을 떼는 순간</b>(올라가는 엣지)에 잡습니다. 풀다운 회로라면 반대로 누를 때가 올라가는 엣지입니다.", b: "RTSR과 FTSR을 둘 다 1로 하면 누를 때와 뗄 때 두 번 들어옵니다. 핸들러에서 IDR을 읽어 어느 쪽인지 구분합니다."};
+  function draw() {
+    const hi = 50, lo = 130;
+    let s = `<text x="10" y="${hi + 4}" font-size="11" fill="currentColor">3.3 V</text><text x="10" y="${lo + 4}" font-size="11" fill="currentColor">0 V</text><text x="${T0}" y="22" font-size="12" font-weight="700" fill="currentColor">PA0 전압</text>
+      <path d="M${T0} ${hi} H${X(press)} V${lo} H${X(rel)} V${hi} H${T1}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/>`;
+    const cur = Math.min(x, 1);
+    const y = f => (f >= press && f < rel) ? lo : hi;
+    let d = `M${T0} ${hi}`; for (let f = 0; f <= cur; f += 0.002) d += ` L${X(f)} ${y(f)}`;
+    s += `<path d="${d}" fill="none" stroke="#00b8bb" stroke-width="3"/>`;
+    const evs = [[press, "f", "누름: 내려가는 엣지"], [rel, "r", "뗌: 올라가는 엣지"]];
+    let pr = 0;
+    evs.forEach(([f, k, t]) => { const hit = e === "b" || e === k; s += `<line x1="${X(f)}" y1="30" x2="${X(f)}" y2="215" stroke="${hit ? "#e0a020" : "currentColor"}" stroke-opacity="${hit ? .9 : .2}" stroke-dasharray="4 4"/><text x="${X(f) + 6}" y="${hi - 14 + (k === "r" ? 0 : 0)}" font-size="11" fill="currentColor" opacity=".8">${t}</text>`; if (hit && cur >= f) { pr++; s += `<circle cx="${X(f)}" cy="195" r="12" fill="#e0a020" class="glow"/><text x="${X(f)}" y="200" text-anchor="middle" font-size="12" font-weight="700" fill="#04222a">${pr}</text>`; } });
+    s += `<text x="${T0}" y="182" font-size="12" font-weight="700" fill="currentColor">PR=1 (인터럽트)</text><line x1="${X(cur)}" y1="30" x2="${X(cur)}" y2="215" stroke="#00b8bb" stroke-width="1.5"/>
+      <text x="${T0}" y="240" font-size="11" fill="currentColor" opacity=".65">RTSR=${e === "f" ? 0 : 1}, FTSR=${e === "r" ? 0 : 1} · 파형은 떨림이 없는 이상적인 모양입니다.</text>`;
+    $("#edgeSvg").innerHTML = s;
+    $("#edgeCap").innerHTML = CAP[e];
+  }
+  function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; x += dt / 4; if (x > 1.25) x = 0; draw(); requestAnimationFrame(loop); }
+  $("#edgeBtns").onclick = ev => { const b = ev.target.closest("button"); if (!b) return; e = b.dataset.e; [...$("#edgeBtns").children].forEach(c => c.classList.toggle("on", c === b)); x = 0; draw(); };
+  if (still) { x = 1; draw(); } else requestAnimationFrame(loop);
+})();
+
+// ---------- 4. 23 lines -> handlers ----------
+(() => {
+  // RM0090 12.2.5 p.385, Table 62 p.374~377
+  const IN = {16: ["PVD", "PVD 출력 (전압 감시)", 1, "0x0000 0044"], 17: ["RTC_Alarm", "RTC 알람", 41, "0x0000 00E4"], 18: ["OTG_FS_WKUP", "USB OTG FS 깨우기", 42, "0x0000 00E8"], 19: ["ETH_WKUP", "이더넷 깨우기", 62, "0x0000 0138"], 20: ["OTG_HS_WKUP", "USB OTG HS(FS 모드) 깨우기", 76, "0x0000 0170"], 21: ["TAMP_STAMP", "RTC 탬퍼·타임스탬프", 2, "0x0000 0048"], 22: ["RTC_WKUP", "RTC 깨우기", 3, "0x0000 004C"]};
+  let sel = 0;
+  const lx = n => 30 + n * 41.5;
+  const grp = n => n <= 4 ? n : n <= 9 ? 5 : n <= 15 ? 6 : 7 + (n - 16);
+  const HX = [30, 71, 113, 154, 196, 300, 520, 690, 735, 780, 825, 870, 915, 960];
+  const HN = ["EXTI0", "EXTI1", "EXTI2", "EXTI3", "EXTI4", "EXTI9_5", "EXTI15_10", ...Object.values(IN).map(v => v[0])];
+  function draw() {
+    let s = "";
+    for (let n = 0; n < 23; n++) {
+      const on = n === sel, g = grp(n), hx = HX[g] + (g >= 7 ? 0 : 0);
+      s += `<path d="M${lx(n) + 18} 82 C${lx(n) + 18} 150 ${hx + 18} 150 ${hx + 18} 200" fill="none" stroke="${on ? "#00b8bb" : "currentColor"}" stroke-opacity="${on ? 1 : .22}" stroke-width="${on ? 3.5 : 1.3}" ${on ? 'class="flow"' : ""}/>`;
+      s += `<g data-n="${n}" style="cursor:pointer"><rect x="${lx(n)}" y="44" width="36" height="38" rx="6" fill="${n < 16 ? "#c9a227" : "#7c6cf0"}" fill-opacity="${on ? .55 : .2}" stroke="${on ? "#00b8bb" : "currentColor"}" stroke-opacity="${on ? 1 : .35}" stroke-width="${on ? 3 : 1}"/><text x="${lx(n) + 18}" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${n}</text></g>`;
+    }
+    s += `<text x="30" y="30" font-size="12" font-weight="700" fill="#c9a227">0~15: GPIO 핀 번호</text><text x="${lx(16)}" y="30" font-size="12" font-weight="700" fill="#7c6cf0">16~22: 칩 안 신호</text>`;
+    HX.forEach((x, g) => { const on = grp(sel) === g; const w = g === 5 || g === 6 ? 110 : 40; const xx = g === 5 || g === 6 ? x - 37 : x - 2; s += `<rect x="${xx}" y="200" width="${w}" height="${g >= 7 ? 74 : 40}" rx="6" fill="#e0a020" fill-opacity="${on ? .5 : .15}" stroke="${on ? "#00b8bb" : "#e0a020"}" stroke-width="${on ? 3 : 1}"/><text x="${xx + w / 2}" y="${g >= 7 ? 214 : 225}" text-anchor="middle" font-size="${g >= 7 ? 8.5 : 11}" font-weight="700" fill="currentColor" ${g >= 7 ? `transform="rotate(90 ${xx + w / 2} 214)"` : ""}>${g >= 7 ? HN[g].replace("_", " ") : HN[g]}</text>`; });
+    s += `<text x="30" y="294" font-size="11" fill="currentColor" opacity=".7">아래 상자 = NVIC 핸들러 (RM0090 표 62)</text>`;
+    $("#lineSvg").innerHTML = s;
+    const [hn, , pos, vec] = sel < 16 ? HANDLER(sel) : [IN[sel][0] + "_IRQHandler", 0, IN[sel][2], IN[sel][3]];
+    $("#lineCap").innerHTML = `<b>EXTI 줄 ${sel}</b> · ${sel < 16 ? `PA${sel}~PI${sel} 중 하나 (EXTICR에서 고름)` : IN[sel][1]} → <b>${hn}</b> (위치 ${pos}, 벡터 ${vec})${sel >= 5 && sel < 16 ? ` · 이 핸들러는 ${sel <= 9 ? "5~9" : "10~15"}번이 함께 씁니다` : ""}`;
+  }
+  $("#lineSvg").addEventListener("click", ev => { const g = ev.target.closest("[data-n]"); if (g) { sel = +g.dataset.n; draw(); } });
+  draw();
+})();
+
+// ---------- 5. code generator ----------
+(() => {
+  $("#cPort").innerHTML = PORTS.map(p => `<option>${p}</option>`).join("");
+  $("#cPin").innerHTML = [...Array(16).keys()].map(n => `<option>${n}</option>`).join("");
+  function gen() {
+    const p = $("#cPort").value, n = +$("#cPin").value, e = $("#cEdge").value, pull = +$("#cPull").value, pri = Math.max(0, Math.min(15, +$("#cPri").value || 0));
+    const [hn, irq] = HANDLER(n), reg = n >> 2, sh = (n % 4) * 4, pi = PORTS.indexOf(p);
+    $("#codeOut").textContent = `// P${p}${n} 을 EXTI${n} 인터럽트로 (${e === "f" ? "내려가는" : e === "r" ? "올라가는" : "양쪽"} 엣지)
+#include "stm32f4xx.h"
+
+void button_irq_init(void)
+{
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIO${p}EN;          // 포트 ${p} 클럭
+    RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;          // SYSCFG 클럭 (RM0090 p.189)
+
+    GPIO${p}->MODER &= ~(3u << (${n} * 2));             // 입력 모드
+    GPIO${p}->PUPDR = (GPIO${p}->PUPDR & ~(3u << (${n} * 2))) | (${pull}u << (${n} * 2)); // ${pull === 1 ? "풀업" : pull === 2 ? "풀다운" : "없음"}
+
+    SYSCFG->EXTICR[${reg}] = (SYSCFG->EXTICR[${reg}] & ~(0xFu << ${sh})) | (${pi}u << ${sh}); // EXTI${n} ← P${p}
+
+    EXTI->RTSR ${e === "f" ? "&= ~" : "|= "}(1u << ${n});   // 올라가는 엣지 ${e === "f" ? "끔" : "켬"}
+    EXTI->FTSR ${e === "r" ? "&= ~" : "|= "}(1u << ${n});   // 내려가는 엣지 ${e === "r" ? "끔" : "켬"}
+    EXTI->IMR  |= (1u << ${n});    // 줄 열기
+
+    NVIC_SetPriority(${irq}, ${pri});   // 0~15, 4비트 (RM0090 p.373)
+    NVIC_EnableIRQ(${irq});
+}
+
+void ${hn}(void)
+{
+    if (EXTI->PR & (1u << ${n})) {
+        EXTI->PR = (1u << ${n});       // 1을 써서 지움. 이 줄만 지움 (p.388)
+        // TODO: 할 일은 짧게. 긴 일은 플래그만 세우고 main에서
+    }
+}`;
+  }
+  ["#cPort", "#cPin", "#cEdge", "#cPull", "#cPri"].forEach(id => $(id).addEventListener("input", gen));
+  $("#cPort").value = "A"; gen();
+})();
+}
+
+</script>
+</body>
+</html>
