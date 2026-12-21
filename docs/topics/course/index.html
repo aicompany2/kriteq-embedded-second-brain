@@ -120,6 +120,23 @@ input[type=range]{min-height:0;padding:0}
 .cv{width:100%;height:auto;border-radius:10px;background:#0b1a2e;display:block}
 .sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;margin-top:8px}
 .wrap li,.pit{overflow-wrap:anywhere}
+.trk button{font-size:16px;font-weight:700;padding:10px 18px}
+.trackintro{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
+.trackintro .meta,.cc{font-size:14px;color:var(--muted)}
+.readtbl{margin-top:8px}
+.dayhead{margin:14px 0 4px;font-weight:700}
+.sess{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;overflow-wrap:anywhere}
+.sess h3{margin:2px 0 8px;font-size:18px}
+.sess h4{margin:12px 0 4px;font-size:15px;color:var(--tdk)}
+.hrs{display:inline-block;background:var(--navy);color:#fff;border-radius:6px;padding:1px 8px;font-size:13px;margin-right:8px;vertical-align:2px}
+.goal b{margin-right:8px;color:var(--tdk)}
+.sess ol li,.sess ul li{margin:3px 0}
+.chk{list-style:none;padding-left:4px}
+.chk input{width:auto;min-height:0;margin-right:6px}
+.sess details{margin:8px 0;border:1px dashed var(--line);border-radius:8px;padding:6px 10px}
+.sess summary{cursor:pointer;font-weight:700;color:var(--tdk)}
+.cc{margin:10px 0 2px}
+
 </style>
 </head>
 <body>
@@ -128,7 +145,7 @@ input[type=range]{min-height:0;padding:0}
   <div class="crumb"><a href="../">주제</a> › 3일 피지컬 AI 실습</div>
   <h1>3일 만에 「AI가 찾은 물건을 따라가는 카메라」 만들기</h1>
   <p>20시간(3일) 입문 과정용 실습 자료입니다. 프로그래밍 경험이 적은 학생이 2인 1팀으로, 완성 예제의 <b>숫자와 조건만 바꾸며</b> 보고(카메라·센서) → 판단(AI) → 움직이기(서보)를 차례로 붙입니다. 숫자는 아두이노 Servo 라이브러리 문서, HC-SR04·MG90S 데이터시트, OpenCV·Ultralytics 공식 문서에서 가져왔고 그림·설명·코드는 이 사이트가 새로 만들었습니다. 그림 속 카메라 화면과 검출 결과는 원리를 보여 주는 <b>흉내</b>이고 실측이 아닙니다.</p>
-  <nav class="toc"><a href="#loop">전체 흐름</a><a href="#plan">3일 시간표</a><a href="#d1-servo">1일차 서보</a><a href="#d1-sonar">1일차 거리센서</a><a href="#d2-color">2일차 색 찾기</a><a href="#d2-track">2일차 따라가기</a><a href="#d3-yolo">3일차 YOLO</a><a href="#d3-mission">3일차 팀 미션</a><a href="#code">예제 코드</a><a href="#kit">장비·전원</a><a href="#pitfalls">자주 막히는 곳</a><a href="#sources">출처</a></nav>
+  <nav class="toc"><a href="#loop">전체 흐름</a><a href="#plan">3일 시간표</a><a href="#tracks">수준별 자세히</a><a href="#d1-servo">1일차 서보</a><a href="#d1-sonar">1일차 거리센서</a><a href="#d2-color">2일차 색 찾기</a><a href="#d2-track">2일차 따라가기</a><a href="#d3-yolo">3일차 YOLO</a><a href="#d3-mission">3일차 팀 미션</a><a href="#code">예제 코드</a><a href="#kit">장비·전원</a><a href="#pitfalls">자주 막히는 곳</a><a href="#sources">출처</a></nav>
 </div></div>
 
 <div class="wrap">
@@ -141,6 +158,13 @@ input[type=range]{min-height:0;padding:0}
 
   <h2 id="plan">3일 시간표</h2>
   <div style="overflow-x:auto"><table class="plan" id="planTable"></table></div>
+
+  <h2 id="tracks">3일 실습 자세히: C를 모르는 학생 · C를 아는 학생</h2>
+  <p>같은 장치를 두 갈래로 만듭니다. <b>C를 모르는 학생</b>은 완성 코드를 읽고 ★ 숫자만 바꾸며 예상과 결과를 맞춰 보고, <b>C를 아는 학생</b>은 요구 사항과 뼈대(TODO)를 받아 직접 짜고 숫자로 잽니다. 교시는 위 시간표와 같아 한 교실에서 두 갈래가 함께 갈 수 있습니다. 코드는 모두 이 사이트가 새로 쓴 것이고, 숫자의 근거는 아래 출처의 공식 문서입니다. 「우리가 정한 값」이라고 적은 숫자(디바운스 30 ms, 히스테리시스 15/20 cm 등)는 문서 값이 아니라 실습용으로 고른 값입니다.</p>
+  <div class="ctrl trk" id="trackTabs"><button data-k="N" class="on">C를 모르는 학생</button><button data-k="C">C를 아는 학생</button></div>
+  <div id="trackIntro" class="trackintro"></div>
+  <div class="ctrl" id="dayTabs"><button data-d="0" class="on">1일차 (7시간)</button><button data-d="1">2일차 (7시간)</button><button data-d="2">3일차 (6시간)</button></div>
+  <div id="trackOut"></div>
 
   <h2 id="d1-servo"><span class="day">1일차</span>서보: 숫자 하나가 각도가 되는 길</h2>
   <p>아두이노 Servo 라이브러리의 <code>write(각도)</code>는 0~180을 받고, 기본값으로 0°는 <b>544 µs</b>, 180°는 <b>2400 µs</b> 폭의 펄스가 됩니다(attach 기본값). 처음 붙이면 1500 µs(가운데)이고, 펄스는 20 ms마다 다시 보냅니다(Servo.h). 서보 끝까지 밀어붙이면(끝에서 「으르렁」 소리) 전류가 많이 흐르는 상태라 피해야 합니다(라이브러리 문서). 팬틸트는 끝 근처를 쓰지 않도록 각도를 10~170처럼 좁혀 두면 안전합니다.</p>
@@ -230,6 +254,8 @@ input[type=range]{min-height:0;padding:0}
     <li>HC-SR04 Ultrasonic Ranging Module 데이터시트 (Elecfreaks): 2~400 cm, 10 µs 트리거, 40 kHz 8번, µs/58 = cm, 15°, 60 ms 이상 주기, 5 V 15 mA. <a href="https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf">sparkfun.com</a></li>
     <li>TowerPro MG90S: 4.8 V, 1.8 kg·cm(4.8 V), 0.10 s/60°(4.8 V), 13.4 g. <a href="https://www.towerpro.com.tw/product/mg90s-3/">towerpro.com.tw</a></li>
     <li>OpenCV 색 공간 튜토리얼: HSV 범위 H 0~179, S·V 0~255, cv2.inRange. <a href="https://docs.opencv.org/4.x/df/d9d/tutorial_py_colorspaces.html">docs.opencv.org</a></li>
+    <li>Arduino 언어 참고서 (arduino/reference-en): pinMode(INPUT·OUTPUT·INPUT_PULLUP), digitalRead, delay, millis(unsigned long, 약 50일 뒤 0으로), pulseIn(제한 시간 기본 1초, 시간 초과 시 0, 10 µs~3분), tone(50% 사각파, 31 Hz 이상, 우노류에서 3·11번 PWM 방해, 한 번에 한 음), Serial.parseInt(시간 초과 시 0), constrain. <a href="https://docs.arduino.cc/language-reference/">docs.arduino.cc</a> · <a href="https://github.com/arduino/reference-en">github.com/arduino/reference-en</a></li>
+    <li>ArduinoCore-avr cores/arduino/main.cpp: main()이 init() → setup() 한 번 → for(;;) loop(). <a href="https://github.com/arduino/ArduinoCore-avr">github.com/arduino/ArduinoCore-avr</a></li>
     <li>Ultralytics: YOLO11·YOLO26 모델 문서(성능 표·측정 조건), Predict 모드(boxes.xyxy·conf·cls, conf 기본 0.25, classes, source=0, stream=True), coco.yaml(80종, 0 person·39 bottle·41 cup, AGPL-3.0). <a href="https://docs.ultralytics.com/">docs.ultralytics.com</a></li>
   </ul>
 </div>
@@ -625,6 +651,902 @@ $("#kitTable").innerHTML = `<tr><th>품목</th><th>사양</th><th>수량</th><th
   ["USB 카메라", "720p 이상", "8", "OpenCV VideoCapture(0)"],
   ["서보 전원", "5 V 2 A 어댑터", "8", "GND를 아두이노와 공통으로"],
   ["노트북", "Windows, 아두이노 IDE·파이썬 사전 설치", "1인 1대", "YOLO는 CPU로, n 모델"]].map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
+}
+
+// ---------- 3일 실습 자세히: C를 모르는 학생 / C를 아는 학생 ----------
+{
+const q = s => document.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const R = String.raw;
+const DAYS = [["1일차", "7시간", "아두이노로 보고(거리센서) 움직이기(서보)"], ["2일차", "7시간", "카메라와 색으로 찾아서 따라가기"], ["3일차", "6시간", "학습된 YOLO로 찾고 팀 장치 완성"]];
+// 세션 제목·시간은 위 3일 시간표와 같다. 내용만 두 갈래로 다르다.
+const SESS = [
+  [0, "피지컬 AI란: 보고 → 판단 → 움직이기", "1h"],
+  [0, "아두이노 첫걸음: LED와 버튼", "1.5h"],
+  [0, "서보모터: 각도 숫자를 움직임으로", "1.5h"],
+  [0, "거리센서: 가까우면 LED·부저", "1.5h"],
+  [0, "PC와 대화하기: 시리얼", "1h"],
+  [0, "1일차 미션: 가까이 오면 고개 돌리기", "0.5h"],
+  [1, "팬틸트 조립과 안전한 각도 찾기", "1.5h"],
+  [1, "파이썬 맛보기: 카메라 화면 띄우기", "1h"],
+  [1, "색깔 물체 찾기", "1.5h"],
+  [1, "따라가기: 오른쪽이면 오른쪽으로", "1.5h"],
+  [1, "속도 숫자(게인) 실험", "1h"],
+  [1, "AI 코드 검산 맛보기", "0.5h"],
+  [2, "YOLO 체험: 사람·컵 찾기, 신뢰도 읽기", "1.5h"],
+  [2, "AI가 찾은 물체 따라가기", "1.5h"],
+  [2, "팀 미션: 컵 따라가다 가까우면 부저", "2h"],
+  [2, "시연·발표와 회고", "1h"]];
+
+const PINS = "핀 배치(두 갈래 공통): LED 7번(키트의 저항과 직렬), 버튼 2번(INPUT_PULLUP), 부저 8번, HC-SR04 Trig 4번·Echo 5번, 서보 팬 9번·틸트 10번.";
+
+// ===== 공통 코드 =====
+const C_BLINK = R`// LED 깜빡이기: 7번 핀의 LED를 켰다 껐다
+const int LED = 7;          // LED가 꽂힌 핀 번호
+
+void setup() {              // 전원이 들어오면 딱 한 번
+  pinMode(LED, OUTPUT);     // 7번을 "내보내는" 핀으로
+}
+
+void loop() {               // 끝없이 반복
+  digitalWrite(LED, HIGH);  // 켜기
+  delay(500);               // ★ 500 ms(0.5초) 기다리기
+  digitalWrite(LED, LOW);   // 끄기
+  delay(500);               // ★
+}`;
+const C_BUTTON = R`// 버튼을 누르는 동안 LED 켜기
+const int LED = 7;
+const int BTN = 2;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  pinMode(BTN, INPUT_PULLUP);   // 안 누르면 HIGH, 누르면 LOW
+}
+
+void loop() {
+  if (digitalRead(BTN) == LOW) {  // 만약 눌렸으면
+    digitalWrite(LED, HIGH);      // ★ 켜기
+  } else {                        // 아니면
+    digitalWrite(LED, LOW);       // ★ 끄기
+  }
+}`;
+const C_SERVO = R`// 서보를 세 각도로 차례로 돌리기
+#include <Servo.h>
+Servo s;                    // 서보 하나에 이름 붙이기
+
+void setup() {
+  s.attach(9);              // 신호선은 9번
+}
+
+void loop() {
+  s.write(30);              // ★ 30도로
+  delay(1000);              // ★ 1초 기다리기
+  s.write(90);              // ★
+  delay(1000);
+  s.write(150);             // ★
+  delay(1000);
+}`;
+const C_SONAR = R`// 거리를 재서 가까우면 LED와 부저
+const int TRIG = 4, ECHO = 5, LED = 7, BUZ = 8;
+const int NEAR_CM = 20;           // ★ 이보다 가까우면 "가까움"
+const int PITCH   = 1000;         // ★ 부저 음 높이(Hz), 31 이상
+
+void setup() {
+  Serial.begin(115200);           // 시리얼 모니터 보율도 115200
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, LOW);  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH); delayMicroseconds(10);   // 10 µs 이상 High
+  digitalWrite(TRIG, LOW);
+  long us = pulseIn(ECHO, HIGH, 30000);  // Echo가 High인 시간(µs), 30 ms 넘으면 0
+  int cm = us / 58;                      // 데이터시트: µs ÷ 58 = cm
+  Serial.println(cm);
+
+  if (us > 0 && cm < NEAR_CM) {  // 잰 값이 있고, 가까우면
+    digitalWrite(LED, HIGH);
+    tone(BUZ, PITCH);
+  } else {
+    digitalWrite(LED, LOW);
+    noTone(BUZ);
+  }
+  delay(60);                      // 데이터시트: 측정 사이 60 ms 이상
+}`;
+const C_SERIAL_ONE = R`// 시리얼 모니터에 각도를 치면 서보가 그 각도로
+#include <Servo.h>
+Servo s;
+
+void setup() {
+  Serial.begin(115200);
+  s.attach(9);
+  s.write(90);
+  Serial.println("각도를 입력하세요 (10~170)");
+}
+
+void loop() {
+  if (Serial.available()) {          // 글자가 왔으면
+    int a = Serial.parseInt();       // 숫자 하나 읽기
+    if (Serial.read() == '\n') {     // 줄 끝까지 왔을 때만
+      a = constrain(a, 10, 170);     // ★ 안전한 범위로 자르기
+      s.write(a);
+      Serial.print("돌린 각도: ");
+      Serial.println(a);
+    }
+  }
+}`;
+const P_CAM = R`# 카메라 화면 띄우기 (설치: pip install opencv-python)
+import cv2
+
+cap = cv2.VideoCapture(0)          # ★ 카메라 번호. 안 나오면 1로
+while True:
+    ok, frame = cap.read()         # 한 장 읽기
+    if not ok:
+        break
+    frame = cv2.flip(frame, 1)     # 좌우 뒤집기 (거울처럼)
+    h, w = frame.shape[:2]         # 화면 높이·너비 (픽셀)
+    cv2.line(frame, (w // 2, 0), (w // 2, h), (0, 255, 0), 1)   # 가운데 세로선
+    cv2.line(frame, (0, h // 2), (w, h // 2), (0, 255, 0), 1)   # 가운데 가로선
+    cv2.imshow("camera", frame)
+    if cv2.waitKey(1) == 27:       # Esc 키로 끝
+        break
+cap.release()
+cv2.destroyAllWindows()`;
+const P_HSV_PICK = R`# 화면을 클릭하면 그 점의 HSV 값을 알려 주는 도구
+import cv2
+
+cap = cv2.VideoCapture(0)
+hsv = None
+
+def on_click(event, x, y, flags, param):
+    if event == cv2.EVENT_LBUTTONDOWN and hsv is not None:
+        print("H, S, V =", hsv[y, x])     # H 0~179, S·V 0~255
+
+cv2.namedWindow("pick")
+cv2.setMouseCallback("pick", on_click)
+while True:
+    ok, frame = cap.read()
+    if not ok:
+        break
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+    cv2.imshow("pick", frame)
+    if cv2.waitKey(1) == 27:
+        break`;
+const C_MISSION_N = R`// 3일차 팀 미션 아두이노: 각도를 받아 서보를 돌리고, 가까우면 부저
+#include <Servo.h>
+Servo pan, tilt;
+const int TRIG = 4, ECHO = 5, LED = 7, BUZ = 8;
+const int MIN_A = 10, MAX_A = 170;   // ★ 2일차에 찾은 안전한 각도로
+const int NEAR_CM = 15;              // ★ 이보다 가까우면 부저
+const int PITCH = 1500;              // ★ 부저 음 높이(Hz)
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(LED, OUTPUT);
+  pan.attach(9);  tilt.attach(10);
+  pan.write(90);  tilt.write(90);
+}
+
+void loop() {
+  // 1) 파이썬이 보낸 "팬,틸트" 받기 (예제 코드와 같음)
+  if (Serial.available()) {
+    int p = Serial.parseInt();
+    int t = Serial.parseInt();
+    if (Serial.read() == '\n') {
+      pan.write(constrain(p, MIN_A, MAX_A));
+      tilt.write(constrain(t, MIN_A, MAX_A));
+    }
+  }
+  // 2) 거리 재기 (1일차 코드와 같음)
+  digitalWrite(TRIG, LOW);  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long us = pulseIn(ECHO, HIGH, 30000);
+  int cm = us / 58;
+  // 3) 가까우면 LED와 부저
+  if (us > 0 && cm < NEAR_CM) { digitalWrite(LED, HIGH); tone(BUZ, PITCH); }
+  else                        { digitalWrite(LED, LOW);  noTone(BUZ); }
+  delay(60);
+}`;
+const AI_BUGGY = R`// 「챗봇이 써 준」 코드라고 생각하고 틀린 곳을 찾아보세요 (이 사이트가 일부러 틀리게 만든 코드)
+#include <Servo.h>
+Servo s;
+const int TRIG = 4, ECHO = 5, LED = 3, BUZ = 8;
+
+void setup() {
+  Serial.begin(9600);
+  s.attach(9);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long us = pulseIn(ECHO, HIGH);
+  int cm = us * 58;
+  if (cm < 20) {
+    s.write(200);
+    tone(BUZ, 1000);
+    analogWrite(LED, 128);
+  }
+}
+
+# 파이썬 쪽 (같은 프로젝트)
+# ser = serial.Serial("COM3", 115200)
+# HIGH = np.array([255, 255, 255])   # 빨강 공의 H 최대`;
+const AI_ANSWERS = [
+  ["<code>cm = us * 58</code>", "곱하기가 아니라 나누기입니다. 데이터시트는 µs ÷ 58 = cm 입니다."],
+  ["<code>s.write(200)</code>", "Servo의 write는 0~180도입니다. 팬틸트는 끝점(고전류)을 피해 10~170 안으로."],
+  ["<code>Serial.begin(9600)</code> ↔ 파이썬 115200", "양쪽 보율이 다르면 글자가 깨집니다. 둘 다 115200으로."],
+  ["<code>LED = 3</code> + <code>tone()</code> + <code>analogWrite(3)</code>", "우노 같은 보드에서 tone()은 3·11번 핀 PWM을 방해합니다(Arduino tone 문서). LED를 다른 핀으로."],
+  ["<code>pulseIn(ECHO, HIGH)</code>", "제한 시간을 안 주면 기본 1초까지 기다립니다(Arduino pulseIn 문서). 물체가 없으면 1초 멈춤. 30000 µs 정도를 주고, 0이면 「못 잼」으로."],
+  ["H 최대 255", "OpenCV의 H는 0~179입니다. 255는 S·V의 최대값입니다."],
+  ["TRIG을 LOW로 먼저 두지 않음, 측정 사이 쉼 없음", "트리거 전에 LOW로 깨끗이 두고, 측정 사이를 60 ms 이상 두면(데이터시트) 메아리 섞임이 줄어듭니다."],
+  ["가까울 때만 켜고 끄는 곳이 없음", "멀어져도 부저·LED가 계속 켜져 있습니다. else에서 noTone과 LED 끄기가 필요합니다."]];
+
+// ===== C를 아는 학생 코드 =====
+const K_LOOPRATE = R`// loop()가 1초에 몇 번 도는지 세기
+// 아두이노 코어의 main()은 init() → setup() 한 번 → for(;;) loop() 로 되어 있음
+unsigned long last = 0, count = 0;
+
+void setup() { Serial.begin(115200); }
+
+void loop() {
+  count++;
+  unsigned long now = millis();
+  if (now - last >= 1000) {        // 뺄셈 비교: millis()가 약 50일 뒤 0으로 돌아가도 맞음
+    Serial.print("loop/s = ");
+    Serial.println(count);
+    count = 0;
+    last = now;
+  }
+}`;
+const K_BLINK_SKEL = R`// 과제: delay() 없이 LED를 500 ms마다 뒤집고, 동시에 버튼을 누를 때마다 "깜빡임 켜기/끄기"를 바꾼다
+const int LED = 7, BTN = 2;
+const unsigned long BLINK_MS = 500;
+const unsigned long DEBOUNCE_MS = 30;   // 우리가 정한 값: 버튼 접점이 떨리는 동안 무시할 시간
+
+bool blinking = true, ledOn = false;
+unsigned long tBlink = 0, tBtn = 0;
+int lastRead = HIGH, stable = HIGH;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  pinMode(BTN, INPUT_PULLUP);
+}
+
+void loop() {
+  unsigned long now = millis();
+  // TODO 1: 버튼 읽기. 값이 바뀌면 tBtn = now.
+  //         DEBOUNCE_MS 동안 그대로면 stable 갱신, HIGH→LOW(누른 순간)일 때 blinking 뒤집기
+  // TODO 2: blinking이면 BLINK_MS마다 ledOn 뒤집어 출력, 아니면 끄기
+}`;
+const K_BLINK_ANS = R`void loop() {
+  unsigned long now = millis();
+  int r = digitalRead(BTN);
+  if (r != lastRead) { lastRead = r; tBtn = now; }          // 떨리는 중: 시계 다시
+  if (now - tBtn >= DEBOUNCE_MS && r != stable) {            // 충분히 그대로였으면
+    stable = r;
+    if (stable == LOW) blinking = !blinking;                 // 누른 순간(에지)만
+  }
+  if (blinking) {
+    if (now - tBlink >= BLINK_MS) { tBlink = now; ledOn = !ledOn; digitalWrite(LED, ledOn); }
+  } else {
+    ledOn = false; digitalWrite(LED, LOW);
+  }
+}`;
+const K_SERVO_SKEL = R`// 과제: 목표 각도로 "초당 DEG_PER_S 도"를 넘지 않게 천천히 가는 moveTo (delay 금지)
+#include <Servo.h>
+Servo s;
+const float DEG_PER_S = 90.0;    // 우리가 정한 값
+float cur = 90, target = 90;
+unsigned long tLast = 0;
+
+void setup() {
+  Serial.begin(115200);
+  s.attach(9);
+  s.write(90);
+}
+
+void moveTo(float t) { target = constrain(t, 10, 170); }
+
+void update() {
+  // TODO: 지난 호출 뒤 흐른 시간 dt(초)로 한 번에 움직일 최대 각도 = DEG_PER_S * dt
+  //       cur 를 target 쪽으로 그만큼만 옮기고 s.write(round(cur))
+}
+
+void loop() {
+  update();
+  if (millis() % 4000 < 2000) moveTo(30); else moveTo(150);   // 시험용: 2초마다 목표 바꿈
+}`;
+const K_SERVO_ANS = R`void update() {
+  unsigned long now = millis();
+  float dt = (now - tLast) / 1000.0;
+  if (dt < 0.02) return;                    // 20 ms마다 (Servo 펄스 주기와 같게)
+  tLast = now;
+  float step = DEG_PER_S * dt;
+  float d = target - cur;
+  if (d >  step) d =  step;
+  if (d < -step) d = -step;
+  cur += d;
+  s.write((int)round(cur));
+  // 확인용: 기본 attach 범위로 펄스 폭 계산 (544 µs + 1856 µs × 각도/180)
+  // Serial.println(544 + 1856.0 * cur / 180);
+}`;
+const K_SONAR_SKEL = R`// 과제: readCm()은 못 재면 -1, 최근 5번 평균(이동평균), 히스테리시스로 켜고 끄기
+const int TRIG = 4, ECHO = 5, LED = 7, BUZ = 8;
+const int N = 5;
+float buf[N]; int idx = 0, filled = 0;
+const float ON_CM = 15, OFF_CM = 20;   // 우리가 정한 값: 15 cm 안이면 켜고 20 cm 밖이면 끔
+bool alarm = false;
+
+float readCm() {
+  // TODO: 트리거 10 µs, pulseIn(ECHO, HIGH, 30000). 0이면 -1, 아니면 µs/58.0
+}
+
+float average(float x) {
+  // TODO: buf 링 버퍼에 넣고, 채워진 개수만큼 평균
+}
+
+void setup() { Serial.begin(115200); pinMode(TRIG, OUTPUT); pinMode(ECHO, INPUT); pinMode(LED, OUTPUT); }
+
+void loop() {
+  static unsigned long t = 0;
+  if (millis() - t < 60) return;   // 데이터시트: 60 ms 이상 간격
+  t = millis();
+  float raw = readCm();
+  if (raw < 0) return;             // 못 잰 값은 평균에 넣지 않음
+  float avg = average(raw);
+  // TODO: alarm이 꺼져 있으면 avg < ON_CM일 때 켜기, 켜져 있으면 avg > OFF_CM일 때 끄기
+  Serial.print(raw); Serial.print(','); Serial.println(avg);   // 시리얼 플로터로 두 줄 비교
+}`;
+const K_SONAR_ANS = R`float readCm() {
+  digitalWrite(TRIG, LOW);  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  unsigned long us = pulseIn(ECHO, HIGH, 30000);   // 30 ms ≈ 517 cm, 범위 400 cm보다 넉넉
+  return us == 0 ? -1 : us / 58.0;
+}
+
+float average(float x) {
+  buf[idx] = x; idx = (idx + 1) % N;
+  if (filled < N) filled++;
+  float s = 0;
+  for (int i = 0; i < filled; i++) s += buf[i];
+  return s / filled;
+}
+
+// loop 안
+  if (!alarm && avg < ON_CM)  { alarm = true;  digitalWrite(LED, HIGH); tone(BUZ, 1000); }
+  if ( alarm && avg > OFF_CM) { alarm = false; digitalWrite(LED, LOW);  noTone(BUZ); }`;
+const K_PARSE_SKEL = R`// 과제: parseInt 대신 직접 한 줄을 모아 "팬,틸트"를 해석. 틀린 줄은 "ERR"로 답하고 무시
+#include <Servo.h>
+#include <stdlib.h>
+Servo pan, tilt;
+char line[16]; int len = 0;
+
+void setup() { Serial.begin(115200); pan.attach(9); tilt.attach(10); }
+
+bool parse(const char *s, int *p, int *t) {
+  // TODO: strtol로 첫 숫자, 그 뒤가 ',' 인지, 두 번째 숫자, 그 뒤가 문자열 끝인지 확인
+  //       둘 다 10~170 안이면 true
+}
+
+void loop() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    // TODO: '\r' 무시. '\n'이면 line[len]=0 하고 parse → 성공이면 서보 돌리고 "OK p t", 실패면 "ERR"
+    //       버퍼가 차면(len == 15) 그 줄은 버리기
+  }
+}`;
+const K_PARSE_ANS = R`bool parse(const char *s, int *p, int *t) {
+  char *e;
+  long a = strtol(s, &e, 10);
+  if (e == s || *e != ',') return false;
+  const char *s2 = e + 1;
+  long b = strtol(s2, &e, 10);
+  if (e == s2 || *e != '\0') return false;
+  if (a < 10 || a > 170 || b < 10 || b > 170) return false;
+  *p = a; *t = b;
+  return true;
+}
+
+void loop() {
+  static bool overflow = false;
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\r') continue;
+    if (c == '\n') {
+      line[len] = '\0';
+      int p, t;
+      if (!overflow && parse(line, &p, &t)) {
+        pan.write(p); tilt.write(t);
+        Serial.print("OK "); Serial.print(p); Serial.print(' '); Serial.println(t);
+      } else Serial.println("ERR");
+      len = 0; overflow = false;
+    } else if (len < 15) line[len++] = c;
+    else overflow = true;
+  }
+}`;
+const K_MISSION1 = R`// 1일차 미션 (C 갈래): 가까이 오면 150도로 돌고 2초 머문 뒤 천천히 돌아오기
+enum State { IDLE, TURN, HOLD, BACK };
+State st = IDLE;
+unsigned long tEnter = 0;
+
+void go(State s) { st = s; tEnter = millis(); }
+
+void loop() {
+  update();                         // 앞에서 만든 천천히 가기
+  float d = filteredCm();           // 앞에서 만든 readCm() + average() 를 묶은 함수 (못 재면 -1)
+  switch (st) {
+    case IDLE: if (d > 0 && d < 15) { moveTo(150); go(TURN); } break;
+    case TURN: if (abs(cur - 150) < 1) go(HOLD); break;
+    case HOLD: if (millis() - tEnter >= 2000) { moveTo(30); go(BACK); } break;
+    case BACK: if (abs(cur - 30) < 1) go(IDLE); break;
+  }
+}`;
+const K_CALIB = R`// 팬틸트 안전 각도 찾기: a/d 로 팬, w/s 로 틸트를 2도씩. 현재 각도를 출력
+#include <Servo.h>
+Servo pan, tilt;
+int p = 90, t = 90;
+
+void setup() { Serial.begin(115200); pan.attach(9); tilt.attach(10); pan.write(p); tilt.write(t); }
+
+void loop() {
+  if (!Serial.available()) return;
+  char c = Serial.read();
+  if (c == 'a') p -= 2; if (c == 'd') p += 2;
+  if (c == 's') t -= 2; if (c == 'w') t += 2;
+  p = constrain(p, 0, 180); t = constrain(t, 0, 180);
+  pan.write(p); tilt.write(t);
+  Serial.print("pan="); Serial.print(p); Serial.print(" tilt="); Serial.println(t);
+}`;
+const K_PY_CAM = R`# 과제: 초당 장 수(fps)와 해상도를 화면에 쓰고, 아두이노에 "90,90"을 보내 답을 읽기
+import time
+import cv2
+import serial
+
+ser = serial.Serial("COM3", 115200, timeout=0.1)   # ★ 포트
+time.sleep(2)                 # 포트를 열면 보드가 다시 시작하므로 잠깐 기다림
+ser.write(b"90,90\n")
+print(ser.readline())         # 줄 바꿈까지 읽기 (직접 만든 파서라면 b'OK 90 90\r\n')
+
+cap = cv2.VideoCapture(0)
+t0, n, fps = time.perf_counter(), 0, 0.0
+while True:
+    ok, frame = cap.read()
+    if not ok:
+        break
+    n += 1
+    if time.perf_counter() - t0 >= 1.0:          # 1초마다 fps 다시 계산
+        fps, n, t0 = n / (time.perf_counter() - t0), 0, time.perf_counter()
+    h, w = frame.shape[:2]
+    cv2.putText(frame, f"{w}x{h}  {fps:.1f} fps", (10, 30),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+    cv2.imshow("cam", frame)
+    if cv2.waitKey(1) == 27:
+        break`;
+const K_PY_COLOR_SKEL = R`# 과제: 마스크 → 잡음 없애기 → 가장 큰 덩어리 → 무게중심(cx, cy) 를 함수로
+import cv2
+import numpy as np
+
+def find_ball(frame, low, high, min_area=300):
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+    mask = cv2.inRange(hsv, low, high)
+    # TODO 1: 작은 점 잡음 지우기 (cv2.morphologyEx, cv2.MORPH_OPEN, 5x5 커널)
+    # TODO 2: cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    #         (OpenCV 4는 (contours, hierarchy) 두 개를 돌려줌)
+    # TODO 3: 넓이가 가장 큰 것, min_area보다 작으면 None
+    # TODO 4: cv2.moments로 m10/m00, m01/m00
+    return None, mask
+
+def red_mask(hsv):
+    # 빨강은 H 0 근처와 179 근처에 걸쳐 있음: 범위 두 개를 합치기
+    a = cv2.inRange(hsv, np.array([0, 120, 80]),   np.array([8, 255, 255]))     # ★
+    b = cv2.inRange(hsv, np.array([170, 120, 80]), np.array([179, 255, 255]))   # ★
+    return cv2.bitwise_or(a, b)`;
+const K_PY_COLOR_ANS = R`def find_ball(frame, low, high, min_area=300):
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+    mask = cv2.inRange(hsv, low, high)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not contours:
+        return None, mask
+    c = max(contours, key=cv2.contourArea)
+    if cv2.contourArea(c) < min_area:
+        return None, mask
+    m = cv2.moments(c)
+    return (m["m10"] / m["m00"], m["m01"] / m["m00"]), mask`;
+const K_PY_TRACK_SKEL = R`# 과제: 비례 제어로 따라가기. 데드존, 각도 자르기, 바뀔 때만 보내기
+class Tracker:
+    def __init__(self, ser, k=0.05, dead=10, dir_pan=1, dir_tilt=1, lo=10, hi=170):
+        self.ser, self.k, self.dead = ser, k, dead
+        self.dp, self.dt, self.lo, self.hi = dir_pan, dir_tilt, lo, hi
+        self.pan, self.tilt = 90.0, 90.0
+        self.sent = None
+
+    def step(self, cx, cy, w, h):
+        ex, ey = cx - w / 2, cy - h / 2          # 화면 가운데에서 벗어난 픽셀
+        # TODO 1: |ex|, |ey| 가 dead 보다 작으면 0으로 (가운데 근처 떨림 막기)
+        # TODO 2: pan -= dp*k*ex, tilt += dt*k*ey, 그리고 lo~hi로 자르기
+        # TODO 3: (int(pan), int(tilt)) 가 지난번 보낸 값과 다를 때만 "p,t\n" 보내기
+        pass`;
+const K_PY_TRACK_ANS = R`    def step(self, cx, cy, w, h):
+        ex, ey = cx - w / 2, cy - h / 2
+        if abs(ex) < self.dead: ex = 0
+        if abs(ey) < self.dead: ey = 0
+        self.pan  -= self.dp * self.k * ex
+        self.tilt += self.dt * self.k * ey
+        self.pan  = max(self.lo, min(self.hi, self.pan))
+        self.tilt = max(self.lo, min(self.hi, self.tilt))
+        cmd = (int(self.pan), int(self.tilt))
+        if cmd != self.sent:
+            self.ser.write(f"{cmd[0]},{cmd[1]}\n".encode())
+            self.sent = cmd`;
+const K_PY_LOG = R`# 게인 실험 기록: 시각, 오차, 팬 각도를 CSV로 저장해 표로 비교
+import csv, time
+log = open(f"gain_{K}.csv", "w", newline="")
+wr = csv.writer(log)
+wr.writerow(["t", "ex", "pan"])
+t0 = time.perf_counter()
+# 따라가기 반복문 안에서:
+#     wr.writerow([round(time.perf_counter() - t0, 3), round(ex, 1), round(tr.pan, 1)])
+# 끝나고 log.close()
+# 기록에서 볼 것: |ex| 가 처음으로 20 px 안에 들어온 시각(빠르기), 그 뒤 +와 - 를 오간 횟수(떨림)`;
+const K_PY_YOLO = R`# YOLO 결과를 숫자로 들여다보기 (pip install ultralytics)
+import time
+from ultralytics import YOLO
+
+model = YOLO("yolo26n.pt")            # 학습된 가장 작은 모델 (없으면 내려받음)
+print(model.names[0], model.names[39], model.names[41])   # person bottle cup
+t0 = time.perf_counter()
+for i, r in enumerate(model(source=0, stream=True, conf=0.25, imgsz=640, verbose=False)):
+    for xyxy, c, k in zip(r.boxes.xyxy.tolist(), r.boxes.conf.tolist(), r.boxes.cls.tolist()):
+        print(f"{model.names[int(k)]:>8s} conf={c:.2f} box={[round(v) for v in xyxy]}")
+    if i == 49:                        # 50장 처리 시간으로 fps
+        print("fps =", 50 / (time.perf_counter() - t0))
+        break`;
+const K_PY_PICK = R`# 과제: 같은 종류가 여러 개일 때 따라갈 하나 고르기 — 세 가지 규칙을 함수로 만들고 비교
+def pick(boxes, w, h, rule="conf"):
+    # boxes: [(x1, y1, x2, y2, conf), ...]
+    if not boxes:
+        return None
+    if rule == "conf":     # 신뢰도가 가장 높은 것
+        return max(boxes, key=lambda b: b[4])
+    if rule == "area":     # 가장 큰 것 (보통 가장 가까운 것)
+        return max(boxes, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+    if rule == "center":   # 화면 가운데에 가장 가까운 것 (지금 따라가던 것을 덜 놓침)
+        return min(boxes, key=lambda b: ((b[0] + b[2]) / 2 - w / 2) ** 2 + ((b[1] + b[3]) / 2 - h / 2) ** 2)`;
+const K_PY_YOLO_TRACK = R`# 3일차: 2일차 Tracker를 그대로 쓰고, 못 찾은 장 수를 세며, 아두이노가 보낸 거리 줄도 읽기
+import time, serial, cv2
+from ultralytics import YOLO
+# from my_tracker import Tracker, pick   ← 2일차·위에서 만든 것
+
+TARGET, CONF = 41, 0.5                 # ★ 컵, 신뢰도 문턱
+ser = serial.Serial("COM3", 115200, timeout=0)
+time.sleep(2)
+tr = Tracker(ser, k=0.04)
+model = YOLO("yolo26n.pt")
+lost = 0
+for r in model(source=0, stream=True, conf=CONF, classes=[TARGET], verbose=False):
+    h, w = r.orig_img.shape[:2]
+    boxes = [(*b, c) for b, c in zip(r.boxes.xyxy.tolist(), r.boxes.conf.tolist())]
+    b = pick(boxes, w, h, "center")
+    if b:
+        lost = 0
+        tr.step((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, w, h)
+    else:
+        lost += 1                      # 각도는 그대로 둠 (아두이노가 오래 못 받으면 스스로 찾기)
+    while ser.in_waiting:              # 기다리지 않고 와 있는 줄만 읽기
+        print("arduino:", ser.readline().decode(errors="ignore").strip())
+    cv2.imshow("yolo", r.plot())
+    if cv2.waitKey(1) == 27:
+        break`;
+const K_FSM_SKEL = R`// 3일차 팀 미션 아두이노 (C 갈래): 상태 기계
+//  TRACK : 0.5초 안에 각도 명령이 왔음 → 받은 대로 (천천히 가기 함수로)
+//  LOST  : 1초 넘게 명령 없음 → 제자리
+//  SEARCH: 3초 넘게 명령 없음 → 팬을 30↔150으로 천천히 훑기
+//  NEAR  : 거리 15 cm 안 → 부저 (다른 상태 위에 겹쳐서)
+//  200 ms마다 "D,거리cm,상태" 를 PC로 보내기
+enum Mode { TRACK, LOST, SEARCH };
+Mode mode = LOST;
+unsigned long tCmd = 0;    // 마지막 정상 명령 시각
+
+void loop() {
+  unsigned long now = millis();
+  int p, t;
+  if (readLine(&p, &t)) { tCmd = now; mode = TRACK; moveTo(p); tiltTo(t); }   // 앞에서 만든 파서
+  // TODO 1: now - tCmd 로 TRACK → LOST → SEARCH 바꾸기
+  // TODO 2: SEARCH면 팬이 목표에 닿을 때마다 목표를 30과 150 사이에서 바꾸기
+  // TODO 3: 60 ms마다 거리 재고 이동평균·히스테리시스로 부저
+  // TODO 4: 200 ms마다 상태 보고
+  update();
+}`;
+const K_FSM_ANS = R`  unsigned long idle = now - tCmd;
+  if (mode == TRACK && idle > 1000) mode = LOST;
+  if (mode == LOST  && idle > 3000) { mode = SEARCH; moveTo(30); }
+  if (mode == SEARCH && abs(cur - target) < 1) moveTo(target < 90 ? 150 : 30);
+
+  static unsigned long tS = 0, tR = 0;
+  static float avg = -1;
+  if (now - tS >= 60) {
+    tS = now;
+    float d = readCm();
+    if (d > 0) avg = average(d);
+    if (!alarm && avg > 0 && avg < ON_CM) { alarm = true;  tone(BUZ, 1500); }
+    if ( alarm && avg > OFF_CM)           { alarm = false; noTone(BUZ); }
+  }
+  if (now - tR >= 200) {
+    tR = now;
+    Serial.print("D,"); Serial.print(avg, 1); Serial.print(',');
+    Serial.println(mode == TRACK ? "TRACK" : mode == LOST ? "LOST" : "SEARCH");
+  }`;
+
+// ===== 두 갈래 내용 =====
+const TR = {
+N: {
+  name: "C를 모르는 학생",
+  intro: `<p><b>이 갈래의 방식</b> 코드를 처음부터 쓰지 않습니다. 완성 코드를 <b>읽고</b>, ★가 붙은 숫자만 바꿉니다. 바꾸기 전에 「어떻게 될까」를 먼저 <b>예상해서 적고</b>, 올려 본 뒤 맞았는지 확인합니다. 3일 동안 C 문법은 <code>setup</code>·<code>loop</code>, 이름 붙인 숫자(변수), <code>if</code> 세 가지만 알면 됩니다. 파이썬도 준비된 코드를 실행하고 ★ 숫자만 바꿉니다.</p>
+  <p><b>2인 1팀 역할</b> 「손」(꽂고 올리기)과 「기록」(예상·결과 적기)을 세션마다 바꿉니다.</p>
+  <p class="meta">${PINS}</p>`,
+  read: [
+    ["<code>setup() { ... }</code>", "전원을 켜면 딱 한 번 하는 일"],
+    ["<code>loop() { ... }</code>", "그 뒤 끝없이 되풀이하는 일"],
+    ["<code>const int LED = 7;</code>", "숫자 7에 LED라는 이름을 붙임. 아래에서 LED라고 쓰면 7"],
+    ["<code>if (조건) { A } else { B }</code>", "조건이 맞으면 A, 아니면 B"],
+    ["<code>;</code>", "한 문장의 끝. 빠지면 올리기가 안 됨"],
+    ["<code>// 설명</code>", "사람이 읽는 메모. 기계는 무시"]],
+  s: [
+    { goal: "장치가 「보고 → 판단 → 움직이는」 고리를 말로 설명하고, 보드에 빈 코드를 올려 본다.",
+      steps: ["완성 장치 시연을 보며 무엇이 보고(카메라·센서), 무엇이 판단하고(노트북·아두이노), 무엇이 움직이는지(서보) 적기", "위 <a href='#loop'>전체 흐름 그림</a>의 칸 이름을 순서대로 공책에 옮기기", "주변의 피지컬 AI 세 가지(자동문, 로봇청소기 등)를 골라 「보는 것 / 판단 / 움직이는 것」 표 채우기", "아두이노 IDE 열기 → 보드(Arduino Uno)와 포트 고르기 → <b>파일 › 예제 › 01.Basics › BareMinimum</b> 올리기 → 아래쪽에 「업로드 완료」 확인"],
+      chk: ["표 세 줄을 채웠다", "빈 코드 올리기에 성공했다"],
+      more: ["시연 장치에서 「판단」을 사람이 대신하면 어떤 장치가 될지 한 문장으로"],
+      stuck: [["포트가 안 보임", "USB 케이블이 충전 전용일 수 있습니다. 다른 케이블·다른 USB 구멍으로 바꿔 보세요."]] },
+    { goal: "LED를 원하는 빠르기로 깜빡이고, 버튼으로 켜고 끈다. 코드 한 줄씩 뜻을 말할 수 있다.",
+      steps: ["LED 긴 다리(+)를 7번 쪽, 짧은 다리를 저항을 거쳐 GND로. 버튼은 2번과 GND 사이", "아래 <b>깜빡이기</b> 코드를 올리고, 줄마다 옆 설명을 소리 내어 읽기", "<b>예상하고 바꾸기</b>: ★ 500 두 개를 100으로 바꾸면? 예상 적기 → 올리기 → 맞았나 표시", "켜는 시간 1000, 끄는 시간 100이면 어떻게 보일지 예상하고 확인", "<b>버튼</b> 코드를 올리고 눌러 보기. <code>INPUT_PULLUP</code>이라서 누르면 LOW라는 것 확인", "★ HIGH와 LOW를 맞바꿔 「누르면 꺼지는」 장치로 만들기"],
+      code: [["깜빡이기", C_BLINK], ["버튼으로 켜기", C_BUTTON]],
+      pred: [["delay 500 → 100", "더 빨리 깜빡임 (1초에 5번)"], ["켜기 1000, 끄기 100", "오래 켜져 있다 잠깐 꺼짐"], ["HIGH·LOW 맞바꿈", "누르면 꺼지고 떼면 켜짐"]],
+      chk: ["깜빡임 빠르기를 두 번 바꿨다", "버튼 장치의 동작을 반대로 만들었다", "<code>setup</code>과 <code>loop</code>의 차이를 짝에게 설명했다"],
+      more: ["깜빡임을 SOS(짧게 3, 길게 3, 짧게 3)로: delay 숫자만 바꿔 줄을 복사해 늘리기"],
+      stuck: [["LED가 안 켜짐", "다리 방향(긴 다리가 +)과 핀 번호를 확인하세요. 코드의 <code>LED = 7</code>과 꽂은 핀이 같아야 합니다."], ["버튼이 반대로 동작", "정상입니다. INPUT_PULLUP은 안 누르면 HIGH, 누르면 LOW입니다."]] },
+    { goal: "숫자 하나(각도)를 바꿔 서보를 원하는 방향으로 돌리고, 왜 10~170만 쓰는지 안다.",
+      steps: ["서보 선: 갈색(또는 검정) GND, 빨강 5V, 주황(또는 노랑) 신호 → 9번. 서보 1개는 우선 아두이노 5V로 시험", "위 <a href='#d1-servo'>서보 그림</a>에서 각도를 움직이며 펄스 폭이 544~2400 µs로 바뀌는 것 보기", "아래 코드를 올려 30 → 90 → 150 이 되는지 확인", "<b>예상하고 바꾸기</b>: ★ 각도를 0과 180으로 바꾸면 끝에서 소리가 나는지 듣기 → 다시 10과 170으로", "각도 숫자 세 개로 「고개 끄덕이기」, 「도리도리」 동작 만들기"],
+      code: [["세 각도로 돌리기", C_SERVO]],
+      pred: [["1000 → 300", "더 빨리 바뀜. 너무 짧으면 끝까지 못 가고 다음 각도로"], ["30·90·150 → 90·90·90", "움직이지 않음"]],
+      chk: ["세 각도가 차례로 나온다", "0·180 끝에서 나는 소리를 듣고 10~170으로 돌렸다", "끄덕이기 또는 도리도리를 만들었다"],
+      more: ["delay를 200으로 줄이면 서보가 각도에 다 닿는지 관찰 (MG90S는 60°에 0.10초, 4.8 V)"],
+      stuck: [["서보가 떨거나 보드가 다시 켜짐", "서보가 전류를 많이 써서 전압이 떨어진 것입니다. 2일차부터는 외부 5 V 어댑터를 쓰고 GND를 이어 주세요."]] },
+    { goal: "거리를 시리얼 모니터에서 읽고, 가까워지면 LED와 부저가 켜지게 한다.",
+      steps: ["HC-SR04: VCC→5V, GND→GND, Trig→4번, Echo→5번. 부저 +→8번, −→GND", "위 <a href='#d1-sonar'>거리센서 그림</a>에서 거리를 바꾸며 「Echo 시간 ÷ 58 = cm」 확인", "아래 코드를 올리고 <b>도구 › 시리얼 모니터</b>를 열어 보율을 115200으로", "손을 움직이며 숫자가 바뀌는지, 2 cm보다 가깝거나 4 m보다 멀면 어떻게 나오는지 보기", "<b>예상하고 바꾸기</b>: ★ NEAR_CM 20 → 40, PITCH 1000 → 2000"],
+      code: [["가까우면 LED·부저", C_SONAR]],
+      pred: [["NEAR_CM 20 → 40", "더 멀리서부터 울림"], ["PITCH 1000 → 2000", "더 높은 소리"], ["손을 아주 멀리", "0이 찍히고 조용함 (못 잰 값)"]],
+      chk: ["시리얼 모니터에 cm가 찍힌다", "기준 거리를 내 마음대로 바꿨다", "부저 음 높이를 바꿨다"],
+      more: ["<b>도구 › 시리얼 플로터</b>로 거리를 그래프로 보기", "가까울수록 높은 소리: <code>tone(BUZ, 3000 - cm * 50)</code> 처럼 바꿔 보기"],
+      stuck: [["계속 0만 나옴", "pulseIn이 정해 준 시간 안에 Echo를 못 받으면 0을 돌려줍니다. Trig·Echo 선이 바뀌지 않았는지 보세요."], ["글자가 깨짐", "시리얼 모니터 보율이 코드의 115200과 다릅니다."]] },
+    { goal: "PC에서 친 숫자로 서보를 돌린다. 2·3일차에 파이썬이 아두이노에 말하는 방법이 이것이다.",
+      steps: ["아래 코드를 올리고 시리얼 모니터 아래쪽 줄 끝 설정을 <b>Newline</b>으로", "입력 칸에 45, 120을 쳐서 서보가 도는지 확인", "200이나 −50을 쳐 보기: 왜 170, 10에서 멈추는지 <code>constrain</code> 줄에서 찾기", "줄 끝 설정을 <b>No line ending</b>으로 바꾸면 왜 반응이 없는지 <code>if (Serial.read() == '\\n')</code> 줄에서 찾기", "<a href='#code'>예제 코드</a>의 아두이노 탭(팬,틸트 두 숫자 받기)을 읽고 무엇이 다른지 짝과 이야기"],
+      code: [["시리얼로 각도 받기", C_SERIAL_ONE]],
+      chk: ["숫자를 쳐서 서보가 돌았다", "범위 밖 숫자가 잘리는 이유를 찾았다", "Newline이 필요한 이유를 찾았다"],
+      more: ["<code>Serial.print</code>로 「너무 큼」 같은 내 말을 덧붙이기"],
+      stuck: [["숫자를 쳐도 반응 없음", "줄 끝 설정이 Newline인지, 보율이 115200인지 확인하세요."]] },
+    { goal: "앞의 두 코드를 합쳐 「가까이 오면 고개를 돌리는」 장치를 만든다.",
+      steps: ["거리센서 코드에 서보 세 줄을 더하기: 맨 위 <code>#include &lt;Servo.h&gt;</code>와 <code>Servo s;</code>, setup에 <code>s.attach(9);</code>", "if 안(가까울 때)에 <code>s.write(150);</code>, else 안(멀 때)에 <code>s.write(30);</code>", "올려서 손을 가까이 → 고개가 도는지 확인", "★ 기준 거리와 두 각도를 팀이 정한 값으로 바꾸고 이유를 한 줄 적기"],
+      chk: ["가까우면 돌고 멀면 돌아온다"],
+      more: ["가까울 때 부저도 같이 울리게"],
+      stuck: [["오류: 's' was not declared", "<code>Servo s;</code> 줄이 setup보다 위에 있는지 보세요."]] },
+    { goal: "서보 2개로 팬틸트를 조립하고, 부딪히지 않는 각도 범위를 찾아 적는다.",
+      steps: ["조립 전: 서보 두 개를 각각 9번에 꽂고 90°로 돌려 둔 채 혼(팔)을 끼우기 → 가운데가 맞음", "브래킷 설명서대로 아래 서보(팬, 좌우)와 위 서보(틸트, 상하) 조립, 카메라를 위에 고정", "<b>전원</b>: 서보 빨강선 두 개 → 5 V 어댑터 +, 갈색선 두 개 → 어댑터 −, 그리고 어댑터 − 와 아두이노 GND를 꼭 연결. 신호선은 팬 9번, 틸트 10번", "<a href='#code'>예제 코드</a> 아두이노 탭을 올리고, 시리얼 모니터에서 90,90 → 30,90 → 150,90 → 90,40 → 90,140 차례로", "카메라 선이 걸리거나 브래킷이 부딪히는 각도를 찾아 표에 적기 (팬 최소·최대, 틸트 최소·최대)", "그 값을 코드의 ★ MIN_A, MAX_A에 넣기 (팬·틸트가 다르면 가장 좁은 범위로)"],
+      chk: ["90,90에서 카메라가 정면을 본다", "안전 범위 네 숫자를 적었다", "GND를 공통으로 이었다"],
+      more: ["카메라 USB 선을 브래킷에 묶어 움직일 때 당겨지지 않게"],
+      stuck: [["서보가 덜덜 떨림", "5V 핀이 아니라 어댑터에서 전원을 받는지, GND가 공통인지 보세요(Servo 문서)."], ["90인데 비뚤어짐", "혼을 빼서 90°일 때 곧게 다시 끼우세요."]] },
+    { goal: "파이썬 코드를 실행해 카메라 화면을 띄우고, 화면 크기와 가운데 위치를 안다.",
+      steps: ["명령 창에서 <code>pip install opencv-python pyserial ultralytics</code> (미리 설치돼 있으면 건너뛰기)", "아래 코드를 <code>cam.py</code>로 저장하고 <code>python cam.py</code>로 실행, Esc로 끄기", "파이썬 읽기 규칙: <code>=</code>는 이름 붙이기, <code>#</code>는 메모, <b>들여쓰기</b>가 C의 중괄호 대신", "★ 카메라 번호 0 → 1로 바꿔 보기 (노트북 내장 카메라와 USB 카메라 바꾸기)", "<code>cv2.flip</code> 줄 앞에 #를 붙여 끄면 화면이 어떻게 달라지는지 보기", "가운데 초록 십자선이 화면 가로·세로의 절반 위치인 이유를 <code>w // 2</code>에서 찾기"],
+      code: [["카메라 화면과 가운데 십자", P_CAM]],
+      chk: ["USB 카메라 화면이 떴다", "가운데 십자선이 보인다"],
+      more: ["선 색 (0, 255, 0)을 (0, 0, 255)로 바꾸면? (OpenCV는 파랑·초록·빨강 순서)"],
+      stuck: [["화면이 안 뜨고 바로 꺼짐", "카메라 번호를 0·1·2로 바꿔 보세요. 다른 프로그램이 카메라를 쓰고 있으면 닫으세요."]] },
+    { goal: "공의 HSV 범위를 찾아 마스크에 공만 하얗게 남긴다.",
+      steps: ["위 <a href='#d2-color'>HSV 슬라이더 그림</a>에서 「주황 공 맞추기」를 눌러 범위가 어떻게 생겼는지 보기", "아래 <b>HSV 알아보기</b> 도구를 실행하고 공의 밝은 곳·어두운 곳을 5번씩 클릭해 H, S, V를 적기", "적은 H의 최소−5 ~ 최대+5, S 최소, V 최소를 <a href='#code'>예제 코드</a> 색 탭의 ★ LOW·HIGH에 넣기", "실행해서 공에 네모가 그려지는지, 공을 손으로 가리면 사라지는지 보기", "불을 끄거나 창가로 옮겨 보고 안 되면 V 최소를 낮추기"],
+      code: [["클릭해서 HSV 알아보기", P_HSV_PICK]],
+      chk: ["내 공의 HSV 범위를 적었다", "공에만 네모가 그려진다"],
+      more: ["다른 색 공으로 범위를 하나 더 찾기", "빨강 공은 H가 0 근처와 179 근처 둘로 나뉘는 것 확인"],
+      stuck: [["배경도 하얗게 잡힘", "S 최소를 올리세요. 회색·흰색 벽은 채도(S)가 낮습니다."], ["공이 구멍 난 것처럼 잡힘", "V 최소를 낮추세요. 그림자 진 쪽이 어둡습니다."]] },
+    { goal: "공이 화면 오른쪽에 있으면 카메라가 오른쪽으로 도는 원리를 알고, 실제로 따라가게 한다.",
+      steps: ["위 <a href='#d2-track'>따라가기 그림</a>에서 「오차 = 공 위치 − 화면 가운데」 읽기", "예제 색 코드에서 <code>pan -= DIR_PAN * K * (cx - w / 2)</code> 줄을 찾아 말로 풀기: 「오른쪽으로 벗어난 만큼 팬 각도를 조금 바꾼다」", "아두이노는 예제 아두이노 코드 그대로, 파이썬 색 코드의 ★ PORT를 장치 관리자에서 본 COM 번호로", "실행하고 공을 천천히 좌우로 움직이기", "반대로 도망가면 ★ DIR_PAN을 −1로. 위아래도 같은 방법으로 DIR_TILT"],
+      chk: ["카메라가 공을 좌우로 따라간다", "위아래도 따라간다", "DIR이 왜 필요한지 설명했다"],
+      more: ["공을 빨리 움직이면 언제 놓치는지 관찰"],
+      stuck: [["포트를 열 수 없음", "아두이노 IDE의 시리얼 모니터가 열려 있으면 닫으세요. 포트는 한 프로그램만 씁니다."]] },
+    { goal: "속도 숫자 K를 바꾸며 「작으면 느림, 크면 떨림」을 직접 보고 표로 남긴다.",
+      steps: ["먼저 <a href='#d2-track'>그림</a>에서 「너무 작게 / 알맞게 / 너무 크게」를 눌러 모양 보기", "★ K를 0.01, 0.03, 0.05, 0.1, 0.2로 바꿔 가며 실행", "매번 공을 화면 끝에 두고 시작해서 가운데까지 몇 초인지(짝이 셈), 떨리는지 표에 적기", "우리 팀의 「알맞은 K」를 고르고 이유 한 줄"],
+      pred: [["K 0.01", "느리게 따라감"], ["K 0.2", "지나쳤다 돌아오기를 반복하며 떨림"]],
+      chk: ["K 다섯 개의 표를 채웠다", "팀의 K를 골랐다"],
+      more: ["그림에서 「카메라 지연」을 늘리면 같은 K에서도 떨리는 것 보기 → YOLO가 느릴 때 K를 줄이는 이유"],
+      stuck: [["어떤 K에서도 떨림", "공을 움직이지 말고 가만히 두고 보세요. 그래도 떨리면 전원(GND 공통)부터 확인."]] },
+    { goal: "AI가 써 준 코드도 사람이 숫자를 확인해야 한다는 것을 직접 틀린 곳을 찾으며 느낀다.",
+      steps: ["아래 코드는 이 사이트가 일부러 틀리게 만든 「챗봇 코드」입니다. 이틀 동안 배운 숫자와 비교", "힌트: 거리 계산식, 서보 각도 범위, 양쪽 보율, OpenCV H 범위", "찾은 곳마다 「왜 틀렸나」를 오늘 본 문서 숫자로 적기 (세 개 이상)"],
+      code: [["틀린 곳 찾기", AI_BUGGY]],
+      ans: "ai",
+      chk: ["틀린 곳 세 개 이상을 이유와 함께 적었다"],
+      more: ["8개 모두 찾기"],
+      stuck: [] },
+    { goal: "학습된 YOLO가 사람·컵을 찾는 화면을 보고, 신뢰도(conf)의 뜻을 안다.",
+      steps: ["위 <a href='#d3-yolo'>YOLO 그림</a>에서 conf 문턱을 0.10·0.25·0.80으로 옮기며 상자 수 보기", "<a href='#code'>예제 코드</a> YOLO 탭을 그대로 실행하되, 처음엔 아두이노 없이 화면만 보기 (ser 두 줄 앞에 #)", "카메라 앞에 컵·병·사람을 두고 이름과 숫자(신뢰도)를 읽어 표에 적기", "★ CONF를 0.25 → 0.8로 바꾸면 상자가 어떻게 되는지 예상하고 확인", "★ TARGET을 41(컵) → 0(사람) → 39(병)"],
+      pred: [["CONF 0.8", "확실한 것만 남아 상자가 줄어듦"], ["CONF 0.1", "없는 것도 잡힘"]],
+      chk: ["물체 세 개의 신뢰도를 적었다", "CONF를 바꿔 차이를 봤다"],
+      more: ["컵을 반쯤 가리거나 멀리 두면 신뢰도가 어떻게 되는지"],
+      stuck: [["처음 실행이 오래 걸림", "모델 파일을 내려받는 중입니다. 실습 전 미리 한 번 실행해 두세요."]] },
+    { goal: "색 대신 YOLO가 찾은 물체를 카메라가 따라가게 한다.",
+      steps: ["아두이노는 어제 코드 그대로, 파이썬은 예제 YOLO 코드 (ser 줄의 # 다시 지우기)", "★ PORT, TARGET 41, CONF 0.5, K 0.04로 실행하고 컵을 천천히 움직이기", "어제 색 따라가기보다 느리면 ★ K를 0.02로 줄이기", "색 따라가기와 비교표: 빠르기, 조명에 강한가, 다른 물체에 속는가"],
+      chk: ["컵을 따라간다", "비교표를 채웠다"],
+      more: ["사람(0)을 따라가게 바꾸기"],
+      stuck: [["많이 떨림", "YOLO가 한 장 처리하는 데 시간이 걸려서입니다. K를 줄이세요."]] },
+    { goal: "컵을 따라가다 가까워지면 부저가 울리는 팀 장치를 완성한다.",
+      steps: ["역할 나누기: 한 명은 아두이노(아래 코드), 한 명은 파이썬(예제 YOLO 코드)", "거리센서를 카메라 바로 아래(같은 방향)에 붙이기", "아래 미션 코드를 올리고 ★ 안전 각도·NEAR_CM·PITCH를 우리 값으로", "파이썬 실행 → 컵을 따라가는지 → 컵을 가까이 대면 울리는지", "팀 선택 미션 하나 더: ① 사람을 따라가기 ② 병을 찾으면 LED ③ 가까우면 고개를 끄덕이기"],
+      code: [["팀 미션 아두이노", C_MISSION_N]],
+      chk: ["따라가기와 부저가 함께 된다", "★ 숫자를 우리 값으로 바꿨다", "선택 미션 하나를 해 봤다"],
+      more: ["부저 대신 LED 깜빡이기를 거리마다 다르게"],
+      stuck: [["따라가기가 끊기며 멈칫멈칫", "거리 재는 데 매번 수십 ms가 걸려서입니다. 정상 범위이며, 신경 쓰이면 K를 조금 올리세요."]] },
+    { goal: "우리 장치를 시연하고 3일 동안 바꾼 숫자와 이유를 발표한다.",
+      steps: ["2분 시연: 컵 따라가기 → 가까이 대기 → 부저", "3분 발표 틀: ① 우리 장치가 보는 것·판단·움직이는 것 ② 바꾼 ★ 숫자 세 개와 이유(K, CONF, NEAR_CM 등) ③ 막혔던 일 하나와 고친 방법 ④ 더 시간이 있으면 할 것", "다른 팀 발표에서 「좋았던 숫자 선택」 하나씩 적기"],
+      chk: ["발표 네 칸을 채웠다"],
+      more: [],
+      stuck: [] }
+  ]
+},
+C: {
+  name: "C를 아는 학생",
+  intro: `<p><b>이 갈래의 방식</b> 같은 장치를 만들되, 완성 코드를 받는 대신 <b>요구 사항 → 뼈대(TODO) → 직접 작성 → 측정</b> 순서로 갑니다. 정답은 접어 두었으니 다 쓴 뒤에 펼치세요. 핵심 주제는 <code>delay()</code> 없는 비차단 시간 관리(<code>millis()</code>), 상태 기계(<code>enum</code>·<code>switch</code>), 시리얼 줄 직접 해석, 센서 잡음 거르기, 비례 제어, 그리고 숫자로 재기(fps·응답 시간)입니다.</p>
+  <p><b>2인 1팀 역할</b> 한 명은 아두이노, 한 명은 파이썬을 맡고 날마다 바꿉니다. 둘 사이의 「약속」(시리얼 형식)을 먼저 글로 정합니다.</p>
+  <p class="meta">${PINS}</p>`,
+  s: [
+    { goal: "아두이노 스케치가 C++이고 main()이 숨겨져 있음을 확인하고, loop가 1초에 몇 번 도는지 잰다.",
+      steps: ["시연을 보고, 장치를 「입력 → 판단 → 출력」과 그 사이 통신(USB 시리얼)으로 블록도 그리기", "아두이노 코어의 main()은 <code>init()</code> → <code>setup()</code> 한 번 → <code>for(;;) loop()</code> 구조(ArduinoCore-avr main.cpp). 그래서 loop 안에서 오래 멈추면 장치 전체가 멈춘다", "아래 코드로 빈 loop의 회전 수를 재고, <code>delay(10)</code>을 넣으면 얼마가 되는지 예상 → 측정", "<code>now - last &gt;= 1000</code> 처럼 뺄셈으로 비교하는 이유 적기 (millis는 unsigned long, 약 50일 뒤 0으로 돌아감)"],
+      code: [["loop 회전 수 재기", K_LOOPRATE]],
+      chk: ["빈 loop와 delay(10) loop의 회전 수를 적었다", "뺄셈 비교가 넘침에도 맞는 이유를 설명했다"],
+      more: ["<code>Serial.println</code>이 들어간 loop는 얼마나 느려지는지 재기"],
+      stuck: [] },
+    { goal: "delay 없이 LED를 깜빡이며 동시에 버튼을 읽는다. 에지 검출과 떨림(바운스) 거르기를 직접 짠다.",
+      steps: ["회로: LED 7번(저항 직렬), 버튼 2번–GND, <code>INPUT_PULLUP</code>(안 누름 HIGH, 누름 LOW)", "먼저 delay로 깜빡이며 버튼을 읽으면 왜 반응이 늦는지 짝에게 설명", "아래 뼈대의 TODO 두 개 채우기: 상태가 바뀐 순간(HIGH→LOW)만 세기, 30 ms 동안 그대로일 때만 인정", "디바운스를 빼고 버튼을 20번 눌러 토글이 몇 번 되는지 세어 비교"],
+      code: [["뼈대", K_BLINK_SKEL]],
+      ans: [["정답", K_BLINK_ANS]],
+      chk: ["깜빡이는 중에도 버튼이 바로 먹힌다", "디바운스 있음/없음 비교 숫자를 적었다"],
+      more: ["길게 누르기(1초 이상)를 따로 알아채 깜빡임 빠르기를 바꾸기"],
+      stuck: [["토글이 두 번씩 됨", "누른 순간과 뗀 순간을 모두 세고 있는지 보세요. stable이 LOW가 될 때만 세야 합니다."]] },
+    { goal: "Servo 라이브러리의 펄스 숫자를 확인하고, 목표까지 정해진 속도로만 가는 비차단 moveTo를 만든다.",
+      steps: ["<a href='#d1-servo'>서보 그림</a>으로 write(각도)와 펄스 폭(기본 544~2400 µs, 20 ms 주기)의 관계 확인", "<code>writeMicroseconds(1500)</code>과 <code>write(90)</code>이 같은 자리인지 실험", "아래 뼈대의 update() 채우기: 흐른 시간 × 속도만큼만 이동", "DEG_PER_S를 30, 90, 600으로 바꿔 30→150 이동 시간을 재고 계산값(120°÷속도)과 비교", "왜 팬틸트에는 이런 속도 제한이 필요한지 적기 (급히 돌면 카메라 화면이 흔들려 다음 검출이 나빠짐)"],
+      code: [["뼈대", K_SERVO_SKEL]],
+      ans: [["정답", K_SERVO_ANS]],
+      chk: ["세 속도의 측정 시간이 계산과 가깝다", "loop에 delay가 없다"],
+      more: ["가속·감속(처음과 끝은 천천히)으로 바꾸기"],
+      stuck: [["600°/s로 해도 더 빨라지지 않음", "서보 자체 속도 한계입니다. MG90S는 4.8 V에서 60°에 0.10초입니다."]] },
+    { goal: "거리센서 값을 함수로 감싸고, 이동평균과 히스테리시스로 잡음과 켜짐·꺼짐 떨림을 없앤다.",
+      steps: ["회로: Trig 4번, Echo 5번, 부저 8번. tone()은 3·11번 PWM을 방해하므로 부저·LED 핀 선택 주의(Arduino tone 문서)", "pulseIn은 제한 시간이 없으면 1초까지 기다리고, 못 받으면 0을 돌려준다(Arduino pulseIn 문서) → 30000 µs를 주고 0이면 -1", "아래 뼈대의 TODO 세 개 채우기", "시리얼 플로터로 raw와 avg 두 줄을 비교, 손을 기준 거리 근처에서 흔들며 부저가 덜덜 끊기지 않는지 확인", "ON 15 / OFF 20 대신 ON=OFF=15로 바꿔 떨림이 생기는 것 확인"],
+      code: [["뼈대", K_SONAR_SKEL]],
+      ans: [["정답", K_SONAR_ANS]],
+      chk: ["못 잰 값(-1)이 평균에 들어가지 않는다", "히스테리시스 있음/없음 차이를 봤다"],
+      more: ["이동평균 대신 중앙값(5개 정렬 후 가운데)으로 바꾸고 튀는 값에 어느 쪽이 강한지 비교"],
+      stuck: [] },
+    { goal: "parseInt에 기대지 않고 한 줄을 직접 모아 해석하는 파서를 만든다. 틀린 줄은 거부한다.",
+      steps: ["약속 정하기: PC → 아두이노 <code>팬,틸트\\n</code> (10~170 정수), 아두이노 → PC <code>OK p t</code> 또는 <code>ERR</code>", "parseInt는 제한 시간(기본 1초)이 지나면 0을 돌려준다(Arduino parseInt 문서). 0이 「정말 0」인지 「시간 초과」인지 구분이 안 되는 문제를 적기", "아래 뼈대의 parse()와 loop() 채우기 (strtol 사용, 넘친 줄은 버리기)", "시험: <code>90,90</code> <code>10,170</code> <code>200,90</code> <code>90</code> <code>90,abc</code> <code>,90</code> 와 아주 긴 줄", "시리얼 모니터 줄 끝을 Both NL &amp; CR로 바꿔도 되는지 확인 ('\\r' 무시)"],
+      code: [["뼈대", K_PARSE_SKEL]],
+      ans: [["정답", K_PARSE_ANS]],
+      chk: ["시험 줄 7개가 모두 기대대로 OK/ERR", "버퍼 넘침에도 다음 줄은 정상"],
+      more: ["체크섬 붙이기: <code>p,t,*합</code> 형식으로 바꾸고 합이 틀리면 ERR"],
+      stuck: [] },
+    { goal: "지금까지 만든 함수를 상태 기계로 묶어 「가까이 오면 돌고, 2초 머문 뒤 천천히 돌아오는」 장치를 만든다.",
+      steps: ["상태 그림부터: IDLE → TURN → HOLD → BACK → IDLE, 화살표마다 조건 적기", "아래 코드처럼 <code>enum</code>과 <code>switch</code>로, 상태에 들어간 시각을 기록해 시간 조건 만들기", "BACK 도중에 다시 가까워지면 어떻게 할지 팀이 정해 코드에 넣기"],
+      code: [["상태 기계 틀", K_MISSION1]],
+      chk: ["delay 없이 네 상태가 돈다", "BACK 중 재진입 규칙을 정했다"],
+      more: [],
+      stuck: [] },
+    { goal: "팬틸트를 조립하고, 보정 스케치로 안전 각도를 찾아 펌웨어에 상수로 넣는다.",
+      steps: ["조립 전 두 서보를 90°로 두고 혼 끼우기. 서보 전원은 5 V 2 A 어댑터, GND는 아두이노와 공통(Servo 문서)", "아래 보정 스케치로 a/d/w/s를 눌러 부딪히기 직전 각도를 찾기 (시리얼 모니터에서 글자 하나씩 보내기)", "찾은 값을 1일차 파서의 범위 검사에 넣기. 파이썬이 범위를 지키더라도 <b>장치 쪽에서 한 번 더</b> 막는 이유 적기", "파서 + 천천히 가기 + 두 서보를 합친 「팬틸트 펌웨어 v1」 완성"],
+      code: [["보정 스케치", K_CALIB]],
+      chk: ["팬·틸트 최소·최대를 찾았다", "펌웨어 v1이 OK/ERR로 답한다"],
+      more: ["범위를 EEPROM에 저장해 다시 켜도 남게"],
+      stuck: [] },
+    { goal: "파이썬으로 카메라 fps와 해상도를 재고, 아두이노 펌웨어와 주고받기를 시험한다.",
+      steps: ["C와 다른 점: 타입 선언 없음, 들여쓰기가 블록, <code>f\"{x}\"</code> 문자열", "아래 코드를 실행해 fps·해상도를 적기. 포트를 열면 보드가 다시 시작하므로 2초 기다리는 이유 확인", "<code>ser.readline()</code>이 펌웨어의 OK 줄을 받는지 확인. timeout=0.1이면 답이 늦을 때 빈 바이트가 오는 것도 확인", "<code>time.perf_counter()</code>로 카메라 한 장 읽는 시간을 따로 재기"],
+      code: [["fps·해상도·시리얼 시험", K_PY_CAM]],
+      chk: ["fps와 해상도를 적었다", "OK 답을 받았다"],
+      more: ["<code>cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)</code>로 해상도를 바꾸고 fps 비교"],
+      stuck: [] },
+    { goal: "색 마스크에서 공의 중심을 찾는 함수를 직접 짠다 (잡음 제거·가장 큰 덩어리·무게중심).",
+      steps: ["<a href='#d2-color'>HSV 그림</a>으로 범위 감 잡기 (H 0~179, S·V 0~255)", "왼쪽 갈래의 「클릭해서 HSV 알아보기」 도구로 공 값 재기 (C를 모르는 학생 탭 2일차에 있음)", "아래 뼈대의 TODO 네 개 채우기", "빨강 공이면 범위 두 개를 합치는 red_mask 사용", "잡음 제거 전후의 마스크를 나란히 띄워 비교"],
+      code: [["뼈대", K_PY_COLOR_SKEL]],
+      ans: [["정답", K_PY_COLOR_ANS]],
+      chk: ["공 중심에 점이 찍힌다", "작은 점 잡음이 사라졌다"],
+      more: ["원형도(4π·넓이/둘레²)로 공이 아닌 덩어리 거르기"],
+      stuck: [] },
+    { goal: "비례 제어로 따라가기를 Tracker 클래스로 만든다. 데드존·각도 자르기·바뀔 때만 보내기.",
+      steps: ["오차 e = 중심 − 화면 가운데, 새 각도 = 각도 − K·e (비례 제어, P 제어)", "아래 뼈대의 TODO 세 개 채우기, 앞의 find_ball과 합치기", "데드존 0 / 10 / 30 px에서 가운데 근처 떨림 비교", "「바뀔 때만 보내기」를 끄고 켜서 펌웨어가 받는 줄 수(초당)를 비교"],
+      code: [["뼈대", K_PY_TRACK_SKEL]],
+      ans: [["정답", K_PY_TRACK_ANS]],
+      chk: ["좌우·상하로 따라간다", "데드존 비교를 적었다"],
+      more: ["거꾸로 따라가면 dir_pan만 -1로: 코드 안쪽을 고치지 않고 생성자 인자로 해결되는지 확인"],
+      stuck: [] },
+    { goal: "게인 실험을 숫자로 기록하고, 카메라 지연과 떨림의 관계를 설명한다.",
+      steps: ["아래 기록 코드를 Tracker 반복문에 붙여 K마다 CSV 저장", "K 0.01·0.03·0.05·0.1·0.2에서, 공을 화면 끝에 두고 시작해 |오차|가 처음 20 px 안에 든 시각과 그 뒤 부호가 바뀐 횟수를 표로", "<a href='#d2-track'>따라가기 그림</a>에서 지연을 0→6장으로 늘리며 같은 K가 떨리기 시작하는 것을 확인하고, 내가 잰 fps와 연결해 설명", "팀 K 결정 + 근거 숫자"],
+      code: [["기록 코드", K_PY_LOG]],
+      chk: ["K 다섯 개의 두 숫자를 표로 만들었다", "지연과 떨림의 관계를 한 문단으로 썼다"],
+      more: ["오차 변화량을 더하는 D 항(K_d·Δe)을 넣고 같은 표로 비교"],
+      stuck: [] },
+    { goal: "AI가 써 준 코드를 문서 숫자로 검산한다. 틀린 곳을 모두 찾고 근거를 단다.",
+      steps: ["아래는 이 사이트가 일부러 틀리게 만든 코드. 힌트 없이 전부 찾기 (8곳)", "찾은 곳마다 근거 문서 이름(데이터시트·Arduino 문서·OpenCV 문서)과 고친 줄", "「컴파일은 되지만 틀린」 것과 「돌리면 바로 드러나는」 것으로 나누기"],
+      code: [["틀린 곳 찾기", AI_BUGGY]],
+      ans: "ai",
+      chk: ["8곳을 근거와 함께 찾았다", "두 종류로 나눴다"],
+      more: [],
+      stuck: [] },
+    { goal: "YOLO 결과(상자·신뢰도·종류)를 숫자로 꺼내 보고, 모델 크기·입력 크기와 속도를 잰다.",
+      steps: ["<a href='#d3-yolo'>YOLO 그림</a>으로 conf 문턱과 classes 거르기 확인 (conf 기본 0.25)", "아래 코드로 boxes.xyxy, conf, cls를 출력하고 model.names로 이름 확인 (COCO 0 person, 39 bottle, 41 cup)", "imgsz 640 / 320 에서 fps 비교, 작은 컵을 멀리 두고 검출되는지 비교", "같은 종류가 여러 개일 때 하나를 고르는 세 규칙을 함수로 만들고, 컵 두 개를 두고 차이 관찰"],
+      code: [["결과 꺼내기", K_PY_YOLO], ["하나 고르기", K_PY_PICK]],
+      chk: ["fps 두 개와 검출 차이를 적었다", "세 규칙 중 우리 규칙을 고르고 이유를 썼다"],
+      more: ["<a href='#modelTable'>모델 표</a>의 n·s 모델을 바꿔 fps 비교"],
+      stuck: [] },
+    { goal: "2일차 Tracker를 그대로 재사용해 YOLO 따라가기를 만들고, 못 찾은 장 수와 아두이노 보고를 함께 다룬다.",
+      steps: ["아래 코드처럼 find_ball 자리에 YOLO + pick 넣기 (Tracker는 고치지 않음)", "<code>timeout=0</code>과 <code>in_waiting</code>으로 아두이노 줄을 기다리지 않고 읽기", "잰 fps로 K를 다시 정하기 (fps가 낮을수록 K를 줄임 → 어제 지연 실험과 연결)", "물체를 가렸다 보였을 때 lost 수와 카메라 동작 관찰"],
+      code: [["YOLO 따라가기", K_PY_YOLO_TRACK]],
+      chk: ["Tracker를 고치지 않고 재사용했다", "아두이노 보고 줄이 화면에 찍힌다"],
+      more: ["lost가 길면 파이썬이 <code>SEARCH\\n</code>을 보내는 방식과, 아두이노가 스스로 판단하는 방식(다음 세션)의 장단점 비교"],
+      stuck: [] },
+    { goal: "아두이노 상태 기계(TRACK·LOST·SEARCH + NEAR 부저)를 완성하고 파이썬과 합쳐 팀 장치를 만든다.",
+      steps: ["상태 그림과 시간 조건을 위 <a href='#d3-mission'>팀 미션 그림</a>과 비교해 팀 버전으로 그리기", "아래 뼈대의 TODO 네 개 채우기 (1일차 readCm·average, 2일차 파서·천천히 가기 재사용)", "시험 계획을 먼저 쓰고 실행: 파이썬 끄기 → 1초 뒤 LOST, 3초 뒤 SEARCH / 컵 다시 보이기 → TRACK / 15 cm 안 → 부저", "보고 줄(D,거리,상태)을 파이썬 화면에 글자로 겹쳐 그리기"],
+      code: [["뼈대", K_FSM_SKEL]],
+      ans: [["정답 (TODO 부분)", K_FSM_ANS]],
+      chk: ["시험 계획의 모든 항목이 통과", "loop에 delay가 없다"],
+      more: ["SEARCH 중 YOLO가 다시 찾으면 그 각도에서 바로 TRACK으로 (파이썬이 현재 각도를 알아야 함: 보고 줄에 각도 추가)"],
+      stuck: [["SEARCH와 TRACK이 번갈아 깜빡임", "명령이 드문드문 오는 것입니다. 파이썬의 「바뀔 때만 보내기」 때문에 물체가 가만히 있으면 명령이 끊깁니다. 최소 0.3초마다 한 번은 보내게 하세요."]] },
+    { goal: "시연과 함께 설계와 측정 숫자를 발표한다.",
+      steps: ["2분 시연: 따라가기 → 가리기(LOST→SEARCH) → 다시 찾기 → 가까이(부저)", "4분 발표 틀: ① 블록도와 시리얼 약속 ② 상태 그림 ③ 측정 표(loop 회전 수, 카메라 fps, YOLO fps, 팀 K와 근거) ④ AI 코드 검산에서 찾은 것 중 실제로 우리도 실수한 것 ⑤ 다음에 고칠 것", "다른 팀 코드 한 파일을 바꿔 읽고 질문 하나씩"],
+      chk: ["측정 표에 숫자 네 개 이상", "상태 그림과 실제 동작이 같다"],
+      more: [],
+      stuck: [] }
+  ]
+}};
+
+let track = "N", day = 0;
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function render() {
+  const T = TR[track];
+  q("#trackIntro").innerHTML = T.intro + (T.read ? `<div class="readtbl"><b>코드 읽는 법 (이것만 알면 됨)</b><table class="t">${T.read.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table></div>` : "");
+  [...q("#dayTabs").children].forEach((b, i) => b.classList.toggle("on", i === day));
+  [...q("#trackTabs").children].forEach(b => b.classList.toggle("on", b.dataset.k === track));
+  const codes = [];
+  const pre = (c, cap) => { codes.push(c); return `${cap ? `<p class="cc">${cap}</p>` : ""}<pre data-copy><code data-i="${codes.length - 1}"></code></pre>`; };
+  let n = 0, h = `<p class="dayhead"><span class="day">${DAYS[day][0]}</span>${DAYS[day][1]} · ${DAYS[day][2]}</p>`;
+  SESS.forEach(([d, title, hrs], i) => {
+    if (d !== day) return;
+    n++;
+    const s = T.s[i];
+    h += `<div class="sess"><h3><span class="hrs">${hrs}</span>${DAYS[day][0]} ${n}교시 · ${title}</h3>`;
+    h += `<p class="goal"><b>목표</b>${s.goal}</p><h4>순서</h4><ol>${s.steps.map(x => `<li>${x}</li>`).join("")}</ol>`;
+    (s.code || []).forEach(([cap, c]) => h += pre(c, "코드 · " + cap));
+    if (s.pred) h += `<details><summary>예상 적기 → 올린 뒤 펼쳐서 맞춰 보기</summary><table class="t">${s.pred.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table></details>`;
+    if (s.ans === "ai") h += `<details><summary>찾을 곳 8개 펼치기</summary><table class="t">${AI_ANSWERS.map((r, k) => `<tr><td>${k + 1}. ${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table></details>`;
+    else (s.ans || []).forEach(([cap, c]) => { h += `<details><summary>${cap} 펼치기 (다 쓴 뒤에)</summary>${pre(c)}</details>`; });
+    if (s.chk.length) h += `<h4>다 됐는지 확인</h4><ul class="chk">${s.chk.map(x => `<li><label><input type="checkbox"> ${x}</label></li>`).join("")}</ul>`;
+    if (s.more.length) h += `<h4>더 해 보기</h4><ul>${s.more.map(x => `<li>${x}</li>`).join("")}</ul>`;
+    s.stuck.forEach(([a, b]) => h += `<div class="pit"><b>막히면: ${a}</b>${b}</div>`);
+    h += `</div>`;
+  });
+  const out = q("#trackOut");
+  out.innerHTML = h;
+  out.querySelectorAll("code[data-i]").forEach(c => c.textContent = codes[+c.dataset.i]);
+  out.querySelectorAll("pre[data-copy]").forEach(p => {
+    const b = document.createElement("button"); b.className = "copy"; b.textContent = "복사";
+    b.onclick = async () => { try { await navigator.clipboard.writeText(p.querySelector("code").innerText); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch { b.textContent = "복사 안 됨"; } };
+    p.append(b);
+  });
+}
+q("#trackTabs").onclick = e => { const b = e.target.closest("button"); if (b) { track = b.dataset.k; render(); } };
+q("#dayTabs").onclick = e => { const b = e.target.closest("button"); if (b) { day = +b.dataset.d; render(); q("#dayTabs").scrollIntoView({block: "start", behavior: still ? "auto" : "smooth"}); } };
+render();
 }
 
 </script>
