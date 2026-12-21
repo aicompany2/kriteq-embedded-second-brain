@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreeRTOS (태스크·큐·뮤텍스·인터럽트 우선순위) · 임베디드 주제 학습 · STM32F4</title>
+<meta name="description" content="STM32F407에서 FreeRTOS 커널이 태스크를 고르는 규칙, 큐, 뮤텍스와 우선순위 역전, Cortex-M 인터럽트 우선순위, 힙과 스택을 FreeRTOS 커널 책·커널 소스·RM0090·PM0214 값으로 확인하며 직접 움직여 보는 쪽">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--navy:#0a2242;--teal:#00b8bb;--tdk:light-dark(#00797b,#45d9db);--bg:light-dark(#fff,#0b1626);--panel:light-dark(#f3f7fa,#12233a);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9fb0c2);--line:light-dark(#d9e3ec,#24384f);--warn:light-dark(#fff6e3,#2e2714);--bad:#d9483b;--good:light-dark(#0f8a5f,#4fd39e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif;line-height:1.2}
+h2{font-size:24px;margin:40px 0 10px;scroll-margin-top:80px}
+h3{font-size:18px;margin:22px 0 6px}
+a{color:var(--tdk)}
+code,pre,.mono{font-family:"IBM Plex Mono",monospace}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:#0d1b2a;color:#dbe7f3;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
+pre .c{color:#7fd6c8}
+.brainbox{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#b8e6e6,#1f5a5c);background:light-dark(#effafa,#0f2a30);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.brainbox b{color:var(--tdk)}
+.cite{font-size:12px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.anim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.anim svg{width:100%;height:auto;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctrl button.on{background:var(--teal);color:#04222a;border-color:var(--teal)}
+.cap{font-size:15px;min-height:48px;margin-top:8px}
+.bit{transition:fill .25s}
+input,select,button{font:inherit;font-size:16px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.brand b{font:700 19px "Space Grotesk",sans-serif}
+.brand span{font-size:13px;color:#a9c3d9}
+.search{flex:1;position:relative;min-width:240px}
+.search input{background:#13345c;border-color:#24507f;color:#fff}
+.search input::placeholder{color:#a9c3d9}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:60vh;overflow:auto}
+.results a{display:block;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.results a:hover,.results a.sel{background:var(--panel)}
+.results small{display:block;color:var(--muted)}
+.chip{font-size:13px;color:#a9c3d9}
+.hero{background:var(--navy);color:#fff;padding:36px 0 44px}
+.hero h1{font-size:clamp(30px,4.5vw,48px);margin:0 0 10px}
+.hero p{color:#c9dbea;max-width:720px;margin:0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:26px}
+.topic{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:18px;text-decoration:none;background:#13345c;color:#fff;border:1px solid #24507f;min-height:150px}
+.topic:hover{border-color:var(--teal)}
+.topic b{font:700 21px "Space Grotesk","IBM Plex Sans KR",sans-serif}
+.topic span{color:#c9dbea;font-size:14px}
+.topic i{font-style:normal;margin-top:auto;font-size:13px;color:#7ff0f1}
+.topic.soon{opacity:.55;pointer-events:none}
+.topic.soon i{color:#a9c3d9}
+.intents{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.intents a{color:#fff;background:transparent;border:1px solid #3a6493;border-radius:20px;padding:5px 12px;text-decoration:none;font-size:14px}
+.intents a:hover{border-color:var(--teal)}
+.page{display:none}.page.on{display:block}
+.thead{background:var(--navy);color:#fff;padding:26px 0 0}
+.thead h1{font-size:clamp(28px,4vw,42px);margin:4px 0 6px}
+.thead p{color:#c9dbea;max-width:760px;margin:0 0 14px}
+.crumb{color:#a9c3d9;font-size:14px}.crumb a{color:#a9c3d9}
+.toc{display:flex;gap:4px;overflow-x:auto}
+.toc a{flex:none;color:#c9dbea;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-size:15px}
+.toc a:hover{background:#13345c}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{background:var(--panel);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#04222a;font-weight:700;display:grid;place-items:center}
+.steps b{display:block}
+.pit{background:var(--warn);border-left:4px solid #e0a020;border-radius:8px;padding:10px 14px;margin:10px 0}
+.pit b{display:block}
+.calc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--muted)}
+.checks{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.checks li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+.verdict{font:700 18px "Space Grotesk",sans-serif;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700}
+.scroll{overflow-x:auto}
+.src{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+.copy{position:absolute;top:8px;right:8px;min-height:30px;font-size:12px;background:#13345c;color:#fff;border-color:#24507f}
+.flash{animation:fl 2s ease-out}
+@keyframes fl{0%{background:light-dark(#c9f3f3,#164a50)}100%{background:transparent}}
+.dl{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9a8f5;color:light-dark(#5a3fd6,#c4b5ff);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px;background:transparent}
+footer{background:var(--navy);color:#a9c3d9;padding:26px 0;font-size:14px;margin-top:50px}
+footer a{color:#c9dbea}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.chipscroll{overflow-x:auto}.chipscroll svg{min-width:820px;display:block}.chiphint{display:none;text-align:center}@media(max-width:820px){.chiphint{display:block}}
+.homefab{position:fixed;right:16px;bottom:16px;z-index:30;background:#00b8bb;color:#04222a;font-weight:700;font-size:15px;text-decoration:none;border-radius:999px;padding:11px 18px;box-shadow:0 6px 18px rgba(0,0,0,.28)}.homefab:hover{background:#19d3d6}.homefab[hidden]{display:none}
+
+.navs{display:flex;gap:12px;font-size:14px;flex-wrap:wrap}.navs a{color:#c9dbea;text-decoration:none}.navs a.here{color:#7ff0f1;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.fact{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fact .q{font-weight:700}.fact .v{font:700 20px "Space Grotesk",sans-serif;margin:4px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:12px}
+.res div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}.res b{display:block;font:700 18px "Space Grotesk",sans-serif}
+table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}table.t th{background:var(--panel)}
+.flow{stroke-dasharray:6 10;animation:flw .5s linear infinite}@keyframes flw{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion: reduce){.flow{animation:none}}
+.glow{filter:drop-shadow(0 0 6px #00b8bb)}
+
+input[type=range]{min-height:0;padding:0}
+.wrap li,.pit{overflow-wrap:anywhere}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-top:6px}.lg span{display:inline-flex;align-items:center;gap:5px}.lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.ok{color:#2fae7a;font-weight:700}.bad{color:#e0604a;font-weight:700}
+.prio{font:700 28px "Space Grotesk",sans-serif}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a><nav class="navs"><a href="../#clock">클럭</a><a href="../#core">CPU 코어</a><a href="../#gpio">GPIO</a><a href="../irq/">인터럽트</a><a href="../uart/">UART</a><a href="../timer/">타이머</a><a href="../dma/">DMA</a><a href="../adc/">ADC</a><a href="../i2c/">I2C</a><a href="../spi/">SPI</a><a href="../can/">CAN</a><a href="../rtc/">RTC·워치독</a><a href="../usb/">USB</a><a href="../power/">저전력</a><a href="../ethernet/">이더넷</a><a href="../esp8266/">ESP8266</a><a href="../freertos/" class=here>FreeRTOS</a><a href="../network_lcd/">네트워크 LCD</a><a href="../motor/">모터</a><a href="../course/">3일 실습</a><a href="../debug/">AI 코드 디버깅</a></nav></div></header><a class="homefab" href="../">☰ 주제 목록</a>
+<div class="thead"><div class="wrap">
+  <div class="crumb"><a href="../">주제</a> › FreeRTOS</div>
+  <h1>FreeRTOS: 여러 일을 한 CPU에 나눠 주는 규칙</h1>
+  <p>STM32F407의 Cortex-M4 코어는 한 번에 한 가지 명령 흐름만 돌립니다. FreeRTOS 커널은 일을 <b>태스크</b>로 나누고, 「지금 돌 수 있는 태스크 중 우선순위가 가장 높은 것」을 골라 CPU를 줍니다. 이 쪽은 그 규칙, 태스크끼리 데이터를 넘기는 큐, 자원을 지키는 뮤텍스, 인터럽트 우선순위, 메모리를 차례로 움직여 봅니다. 숫자와 이름은 FreeRTOS 커널 책(Mastering the FreeRTOS Real Time Kernel, GitHub판)·FreeRTOS 커널 소스·ST RM0090·DS8626·PM0214에서 절 번호와 쪽 번호와 함께 가져왔고, 그림·설명·코드는 이 사이트가 새로 만들었습니다. 이 규칙을 실제로 쓰는 예는 <a href="../network_lcd/">네트워크 LCD 쪽</a>에 있습니다.</p>
+  <nav class="toc"><a href="#why">왜 RTOS</a><a href="#states">태스크 상태</a><a href="#sched">스케줄링</a><a href="#queue">큐</a><a href="#mutex">뮤텍스·우선순위 역전</a><a href="#isr">인터럽트 우선순위</a><a href="#notify">태스크 알림</a><a href="#memory">힙·스택</a><a href="#pitfalls">자주 틀리는 것</a><a href="#sources">출처</a></nav>
+</div></div>
+
+<div class="wrap">
+  <h2 id="why">왜 RTOS인가: 큰 while 문 하나 대신 태스크 여러 개</h2>
+  <p>RTOS 없이 짜면 <code>while(1)</code> 하나 안에서 「이더넷 봤나, Wi-Fi 봤나, LCD 썼나」를 돌아가며 확인합니다. 한 일이 오래 걸리면 다른 일이 모두 밀립니다. FreeRTOS에서는 일마다 태스크를 만들고(커널 책 4.2, 4.4), 기다릴 것이 없는 태스크만 CPU를 씁니다. 기다리는 태스크는 <b>Blocked</b> 상태가 되어 CPU 시간을 전혀 쓰지 않습니다(4.7.1). 커널 책은 RTOS를 쓰는 까닭으로 우선순위로 응답 시간을 정할 수 있고, 일을 나눠 따로 시험하기 쉽고, 기다리는 동안 CPU를 다른 일이나 저전력에 쓸 수 있다는 점을 듭니다(1.1.4).</p>
+  <div class="anim">
+    <svg id="whySvg" viewBox="0 0 1000 300" role="img" aria-label="큰 while 문은 LCD 쓰기가 끝날 때까지 이더넷 응답이 밀리고, RTOS에서는 이더넷 태스크가 LCD 태스크를 선점해 바로 응답하는 비교 그림"></svg>
+    <div class="cap" id="whyCap"></div>
+  </div>
+
+  <h2 id="states">태스크 상태 네 가지</h2>
+  <p>태스크는 <b>Running</b>(지금 CPU를 씀), <b>Ready</b>(돌 수 있지만 더 높은 우선순위 태스크가 돌고 있음), <b>Blocked</b>(시간이나 이벤트를 기다림), <b>Suspended</b>(<code>vTaskSuspend()</code>로 멈춤, <code>vTaskResume()</code>으로만 돌아옴) 중 하나입니다(커널 책 4.3, 4.7). 단일 코어에서 Running은 언제나 하나뿐입니다. 화살표를 눌러 어떤 API가 상태를 바꾸는지 보세요.</p>
+  <div class="anim">
+    <svg id="stSvg" viewBox="0 0 1000 360" role="img" aria-label="Running, Ready, Blocked, Suspended 네 상태와 그 사이를 잇는 API 화살표"></svg>
+    <div class="cap" id="stCap">화살표를 눌러 보세요.</div>
+  </div>
+
+  <h2 id="sched">스케줄링: 고정 우선순위 + 선점 + 시간 나누기</h2>
+  <p><code>configUSE_PREEMPTION = 1</code>, <code>configUSE_TIME_SLICING = 1</code>이면 「고정 우선순위 선점 + 시간 나누기」 방식입니다(커널 책 4.12.2~4.12.3). ① 더 높은 우선순위 태스크가 Ready가 되면 <b>그 즉시</b> 돌던 태스크를 밀어냅니다(틱을 기다리지 않음). ② 같은 우선순위 태스크가 여럿 Ready이면 <b>틱마다</b> 돌아가며 씁니다. 틱 주기는 <code>configTICK_RATE_HZ</code>로 정하고, 100 Hz면 한 조각이 10 ms입니다(4.6). 아래는 그 두 규칙만으로 그린 시간표입니다. <b>이 그림은 규칙을 따라 그린 흉내이고, 보드에서 잰 것이 아닙니다.</b></p>
+  <div class="calc">
+    <label>시간 나누기 <select id="sTs"><option value="1" selected>켬 (configUSE_TIME_SLICING 1)</option><option value="0">끔 (0)</option></select></label>
+    <label>높은 태스크 H가 깨어나는 주기 (틱) <input id="sPer" type="range" min="4" max="20" value="10"></label>
+    <label>H가 한 번에 하는 일 (틱) <input id="sWork" type="range" min="1" max="6" value="2"></label>
+    <div class="res" id="sRes"></div>
+  </div>
+  <div class="anim"><svg id="sSvg" viewBox="0 0 1000 250" role="img" aria-label="우선순위 2인 H와 우선순위 1인 A, B, 그리고 IDLE이 틱마다 CPU를 나눠 쓰는 시간표"></svg>
+    <div class="lg"><span><i style="background:#e0604a"></i>H (우선순위 2)</span><span><i style="background:#5a6fd6"></i>A (1)</span><span><i style="background:#2fae7a"></i>B (1)</span><span><i style="background:#8a9bb0"></i>IDLE (0)</span></div></div>
+
+  <h2 id="queue">큐: 값을 복사해서 넘기는 줄</h2>
+  <p>큐는 정해진 크기의 항목을 정해진 개수만큼 담는 FIFO입니다. <code>xQueueSend()</code>는 데이터를 <b>복사</b>해서 넣으므로 보낸 쪽은 바로 자기 버퍼를 다시 써도 됩니다(커널 책 5.2.1). 큐가 비었는데 읽으려 하면 읽는 태스크가, 꽉 찼는데 쓰려 하면 쓰는 태스크가 정한 시간까지 Blocked가 됩니다(5.2.3~5.2.4). 여러 태스크가 한 큐에 보내는 것은 흔한 방식입니다(5.4). 네트워크 LCD에서는 18바이트 메시지(출처 1바이트 + 글자 16 + 끝 0) 8칸짜리 큐 하나에 이더넷과 Wi-Fi가 보내고 LCD 태스크만 읽습니다.</p>
+  <div class="anim">
+    <svg id="qSvg" viewBox="0 0 1000 300" role="img" aria-label="ETH와 WIFI 태스크가 8칸 큐에 메시지를 넣고 LCD 태스크가 꺼내는 애니메이션"></svg>
+    <div class="ctrl"><button id="qEth">ETH가 보냄</button><button id="qWifi">WIFI가 보냄</button><button id="qBurst">둘이 5개씩 한꺼번에</button><button id="qSlow">LCD 멈춤/재개</button></div>
+    <div class="cap" id="qCap"></div>
+  </div>
+
+  <h2 id="mutex">뮤텍스와 우선순위 역전 (진짜 커널로 돌린 기록)</h2>
+  <p>LOW 태스크가 자원(예: I2C 버스)을 쥐고 있는데 HIGH가 그 자원을 원하면 HIGH는 기다려야 합니다. 이때 자원과 상관없는 MID가 깨어나 LOW를 밀어내면 HIGH는 MID가 끝날 때까지 하염없이 기다립니다. 이것이 <b>우선순위 역전</b>입니다(커널 책 8.3.2). FreeRTOS 뮤텍스에는 <b>우선순위 상속</b>이 있어, 자원을 쥔 LOW가 잠시 HIGH의 우선순위를 물려받습니다. 역전을 없애지는 않지만 기다리는 시간을 LOW의 남은 일로 묶어 둡니다(8.3.3). 바이너리 세마포어에는 상속이 없습니다.</p>
+  <p>아래 두 시간표는 <b>FreeRTOS 커널 소스를 PC(POSIX 포트)에서 그대로 돌려</b> 문맥 전환을 하나도 빼지 않고 기록한 것입니다. LOW는 틱 1에 자원을 쥐고 틱 31까지 일하고, HIGH는 틱 11에 자원을 요청하고, MID는 틱 16부터 60틱 동안 계산만 합니다(시간 값은 우리가 정함). 보드가 아니라 PC에서 돈 흉내지만, 어떤 태스크를 고를지는 실제 커널 코드가 정했습니다.</p>
+  <div class="ctrl" id="miTabs"><button data-m="semaphore" class="on">바이너리 세마포어 (상속 없음)</button><button data-m="mutex">뮤텍스 (상속 있음)</button></div>
+  <div class="anim"><svg id="miSvg" viewBox="0 0 1000 230" role="img" aria-label="우선순위 역전 실험의 태스크 시간표"></svg><div class="cap" id="miCap"></div></div>
+
+  <h2 id="isr">인터럽트 우선순위: 숫자가 작을수록 높다, 그리고 5보다 작으면 FreeRTOS API 금지</h2>
+  <p>STM32F407의 NVIC는 우선순위 단계가 16개입니다(DS8626 3.11, p.24). 즉 우선순위 바이트 8비트 중 <b>위 4비트만</b> 쓰입니다. Cortex-M에서는 <b>숫자가 작을수록 논리적으로 높은</b> 우선순위이고, 아무것도 안 하면 모든 인터럽트가 가장 높은 0입니다(커널 책 7.8.1). FreeRTOS Cortex-M4F 포트는 임계 구역에서 BASEPRI 레지스터(PM0214 p.25, 위 4비트가 마스크)에 <code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code>를 써서 그 값 이하(논리적으로 같거나 낮은) 인터럽트만 막습니다(커널 소스 portable/GCC/ARM_CM4F/portmacro.h). 그래서 <code>...FromISR()</code>를 부르는 인터럽트는 <b>숫자로 그 값 이상</b>이어야 하고, 기본값 0으로 두면 안 됩니다(7.8.1, 13.2). 커널 책은 이것이 지원 요청 1위 원인이라고 적습니다(13.2).</p>
+  <div class="calc">
+    <label>이 인터럽트의 우선순위 (0~15) <input id="iP" type="range" min="0" max="15" value="6"></label>
+    <label>configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY <select id="iMax"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option></select></label>
+    <div class="res" id="iRes"></div>
+  </div>
+  <div class="anim"><svg id="iSvg" viewBox="0 0 1000 240" role="img" aria-label="우선순위 0부터 15까지 16칸, 커널이 막을 수 있는 칸과 FreeRTOS API를 부를 수 있는 칸"></svg></div>
+  <p>STM32 HAL의 <code>HAL_NVIC_SetPriority(IRQn, 6, 0)</code>는 시프트 <b>전</b> 숫자(6)를, FreeRTOSConfig.h의 <code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code>는 레지스터에 바로 쓰는 시프트 <b>후</b> 숫자(5&lt;&lt;4 = 80)를 받습니다. 두 방식을 섞어 쓰면 틀리기 쉽습니다(7.8.1). 또 우선순위 비트를 「선점」과 「하위 우선순위」로 나누지 말고 모두 선점에 쓰라고 합니다(13.2). HAL에서는 <code>NVIC_PRIORITYGROUP_4</code>입니다.</p>
+
+  <h2 id="notify">태스크 알림: 인터럽트가 태스크 하나를 깨울 때</h2>
+  <p>태스크마다 알림 값이 이미 들어 있어서 따로 큐나 세마포어를 만들 필요가 없습니다. 커널 책은 큐·세마포어·이벤트 그룹보다 훨씬 빠르고 RAM도 덜 든다고 적고, 알림 칸 하나에 태스크마다 5바이트라고 적습니다(10.2.1~10.2.2). 대신 받는 쪽이 <b>태스크 하나</b>로 정해져 있을 때만 쓸 수 있습니다(10.2.3). UART 받기처럼 「인터럽트 → 정해진 태스크 하나」인 곳이 딱 맞습니다(10.3.7). 인터럽트 안에서는 <code>vTaskNotifyGiveFromISR()</code>로 깨우고, 깨운 태스크가 더 높으면 <code>portYIELD_FROM_ISR()</code>로 인터럽트가 끝나자마자 그 태스크로 넘어갑니다(7.2.4~7.2.5, 10.3.3).</p>
+  <div class="anim">
+    <svg id="nSvg" viewBox="0 0 1000 220" role="img" aria-label="USART3 IDLE 인터럽트가 WIFI 태스크에 알림을 주고, 인터럽트가 끝나자 바로 WIFI 태스크가 도는 그림"></svg>
+    <div class="ctrl"><button id="nYield" class="on">portYIELD_FROM_ISR 씀</button><button id="nNoYield">안 씀</button></div>
+    <div class="cap" id="nCap"></div>
+  </div>
+
+  <h2 id="memory">힙과 스택: 네트워크 LCD 펌웨어를 실제로 빌드한 숫자</h2>
+  <p>태스크·큐·세마포어를 만들 때 커널은 FreeRTOS 힙에서 메모리를 가져옵니다. heap_4는 <code>configTOTAL_HEAP_SIZE</code> 크기의 배열을 처음 맞는 칸부터 나눠 주고(first fit), 이웃한 빈 칸을 다시 합쳐 조각남을 줄입니다(커널 책 3.2.4). <code>xTaskCreate()</code>의 스택 크기는 <b>바이트가 아니라 워드</b>라서 32비트 칩에서 128이면 512바이트입니다(4.4.1). 아래 막대는 <a href="../network_lcd/">네트워크 LCD</a> 펌웨어를 Arm GNU Toolchain 14.2.Rel1로 실제 빌드해 <code>arm-none-eabi-size</code>와 심볼 표에서 읽은 값입니다(보드에서 돌린 값은 아님).</p>
+  <div class="anim"><svg id="mSvg" viewBox="0 0 1000 220" role="img" aria-label="128 KB SRAM 가운데 FreeRTOS 힙 48 KB, 이더넷 패킷 버퍼, 나머지 전역 변수, 주 스택이 차지하는 막대"></svg></div>
+  <div class="calc">
+    <label>xTaskCreate 스택 크기 (워드) <input id="kW" type="number" value="384" min="64" step="32"></label>
+    <label>태스크 수 <input id="kN" type="number" value="3" min="1" max="20"></label>
+    <div class="res" id="kRes"></div>
+  </div>
+  <p>스택이 넘치는지는 <code>configCHECK_FOR_STACK_OVERFLOW</code>로 잡습니다. 1은 문맥 전환 때 스택 포인터만 보고, 2는 스택 끝 20바이트에 채워 둔 무늬가 바뀌었는지도 봅니다(커널 책 13.3.3~13.3.4). 남은 여유는 <code>uxTaskGetStackHighWaterMark()</code>로 재서 크기를 줄입니다(13.3.1).</p>
+
+  <h2 id="pitfalls">자주 틀리는 것</h2>
+  <div class="pit"><b>인터럽트 우선순위를 기본값 0으로 둠</b>0은 가장 높은 우선순위라서 그 안에서 <code>...FromISR()</code>를 부르면 커널 임계 구역이 그 인터럽트를 막지 못합니다. 가끔씩만 고장 나서 찾기 어렵습니다. <code>configASSERT()</code>를 정의하면 Cortex-M 포트가 바로 잡아 줍니다(커널 책 7.8.1, 13.2).</div>
+  <div class="pit"><b>인터럽트 안에서 일반 API를 부름</b>인터럽트 안에서는 이름이 <code>FromISR</code>로 끝나는 함수만 씁니다(7.2.1). <code>xQueueSend()</code> 대신 <code>xQueueSendFromISR()</code>입니다.</div>
+  <div class="pit"><b>스택 크기를 바이트로 적음</b><code>xTaskCreate(…, 1024, …)</code>은 4 KB입니다(4.4.1). 반대로 바이트라고 생각하고 128을 주면 문자열 하나 다루다 넘칩니다.</div>
+  <div class="pit"><b>같은 우선순위에서 계속 바쁘게 돎</b>시간 나누기가 꺼져 있으면(<code>configUSE_TIME_SLICING 0</code>) 같은 우선순위 태스크는 스스로 Blocked가 되거나 양보할 때까지 CPU를 놓지 않습니다(4.12.4). 위 시간표에서 꺼 보세요.</div>
+  <div class="pit"><b>HAL의 SysTick과 FreeRTOS의 SysTick이 부딪힘</b>FreeRTOS Cortex-M 포트는 SysTick을 틱 인터럽트로 씁니다(FreeRTOSConfig.h에서 <code>xPortSysTickHandler</code>를 <code>SysTick_Handler</code>로 연결). HAL도 1 ms 시간 재기를 원하므로 네트워크 LCD 펌웨어에서는 <code>HAL_GetTick()</code>이 커널 틱 수를 돌려주게 했습니다. 그래서 스케줄러 시작 전에는 <code>HAL_Delay()</code>를 쓰면 안 됩니다(우리 설계).</div>
+  <div class="pit"><b>여러 태스크가 LCD나 UART를 직접 씀</b>두 태스크가 같은 장치에 동시에 쓰면 글자가 섞입니다. 뮤텍스로 막거나, 장치를 태스크 하나(문지기)만 만지게 하고 나머지는 큐로 부탁합니다(8.4). 네트워크 LCD는 문지기 방식입니다.</div>
+
+  <h2 id="sources">출처와 저작권</h2>
+  <p>숫자·API 이름·레지스터 이름은 사실 정보로 아래 문서와 소스에서 확인했습니다. FreeRTOS 커널 책은 CC BY-SA 4.0 문서이지만 이 쪽은 그 글·그림을 옮기지 않았고, 그림·설명·코드는 모두 이 사이트가 새로 만들었습니다. FreeRTOS는 Amazon Web Services의 상표입니다.</p>
+  <ul>
+    <li>Mastering the FreeRTOS Real Time Kernel (github.com/FreeRTOS/FreeRTOS-Kernel-Book): 1.1.4 RTOS를 쓰는 까닭, 2.2.3 FreeRTOSConfig.h, 2.2.6 포트 파일, 3.2.4 heap_4, 4.2~4.4 태스크와 xTaskCreate(스택은 워드, 4.4.1), 4.5 우선순위, 4.6 틱(100 Hz면 10 ms), 4.7 상태, 4.12.2~4.12.4 스케줄링, 5.2~5.4 큐, 7.2 FromISR·xHigherPriorityTaskWoken·portYIELD_FROM_ISR, 7.3 미룬 처리, 7.8~7.8.1 인터럽트 중첩과 Cortex-M 우선순위, 8.3.2~8.3.3 우선순위 역전·상속, 8.4 문지기 태스크, 10.2~10.3 태스크 알림(5바이트, UART 예), 12.2 configASSERT, 13.2 인터럽트 우선순위, 13.3 스택 넘침.</li>
+    <li>FreeRTOS-Kernel 소스 (github.com/FreeRTOS/FreeRTOS-Kernel, MIT, 커밋 c47de1b): portable/GCC/ARM_CM4F/port.c·portmacro.h(BASEPRI 임계 구역), portable/ThirdParty/GCC/Posix(PC 흉내에 쓴 포트), portable/MemMang/heap_4.c.</li>
+    <li>ST DS8626 Rev 12: 3.11 NVIC 16단계 p.24. ST PM0214: BASEPRI[7:4] p.25. CMSIS stm32f407xx.h: __NVIC_PRIO_BITS 4.</li>
+    <li>빌드 숫자: 이 사이트가 만든 네트워크 LCD 펌웨어를 Arm GNU Toolchain 14.2.Rel1로 2026-12-22에 빌드(경고 0개). 우선순위 역전 기록: 같은 날 FreeRTOS 커널(POSIX 포트)을 PC에서 돌린 결과.</li>
+  </ul>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("pre[data-copy]").forEach(pre => {
+  const b = document.createElement("button"); b.className = "copy"; b.textContent = "복사";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch { b.textContent = "복사 안 됨"; } };
+  pre.append(b);
+});
+const f = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString();
+const T = (x, y, s, o = "") => `<text x="${x}" y="${y}" fill="currentColor" ${o}>${s}</text>`;
+const box = (x, y, w, h, c, a, b, on) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${c}" fill-opacity="${on ? .33 : .12}" stroke="${on ? "#00b8bb" : c}" stroke-width="${on ? 3 : 1.5}"/>` +
+  T(x + w / 2, y + h / 2 - (b ? 4 : -5), a, `text-anchor="middle" font-size="15" font-weight="700"`) + (b ? T(x + w / 2, y + h / 2 + 15, b, `text-anchor="middle" font-size="11.5" opacity=".8"`) : "");
+const COL = {H: "#e0604a", A: "#5a6fd6", B: "#2fae7a", IDLE: "#8a9bb0", LOW: "#5a6fd6", MID: "#c9a227", HIGH: "#e0604a", LCD: "#00b8bb", WIFI: "#c9a227", ETH: "#7c6cf0", ISR: "#e0604a"};
+const loop = fn => { let last = performance.now(); const tick = now => { fn(Math.min(.05, (now - last) / 1000)); last = now; requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
+
+// ---------- 1. why: super loop vs RTOS ----------
+(() => {
+  const svg = $("#whySvg"), cap = $("#whyCap");
+  let t = still ? 0.62 : 0;
+  // time 0..1 maps to 0..40 ms; packet arrives at 12 ms; LCD write takes 14 ms (our estimate, see network LCD page)
+  const X = ms => 170 + ms * 20;
+  function draw() {
+    const ms = t * 40;
+    let s = T(20, 40, "큰 while 문", `font-size="15" font-weight="700"`) + T(20, 170, "FreeRTOS", `font-size="15" font-weight="700"`);
+    // super loop lane
+    const L = [["ETH 확인", 0, 1, COL.ETH], ["WIFI 확인", 1, 2, COL.WIFI], ["LCD 한 줄 쓰기", 2, 16, COL.LCD], ["ETH 확인", 16, 17, COL.ETH], ["ETH 처리", 17, 21, COL.ETH], ["WIFI 확인", 21, 22, COL.WIFI], ["LCD 쓰기", 22, 36, COL.LCD], ["ETH", 36, 37, COL.ETH]];
+    L.forEach(([n, a, b, c]) => { s += `<rect x="${X(a)}" y="50" width="${(b - a) * 20 - 2}" height="44" rx="5" fill="${c}" fill-opacity="${ms >= a ? .55 : .15}"/>`; if (b - a > 3) s += T(X(a) + 6, 77, n, `font-size="12"`); });
+    // RTOS lane: LCD task runs; ETH preempts at 12
+    const R = [["LCD 태스크", 2, 12, COL.LCD], ["ETH 처리", 12, 16, COL.ETH], ["LCD 계속", 16, 20, COL.LCD], ["IDLE", 20, 40, COL.IDLE]];
+    R.forEach(([n, a, b, c]) => { s += `<rect x="${X(a)}" y="180" width="${(b - a) * 20 - 2}" height="44" rx="5" fill="${c}" fill-opacity="${ms >= a ? .55 : .15}"/>`; if (b - a > 3) s += T(X(a) + 6, 207, n, `font-size="12"`); });
+    // packet arrival
+    s += `<path d="M${X(12)} 30 V250" stroke="#e0604a" stroke-width="2" stroke-dasharray="5 4"/>` + T(X(12) + 6, 262, "패킷 도착 (12 ms)", `font-size="12" fill="#e0604a"`);
+    if (ms >= 17) s += `<path d="M${X(12)} 102 H${X(17)}" stroke="#e0604a" stroke-width="4"/>` + T(X(12), 118, "5 ms 늦게 처리", `font-size="12" font-weight="700"`);
+    if (ms >= 12) s += `<path d="M${X(12)} 232 H${X(12) + 4}" stroke="#2fae7a" stroke-width="4"/>` + T(X(12) + 6, 246, "바로 선점", `font-size="12" font-weight="700" fill="#2fae7a"`);
+    s += `<path d="M${X(ms)} 44 V232" stroke="currentColor" stroke-opacity=".6"/>`;
+    for (let k = 0; k <= 40; k += 10) s += T(X(k), 290, k + " ms", `text-anchor="middle" font-size="11" opacity=".7"`);
+    svg.innerHTML = s;
+    cap.textContent = ms < 12 ? "두 방식 모두 LCD에 한 줄을 쓰고 있습니다. LCD 한 줄은 약 14 ms 걸립니다(네트워크 LCD 쪽의 계산, 우리 추정)."
+      : ms < 17 ? "패킷이 왔습니다. while 문은 LCD 쓰기를 끝내야 다음에 ETH를 봅니다. FreeRTOS는 ETH 태스크가 우선순위가 높아 바로 LCD 태스크를 밀어냅니다."
+      : "while 문은 5 ms 늦게 처리했습니다. FreeRTOS에서 LCD 태스크는 밀려났다가 이어서 쓰고, 할 일이 없으면 IDLE이 돕니다. (시간 값은 설명용 흉내)";
+  }
+  if (still) draw(); else loop(dt => { t += dt / 9; if (t > 1.15) t = 0; draw(); });
+})();
+
+// ---------- 2. task states ----------
+(() => {
+  const svg = $("#stSvg"), cap = $("#stCap");
+  const N = {run: [410, 20, "Running", "CPU를 쓰는 중"], ready: [60, 160, "Ready", "돌 수 있음"], blk: [760, 160, "Blocked", "시간·이벤트 기다림"], sus: [410, 286, "Suspended", "멈춤"]};
+  // [from, to, label, caption, path, label x, label y, anchor]
+  const E = [
+    ["ready", "run", "스케줄러가 고름", "Ready 중 우선순위가 가장 높으면 Running이 됩니다. 같은 우선순위끼리는 시간 나누기로 돌아갑니다(커널 책 4.12.3).", "M190 160 L405 62", 250, 92, "end"],
+    ["run", "ready", "더 높은 태스크 옴 / 틱", "더 높은 우선순위 태스크가 Ready가 되면 바로 밀려납니다. 시간 나누기가 켜져 있으면 같은 우선순위 태스크에게 틱마다 넘깁니다. taskYIELD()로 스스로 넘길 수도 있습니다.", "M420 84 L215 175", 300, 180, "start"],
+    ["run", "blk", "vTaskDelay · xQueueReceive …", "시간을 기다리거나(vTaskDelay, vTaskDelayUntil) 큐·세마포어·알림을 기다리면 Blocked가 됩니다. 이때 CPU 시간을 쓰지 않습니다(커널 책 4.7.1).", "M595 62 L815 158", 730, 92, "start"],
+    ["blk", "ready", "시간 끝 / 이벤트 옴", "기다리던 시간이 지나거나, 큐에 데이터가 들어오거나, 알림을 받으면 Ready로 돌아갑니다. 정한 시간 안에 안 오면 시간 초과로 돌아옵니다.", "M755 205 L245 205", 640, 198, "middle"],
+    ["run", "sus", "vTaskSuspend()", "vTaskSuspend()로 멈춘 태스크는 시간이 지나도 돌아오지 않습니다(커널 책 4.7.2). Ready·Blocked 태스크도 멈출 수 있습니다.", "M520 84 L520 280", 530, 255, "start"],
+    ["sus", "ready", "vTaskResume()", "vTaskResume() 또는 xTaskResumeFromISR()로만 Ready로 돌아옵니다.", "M405 310 L200 222", 280, 292, "end"]];
+  let sel = 2;
+  function draw() {
+    let s = `<defs><marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker><marker id="sb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#00b8bb"/></marker></defs>`;
+    E.forEach(([a, b, lab, c, d, lx, ly, an], i) => {
+      const on = i === sel;
+      s += `<g data-i="${i}" style="cursor:pointer"><path d="${d}" stroke="${on ? "#00b8bb" : "currentColor"}" stroke-opacity="${on ? 1 : .5}" stroke-width="${on ? 4 : 2.2}" fill="none" marker-end="url(#${on ? "sb" : "sa"})"/>` +
+        `<path d="${d}" stroke="transparent" stroke-width="22" fill="none"/>` + T(lx, ly, lab, `text-anchor="${an}" font-size="12.5" font-weight="${on ? 700 : 400}"`) + `</g>`;
+    });
+    Object.entries(N).forEach(([k, [x, y, a, b]]) => { s += box(x, y, 180, 60, k === "run" ? "#2fae7a" : k === "blk" ? "#c9a227" : k === "sus" ? "#8a9bb0" : "#5a6fd6", a, b, E[sel][0] === k || E[sel][1] === k); });
+    svg.innerHTML = s; cap.textContent = E[sel][3];
+  }
+  svg.addEventListener("click", e => { const g = e.target.closest("g[data-i]"); if (g) { sel = +g.dataset.i; draw(); } });
+  draw();
+})();
+
+// ---------- 3. scheduler timeline ----------
+(() => {
+  const svg = $("#sSvg"), res = $("#sRes");
+  function run() {
+    const ts = $("#sTs").value === "1", per = +$("#sPer").value, work = +$("#sWork").value, N = 40;
+    const out = []; let rr = 0, hLeft = 0, prev = null, sw = 0;
+    for (let k = 0; k < N; k++) {
+      if (k % per === 1) hLeft = work;           // H wakes at tick 1, 1+per, ...
+      let cur;
+      if (hLeft > 0) { cur = "H"; hLeft--; }
+      else {
+        if (prev === "H" || (ts && (prev === "A" || prev === "B") && k > 0)) rr ^= 1;   // a switch advances the round robin
+        if (prev === null) rr = 0;
+        cur = rr ? "B" : "A";
+      }
+      if (prev !== null && cur !== prev) sw++;
+      out.push(cur); prev = cur;
+    }
+    return {out, sw, N, per, work, ts};
+  }
+  function draw() {
+    const {out, sw, N, per, work, ts} = run();
+    const X = k => 90 + k * 22;
+    let s = "";
+    ["H", "A", "B", "IDLE"].forEach((n, r) => { s += T(20, 52 + r * 40, n, `font-size="14" font-weight="700"`); s += `<path d="M90 ${62 + r * 40} H${X(N)}" stroke="currentColor" stroke-opacity=".12"/>`; });
+    out.forEach((n, k) => { const r = ["H", "A", "B", "IDLE"].indexOf(n); s += `<rect x="${X(k) + 1}" y="${36 + r * 40}" width="20" height="24" rx="3" fill="${COL[n]}" fill-opacity=".75"/>`; });
+    for (let k = 0; k <= N; k += 5) s += `<path d="M${X(k)} 30 V196" stroke="currentColor" stroke-opacity=".2"/>` + T(X(k), 214, k, `text-anchor="middle" font-size="11" opacity=".7"`);
+    for (let k = 1; k < N; k += per) s += `<path d="M${X(k)} 28 l-5 -8 h10z" fill="#e0604a"/>`;
+    s += T(X(N) - 6, 238, "틱 (1틱 = 1/configTICK_RATE_HZ)", `text-anchor="end" font-size="11" opacity=".7"`);
+    svg.innerHTML = s;
+    const a = out.filter(x => x === "A").length, b = out.filter(x => x === "B").length, h = out.filter(x => x === "H").length;
+    res.innerHTML = `<div><b>${h} / ${a} / ${b}</b>H / A / B가 쓴 틱</div><div><b>0 틱</b>H가 깨어나서 돌기까지 (선점)</div><div><b>${sw}번</b>문맥 전환</div><div><b>${ts ? "번갈아" : (a && b ? "H가 끝날 때만 바뀜" : "한쪽이 독차지")}</b>같은 우선순위 A·B</div>`;
+  }
+  ["#sTs", "#sPer", "#sWork"].forEach(id => $(id).addEventListener("input", draw));
+  draw();
+})();
+
+// ---------- 4. queue ----------
+(() => {
+  const svg = $("#qSvg"), cap = $("#qCap");
+  const Q = [], fly = []; let paused = false, eat = 0, lastMsg = "버튼을 눌러 메시지를 보내 보세요.", n = 0, lost = 0, blocked = {ETH: 0, WIFI: 0};
+  const send = src => {
+    n++;
+    if (Q.length + fly.filter(m => !m.out).length >= 8) {
+      if (src === "WIFI") { lost++; lastMsg = "큐가 꽉 찼습니다. WIFI 쪽 해석기는 기다림 0으로 보내므로(xDisplaySend(…, 0)) 이 메시지는 버려집니다."; }
+      else { blocked.ETH = 0.1; lastMsg = "큐가 꽉 찼습니다. ETH 태스크는 최대 100 ms Blocked로 빈칸을 기다리고, 그래도 없으면 버립니다(우리 코드의 선택)."; fly.push({src, t: 0, wait: 1}); }
+      return;
+    }
+    fly.push({src, t: 0}); lastMsg = `${src}가 18바이트를 큐에 복사합니다. 보낸 뒤 자기 버퍼는 바로 다시 써도 됩니다(커널 책 5.2.1).`;
+  };
+  $("#qEth").onclick = () => send("ETH"); $("#qWifi").onclick = () => send("WIFI");
+  $("#qBurst").onclick = () => { for (let i = 0; i < 5; i++) { setTimeout(() => send("ETH"), i * 90); setTimeout(() => send("WIFI"), i * 90 + 45); } };
+  $("#qSlow").onclick = () => { paused = !paused; $("#qSlow").classList.toggle("on", paused); lastMsg = paused ? "LCD 태스크가 멈췄다고 해 봅시다(예: I2C가 느림). 큐가 차오릅니다." : "LCD 태스크가 다시 꺼냅니다."; };
+  function draw() {
+    let s = box(30, 40, 150, 70, COL.ETH, "ETH 태스크", "우선순위 3", blocked.ETH > 0) + box(30, 190, 150, 70, COL.WIFI, "WIFI 태스크", "우선순위 3", false) + box(820, 110, 150, 80, COL.LCD, "LCD 태스크", paused ? "멈춤" : "우선순위 2 · 문지기", Q.length > 0 && !paused);
+    for (let i = 0; i < 8; i++) { const x = 300 + i * 60; s += `<rect x="${x}" y="120" width="54" height="60" rx="6" fill="none" stroke="currentColor" stroke-opacity=".45"/>`; }
+    s += T(300, 108, "xDisplayQueue · 18바이트 × 8칸", `font-size="13" font-weight="700"`) + T(780, 200, "꺼내는 쪽 →", `text-anchor="end" font-size="11" opacity=".7"`);
+    Q.forEach((m, i) => { const x = 300 + (7 - i) * 60; s += `<rect x="${x + 4}" y="126" width="46" height="48" rx="5" fill="${COL[m]}" fill-opacity=".7"/>` + T(x + 27, 155, m, `text-anchor="middle" font-size="11" font-weight="700"`); });
+    fly.forEach(m => { const y0 = m.src === "ETH" ? 75 : 225, x = 180 + (300 + (7 - Math.min(7, Q.length)) * 60 - 180) * m.t, y = y0 + (150 - y0) * m.t; s += `<rect x="${x}" y="${y - 14}" width="40" height="28" rx="5" fill="${COL[m.src]}" fill-opacity="${m.wait ? .3 : .85}"/>`; });
+    s += T(500, 260, `보낸 수 ${n} · 큐에 ${Q.length}/8 · 버린 수 ${lost}`, `text-anchor="middle" font-size="13"`);
+    svg.innerHTML = s; cap.textContent = lastMsg;
+  }
+  if (still) { draw(); return; }
+  loop(dt => {
+    blocked.ETH = Math.max(0, blocked.ETH - dt);
+    for (let i = fly.length - 1; i >= 0; i--) { const m = fly[i]; if (m.wait) { m.wt = (m.wt || 0) + dt; if (Q.length < 8) { m.wait = 0; } else if (m.wt > 1.2) { fly.splice(i, 1); lost++; continue; } else continue; } m.t += dt * 2.2; if (m.t >= 1) { fly.splice(i, 1); if (Q.length < 8) Q.push(m.src); else lost++; } }
+    if (!paused && Q.length) { eat += dt; if (eat > .7) { eat = 0; Q.shift(); } } else eat = 0;
+    draw();
+  });
+})();
+
+// ---------- 5. priority inversion (real kernel trace on PC) ----------
+(() => {
+  const svg = $("#miSvg"), cap = $("#miCap");
+  // recorded 2026-12-22: FreeRTOS kernel c47de1b, POSIX port, host_simulation/priority_inversion_demo.c
+  const D = {
+    semaphore: {seg: [["LOW", 1, 16], ["MID", 16, 76], ["LOW", 76, 76.6], ["HIGH", 76.6, 77.4], ["IDLE", 77.4, 100]], asked: 11, got: 76,
+      c: "HIGH는 틱 11에 요청해 틱 76에야 받았습니다(65틱 기다림). 틱 16부터 60틱 동안 자원과 상관없는 MID가 LOW를 밀어냈기 때문입니다. 바이너리 세마포어에는 우선순위 상속이 없습니다."},
+    mutex: {seg: [["LOW", 1, 31], ["HIGH", 31, 31.8], ["MID", 31.8, 91], ["LOW", 91, 91.6], ["IDLE", 91.6, 100]], asked: 11, got: 31,
+      c: "HIGH는 틱 11에 요청해 틱 31에 받았습니다(20틱 기다림 = LOW의 남은 일). HIGH가 기다리는 동안 LOW가 우선순위 3을 물려받아, 틱 16에 깨어난 MID(2)가 LOW를 밀어내지 못했습니다."}};
+  let mode = "semaphore";
+  function draw() {
+    const d = D[mode], X = k => 90 + k * 8.8;
+    let s = "";
+    ["HIGH", "MID", "LOW", "IDLE"].forEach((n, r) => { s += T(20, 42 + r * 38, n, `font-size="13" font-weight="700"`); s += `<path d="M90 ${50 + r * 38} H${X(100)}" stroke="currentColor" stroke-opacity=".12"/>`; });
+    d.seg.forEach(([n, a, b]) => { const r = ["HIGH", "MID", "LOW", "IDLE"].indexOf(n); s += `<rect x="${X(a)}" y="${28 + r * 38}" width="${Math.max(3, (b - a) * 8.8)}" height="22" rx="3" fill="${COL[n]}" fill-opacity=".8"/>`; });
+    if (mode === "mutex") s += T(X(18), 118, "LOW가 우선순위 3을 물려받음", `font-size="11" font-weight="700"`);
+    s += `<path d="M${X(d.asked)} 18 V178" stroke="#e0604a" stroke-dasharray="4 4"/>` + T(X(d.asked) + 4, 190, "HIGH 요청 " + d.asked, `font-size="11" fill="#e0604a"`);
+    s += `<path d="M${X(d.got)} 18 V178" stroke="#2fae7a" stroke-dasharray="4 4"/>` + T(X(d.got) + 4, 204, "HIGH 받음 " + d.got, `font-size="11" fill="#2fae7a"`);
+    s += `<path d="M${X(d.asked)} 22 H${X(d.got)}" stroke="#e0604a" stroke-width="3"/>` + T((X(d.asked) + X(d.got)) / 2, 16, `${d.got - d.asked}틱 기다림`, `text-anchor="middle" font-size="12" font-weight="700"`);
+    for (let k = 0; k <= 100; k += 20) s += T(X(k), 224, k, `text-anchor="middle" font-size="11" opacity=".7"`);
+    svg.innerHTML = s; cap.textContent = d.c;
+  }
+  $("#miTabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.m; [...$("#miTabs").children].forEach(x => x.classList.toggle("on", x === b)); draw(); };
+  draw();
+})();
+
+// ---------- 6. interrupt priority ----------
+(() => {
+  const svg = $("#iSvg"), res = $("#iRes");
+  function draw() {
+    const p = +$("#iP").value, m = +$("#iMax").value;
+    let s = T(40, 40, "← 논리적으로 높음 (숫자 작음)", `font-size="12" opacity=".8"`) + T(960, 40, "논리적으로 낮음 (숫자 큼) →", `text-anchor="end" font-size="12" opacity=".8"`);
+    for (let i = 0; i < 16; i++) {
+      const x = 40 + i * 57, ok = i >= m;
+      s += `<rect x="${x}" y="60" width="52" height="64" rx="7" fill="${ok ? "#2fae7a" : "#e0604a"}" fill-opacity="${i === p ? .7 : .2}" stroke="${i === p ? "#00b8bb" : "none"}" stroke-width="3"/>` + T(x + 26, 98, i, `text-anchor="middle" font-size="18" font-weight="700"`);
+    }
+    s += `<path d="M${40 + m * 57 - 3} 52 V170" stroke="currentColor" stroke-width="2"/>` + T(40 + m * 57 + 4, 150, `BASEPRI = ${m}<<4 = 0x${(m << 4).toString(16).toUpperCase()}`, `font-size="12" font-weight="700"`);
+    s += T(40, 150, "API 금지: 커널 임계 구역도 막지 못함", `font-size="12" fill="#e0604a"`);
+    s += T(40 + m * 57 + 4, 168, "FromISR API 가능 (임계 구역 동안 잠깐 막힘)", `font-size="12" fill="#2fae7a"`);
+    s += `<rect x="${40 + 15 * 57}" y="180" width="52" height="24" rx="5" fill="#8a9bb0" fill-opacity=".4"/>` + T(40 + 15 * 57 + 26, 197, "커널", `text-anchor="middle" font-size="11"`);
+    s += T(40 + 15 * 57 - 8, 222, "SysTick·PendSV = 15 (configKERNEL_INTERRUPT_PRIORITY 240)", `text-anchor="end" font-size="11" opacity=".8"`);
+    svg.innerHTML = s;
+    res.innerHTML = `<div><b class="${p >= m ? "ok" : "bad"}">${p >= m ? "괜찮음" : "FromISR 부르면 안 됨"}</b>이 인터럽트 안에서 xQueueSendFromISR 등</div><div><b>${p} → 0x${(p << 4).toString(16).toUpperCase().padStart(2, "0")}</b>우선순위 바이트의 위 4비트에 들어감 (아래 4비트는 구현 안 됨)</div><div><b>HAL_NVIC_SetPriority(…, ${p}, 0)</b>HAL은 시프트 전 숫자</div><div><b>${m << 4}</b>FreeRTOSConfig.h의 configMAX_SYSCALL_<wbr>INTERRUPT_PRIORITY (시프트 후)</div>`;
+  }
+  ["#iP", "#iMax"].forEach(id => $(id).addEventListener("input", draw)); draw();
+})();
+
+// ---------- 7. task notification from ISR ----------
+(() => {
+  const svg = $("#nSvg"), cap = $("#nCap"); let yieldOn = true, t = still ? 1 : 0;
+  function draw() {
+    const X = u => 110 + u * 820; let s = "";
+    ["WIFI (3)", "LCD (2)", "인터럽트"].forEach((n, r) => s += T(14, 50 + r * 50, n, `font-size="13" font-weight="700"`));
+    const isrA = .30, isrB = .36, tick = .62, wEnd = yieldOn ? .52 : .82;
+    const segs = [["LCD", 0, isrA, 1], ["ISR", isrA, isrB, 2], ...(yieldOn ? [["WIFI", isrB, wEnd, 0], ["LCD", wEnd, 1, 1]] : [["LCD", isrB, tick, 1], ["WIFI", tick, wEnd, 0], ["LCD", wEnd, 1, 1]])];
+    segs.forEach(([n, a, b, r]) => { if (t >= a) s += `<rect x="${X(a)}" y="${32 + r * 50}" width="${(Math.min(t, b) - a) * 820}" height="26" rx="4" fill="${COL[n]}" fill-opacity=".75"/>`; });
+    s += `<path d="M${X(isrA)} 20 V190" stroke="#e0604a" stroke-dasharray="4 4"/>` + T(X(isrA) + 4, 200, "USART3 IDLE", `font-size="11" fill="#e0604a"`);
+    s += `<path d="M${X(tick)} 20 V190" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="2 4"/>` + T(X(tick) + 4, 214, "다음 틱", `font-size="11" opacity=".8"`);
+    if (t > isrA) s += T(X(isrA) + 2, 145, "vTaskNotifyGiveFromISR", `font-size="11"`);
+    svg.innerHTML = s;
+    cap.textContent = yieldOn ? "인터럽트가 WIFI 태스크를 깨우고 xHigherPriorityTaskWoken이 pdTRUE가 됩니다. portYIELD_FROM_ISR(pdTRUE)이면 인터럽트에서 돌아갈 때 곧장 WIFI(3)로 갑니다(커널 책 7.2.4~7.2.5)."
+      : "portYIELD_FROM_ISR을 빼면 WIFI가 Ready여도 원래 돌던 LCD(2)로 돌아갑니다. 다음 틱 인터럽트(또는 다음에 스케줄러가 돌 때)에야 WIFI가 돕니다. 1 ms 틱이면 최대 약 1 ms 늦습니다. (그림은 설명용 흉내)";
+  }
+  $("#nYield").onclick = () => { yieldOn = true; $("#nYield").classList.add("on"); $("#nNoYield").classList.remove("on"); t = 0; };
+  $("#nNoYield").onclick = () => { yieldOn = false; $("#nNoYield").classList.add("on"); $("#nYield").classList.remove("on"); t = 0; };
+  if (still) draw(); else loop(dt => { t += dt / 5; if (t > 1.2) t = 0; draw(); });
+})();
+
+// ---------- 8. memory ----------
+(() => {
+  const svg = $("#mSvg");
+  // arm-none-eabi-size + nm of the network LCD firmware, 2026-12-22
+  const RAM = 131072, P = [["FreeRTOS 힙 (heap_4)", 49152, "#00b8bb"], ["이더넷 패킷 버퍼 12개", 18816, "#7c6cf0"], ["나머지 전역 변수 (.bss)", 71392 - 49152 - 18816, "#c9a227"], [".data", 100, "#e0a020"], ["주 스택 (인터럽트·시작)", 2048, "#e0604a"]];
+  const used = P.reduce((a, p) => a + p[1], 0);
+  let x = 40, s = T(40, 30, `SRAM1+SRAM2 128 KB 중 ${used.toLocaleString()}바이트 사용 (${f(used / RAM * 100, 1)}%) · 나머지 ${(RAM - used).toLocaleString()}바이트`, `font-size="14" font-weight="700"`);
+  P.forEach(([n, v, c], i) => { const w = v / RAM * 920; s += `<rect x="${x}" y="46" width="${w}" height="50" fill="${c}" fill-opacity=".75"/>`; s += `<rect x="${40 + (i % 3) * 310}" y="${118 + Math.floor(i / 3) * 26}" width="14" height="14" rx="3" fill="${c}"/>` + T(60 + (i % 3) * 310, 130 + Math.floor(i / 3) * 26, `${n} ${v.toLocaleString()}`, `font-size="12.5"`); x += w; });
+  s += `<rect x="40" y="46" width="920" height="50" fill="none" stroke="currentColor" stroke-opacity=".4"/>`;
+  s += T(40, 196, "힙 안: 태스크 스택 LCD 1 KB · WIFI 1.5 KB · ETH 1.5 KB · IP 2.5 KB · EMAC 2 KB · 타이머 1 KB · IDLE 0.5 KB = 10 KB + TCB·큐", `font-size="12" opacity=".85"`);
+  svg.innerHTML = s;
+  const calc = () => { const w = +$("#kW").value, n = +$("#kN").value, b = w * 4 * n; $("#kRes").innerHTML = `<div><b>${(w * 4).toLocaleString()} 바이트</b>태스크 하나 스택 (워드 × 4)</div><div><b>${b.toLocaleString()} 바이트</b>${n}개 합계</div><div><b>${f(b / 49152 * 100, 1)}%</b>48 KB 힙 대비</div>`; };
+  ["#kW", "#kN"].forEach(id => $(id).addEventListener("input", calc)); calc();
+})();
+}
+
+</script>
+</body>
+</html>
