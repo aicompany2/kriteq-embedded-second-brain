@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAN (차량·기계용 버스) · 임베디드 주제 학습 · STM32F4</title>
+<meta name="description" content="STM32F407의 bxCAN이 두 선 버스에서 우성·열성 비트로 중재하는 방식, 프레임 길이, 비트 타이밍(BRP·BS1·BS2) 계산, 오류 상태, 필터, 루프백 자체 시험 코드를 RM0090·DS8626·TI SN65HVD230 값으로 확인하며 움직이는 그림과 계산기로 배웁니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--navy:#0a2242;--teal:#00b8bb;--tdk:light-dark(#00797b,#45d9db);--bg:light-dark(#fff,#0b1626);--panel:light-dark(#f3f7fa,#12233a);--ink:light-dark(#0d1b2a,#e8eef5);--muted:light-dark(#566577,#9fb0c2);--line:light-dark(#d9e3ec,#24384f);--warn:light-dark(#fff6e3,#2e2714);--bad:#d9483b;--good:light-dark(#0f8a5f,#4fd39e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif;line-height:1.2}
+h2{font-size:24px;margin:40px 0 10px;scroll-margin-top:80px}
+h3{font-size:18px;margin:22px 0 6px}
+a{color:var(--tdk)}
+code,pre,.mono{font-family:"IBM Plex Mono",monospace}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:#0d1b2a;color:#dbe7f3;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;position:relative}
+pre code{background:none;padding:0;color:inherit;font-size:inherit;overflow-wrap:normal}
+pre .c{color:#7fd6c8}
+.brainbox{display:flex;gap:12px;align-items:flex-start;border:1px solid light-dark(#b8e6e6,#1f5a5c);background:light-dark(#effafa,#0f2a30);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.brainbox b{color:var(--tdk)}
+.cite{font-size:12px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.anim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.anim svg{width:100%;height:auto;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctrl button.on{background:var(--teal);color:#04222a;border-color:var(--teal)}
+.cap{font-size:15px;min-height:48px;margin-top:8px}
+.bit{transition:fill .25s}
+input,select,button{font:inherit;font-size:16px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.brand b{font:700 19px "Space Grotesk",sans-serif}
+.brand span{font-size:13px;color:#a9c3d9}
+.search{flex:1;position:relative;min-width:240px}
+.search input{background:#13345c;border-color:#24507f;color:#fff}
+.search input::placeholder{color:#a9c3d9}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:60vh;overflow:auto}
+.results a{display:block;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.results a:hover,.results a.sel{background:var(--panel)}
+.results small{display:block;color:var(--muted)}
+.chip{font-size:13px;color:#a9c3d9}
+.hero{background:var(--navy);color:#fff;padding:36px 0 44px}
+.hero h1{font-size:clamp(30px,4.5vw,48px);margin:0 0 10px}
+.hero p{color:#c9dbea;max-width:720px;margin:0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;margin-top:26px}
+.topic{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:18px;text-decoration:none;background:#13345c;color:#fff;border:1px solid #24507f;min-height:150px}
+.topic:hover{border-color:var(--teal)}
+.topic b{font:700 21px "Space Grotesk","IBM Plex Sans KR",sans-serif}
+.topic span{color:#c9dbea;font-size:14px}
+.topic i{font-style:normal;margin-top:auto;font-size:13px;color:#7ff0f1}
+.topic.soon{opacity:.55;pointer-events:none}
+.topic.soon i{color:#a9c3d9}
+.intents{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.intents a{color:#fff;background:transparent;border:1px solid #3a6493;border-radius:20px;padding:5px 12px;text-decoration:none;font-size:14px}
+.intents a:hover{border-color:var(--teal)}
+.page{display:none}.page.on{display:block}
+.thead{background:var(--navy);color:#fff;padding:26px 0 0}
+.thead h1{font-size:clamp(28px,4vw,42px);margin:4px 0 6px}
+.thead p{color:#c9dbea;max-width:760px;margin:0 0 14px}
+.crumb{color:#a9c3d9;font-size:14px}.crumb a{color:#a9c3d9}
+.toc{display:flex;gap:4px;overflow-x:auto}
+.toc a{flex:none;color:#c9dbea;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-size:15px}
+.toc a:hover{background:#13345c}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{background:var(--panel);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#04222a;font-weight:700;display:grid;place-items:center}
+.steps b{display:block}
+.pit{background:var(--warn);border-left:4px solid #e0a020;border-radius:8px;padding:10px 14px;margin:10px 0}
+.pit b{display:block}
+.calc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--muted)}
+.checks{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.checks li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+.verdict{font:700 18px "Space Grotesk",sans-serif;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:700}
+.scroll{overflow-x:auto}
+.src{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:12px}
+.copy{position:absolute;top:8px;right:8px;min-height:30px;font-size:12px;background:#13345c;color:#fff;border-color:#24507f}
+.flash{animation:fl 2s ease-out}
+@keyframes fl{0%{background:light-dark(#c9f3f3,#164a50)}100%{background:transparent}}
+.dl{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9a8f5;color:light-dark(#5a3fd6,#c4b5ff);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px;background:transparent}
+footer{background:var(--navy);color:#a9c3d9;padding:26px 0;font-size:14px;margin-top:50px}
+footer a{color:#c9dbea}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.chipscroll{overflow-x:auto}.chipscroll svg{min-width:820px;display:block}.chiphint{display:none;text-align:center}@media(max-width:820px){.chiphint{display:block}}
+.homefab{position:fixed;right:16px;bottom:16px;z-index:30;background:#00b8bb;color:#04222a;font-weight:700;font-size:15px;text-decoration:none;border-radius:999px;padding:11px 18px;box-shadow:0 6px 18px rgba(0,0,0,.28)}.homefab:hover{background:#19d3d6}.homefab[hidden]{display:none}
+
+.navs{display:flex;gap:12px;font-size:14px;flex-wrap:wrap}.navs a{color:#c9dbea;text-decoration:none}.navs a.here{color:#7ff0f1;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.fact{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fact .q{font-weight:700}.fact .v{font:700 20px "Space Grotesk",sans-serif;margin:4px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:12px}
+.res div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}.res b{display:block;font:700 18px "Space Grotesk",sans-serif}
+table.t{border-collapse:collapse;width:100%;font-size:14px}table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}table.t th{background:var(--panel)}
+.flow{stroke-dasharray:6 10;animation:flw .5s linear infinite}@keyframes flw{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion: reduce){.flow{animation:none}}
+.glow{filter:drop-shadow(0 0 6px #00b8bb)}
+
+input[type=range]{min-height:0;padding:0}
+.wrap li,.pit{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="#00b8bb" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8"/><path d="M11.5 16.5l3 3 6-7" stroke="#fff"/></svg><span><b>임베디드 주제 학습</b><br><span>Kriteq · STM32F4</span></span></a><nav class="navs"><a href="../#clock">클럭</a><a href="../#core">CPU 코어</a><a href="../#gpio">GPIO</a><a href="../irq/">인터럽트</a><a href="../uart/">UART</a><a href="../timer/">타이머</a><a href="../dma/">DMA</a><a href="../adc/">ADC</a><a href="../i2c/">I2C</a><a href="../spi/">SPI</a><a href="../can/" class=here>CAN</a><a href="../power/">저전력</a><a href="../ethernet/">이더넷</a><a href="../esp8266/">ESP8266</a><a href="../motor/">모터</a><a href="../course/">3일 실습</a></nav></div></header><a class="homefab" href="../">☰ 주제 목록</a>
+<div class="thead"><div class="wrap">
+  <div class="crumb"><a href="../">주제</a> › CAN</div>
+  <h1>CAN: 누구나 말할 수 있고, 번호가 작은 쪽이 이기는 버스</h1>
+  <p>CAN은 여러 장치가 꼬인 두 선(CANH·CANL)을 함께 쓰는 버스입니다. 주인(마스터)이 따로 없고, 동시에 말을 시작하면 <b>식별자(ID)가 작은 메시지가 이깁니다</b>(RM0090 p.1077). STM32F407에는 CAN 2.0A·B, 최대 1 Mbit/s인 bxCAN이 두 개(CAN1·CAN2) 있습니다(RM0090 32.2, p.1069). STM32는 0과 1만 내고 받으므로, 버스 전압을 만드는 <b>트랜시버 칩</b>이 꼭 필요합니다. 예로 3.3 V용 TI SN65HVD230을 씁니다. 숫자는 ST RM0090 Rev 23, DS8626, UM1472와 TI SN65HVD230 데이터시트(SLOS346O)에서 쪽 번호와 함께 가져왔고, 그림·설명·코드는 이 사이트가 새로 만들었습니다.</p>
+  <nav class="toc"><a href="#bus">우성·열성</a><a href="#arb">중재</a><a href="#frame">프레임 길이</a><a href="#timing">비트 타이밍</a><a href="#modes">모드·자체 시험</a><a href="#err">오류 상태</a><a href="#filter">필터</a><a href="#pins">핀</a><a href="#code">코드</a><a href="#pitfalls">자주 틀리는 것</a><a href="#sources">출처</a></nav>
+</div></div>
+
+<div class="wrap">
+  <div class="facts" style="margin-top:18px">
+    <div class="fact"><div class="q">최대 속도</div><div class="v">1 Mbit/s</div><span class="cite">CAN 2.0A·B, RM0090 p.1069 · DS8626 p.39</span></div>
+    <div class="fact"><div class="q">식별자</div><div class="v">11비트 · 29비트</div><span class="cite">표준·확장, RM0090 p.1070</span></div>
+    <div class="fact"><div class="q">보내는 칸</div><div class="v">메일박스 3개</div><span class="cite">CAN마다, RM0090 p.1069</span></div>
+    <div class="fact"><div class="q">받는 칸</div><div class="v">FIFO 2개 × 3단</div><span class="cite">RM0090 p.1069</span></div>
+    <div class="fact"><div class="q">필터</div><div class="v">28뱅크 (CAN1·2 공유)</div><span class="cite">나누는 곳 CAN2SB, RM0090 p.1069·1105</span></div>
+    <div class="fact"><div class="q">버스 클럭</div><div class="v">APB1 (최대 42 MHz)</div><span class="cite">CAN1 0x4000 6400 · CAN2 0x4000 6800</span></div>
+  </div>
+
+  <h2 id="bus">우성(0)과 열성(1): 한 명이라도 0이면 버스는 0</h2>
+  <p>트랜시버는 TXD가 Low이면 CANH·CANL을 벌려 <b>우성(dominant)</b>을 만들고, High이면 선을 놓아 내부 저항이 두 선을 VCC/2 근처로 맞추는 <b>열성(recessive)</b>이 됩니다(SN65HVD230 p.5, p.25). 놓아 둔 것은 모는 것을 이기지 못하므로, 버스는 <b>누구든 0을 내면 0</b>입니다. 아래 세 장치의 버튼을 눌러 보세요. 받는 쪽은 두 선의 차이가 900 mV를 넘으면 우성, 500 mV보다 작으면 열성으로 읽습니다(p.7).</p>
+  <div class="anim">
+    <svg id="busSvg" viewBox="0 0 1000 360" role="img" aria-label="세 장치가 트랜시버를 거쳐 CANH·CANL에 이어지고, 하나라도 우성을 내면 버스가 우성이 되는 그림과 두 선의 전압"></svg>
+    <div class="ctrl" id="busBtns"><button data-n="0">장치 A: 열성(1)</button><button data-n="1">장치 B: 열성(1)</button><button data-n="2">장치 C: 열성(1)</button></div>
+    <div class="cap" id="busCap"></div>
+  </div>
+
+  <h2 id="arb">중재: 같이 말을 시작하면 ID가 작은 쪽이 남는다</h2>
+  <p>여러 장치가 동시에 프레임을 시작하면, 모두 ID를 맨 위 비트부터 내면서 버스를 같이 읽습니다. 1(열성)을 냈는데 버스가 0(우성)이면 「나보다 작은 ID가 있다」는 뜻이라 그 자리에서 물러납니다. STM32에서는 이때 CAN_TSR의 <b>ALST</b>(중재에서 짐)가 섭니다(p.1076). 끝까지 남는 것은 ID가 가장 작은 메시지이고, 진 쪽은 버스가 빈 뒤 다시 보냅니다(자동 재전송, NART = 0일 때, p.1077). 이긴 메시지는 아무것도 잃지 않으므로 시간이 낭비되지 않습니다.</p>
+  <div class="anim">
+    <svg id="arbSvg" viewBox="0 0 1000 330" role="img" aria-label="세 장치가 11비트 ID를 한 비트씩 내며 버스 값과 비교하고, 열성을 냈는데 우성을 읽은 장치가 물러나는 애니메이션"></svg>
+    <div class="ctrl"><button id="arbNew">다른 ID로 다시</button></div>
+    <div class="cap" id="arbCap"></div>
+  </div>
+
+  <h2 id="frame">프레임 길이: 데이터 8바이트에 108비트</h2>
+  <p>RM0090 그림 347(p.1088)은 표준 ID 데이터 프레임을 <b>44 + 8N비트</b>, 확장 ID는 <b>64 + 8N비트</b>로 적습니다(N = 데이터 바이트 수, 0~8, DLC p.1101). 같은 데이터 1바이트를 보내도 머리·꼬리에 44비트가 붙는다는 뜻입니다. 아래 막대의 칸 크기는 그 그림의 필드 너비입니다. 실제 선에는 같은 값이 5번 이어지면 반대 비트를 하나 끼우는 비트 채우기가 더해지므로, 여기 나온 길이는 <b>가장 짧은 경우</b>입니다.</p>
+  <div class="anim">
+    <svg id="frameSvg" viewBox="0 0 1000 220" role="img" aria-label="CAN 데이터 프레임의 필드를 비트 수에 비례한 막대로 표시"></svg>
+    <div class="calc" style="margin:0">
+      <label>ID 종류 <select id="fT"><option value="s" selected>표준 11비트</option><option value="e">확장 29비트</option></select></label>
+      <label>데이터 바이트 N: <b id="fNv">8</b> <input id="fN" type="range" min="0" max="8" value="8"></label>
+      <label>속도 <select id="fB"><option value="125000">125 kbit/s</option><option value="250000">250 kbit/s</option><option value="500000" selected>500 kbit/s</option><option value="1000000">1 Mbit/s</option></select></label>
+      <div class="res" id="fRes"></div>
+    </div>
+  </div>
+
+  <h2 id="timing">비트 타이밍 계산기: BRP · BS1 · BS2</h2>
+  <p>한 비트는 시간 조각 tq로 나뉩니다. tq = (BRP + 1) × tPCLK, 한 비트 = SYNC_SEG(1 tq) + BS1 + BS2이고, <b>BS1이 끝나는 곳에서 비트를 읽습니다</b>(32.7.7, p.1086~1087). BS1은 1~16 tq, BS2는 1~8 tq, 한 번에 맞추는 폭 SJW는 1~4 tq입니다. 레지스터에는 각각 1을 뺀 값(TS1, TS2, SJW)을 씁니다(CAN_BTR p.1099). 같은 버스의 장치는 속도가 같아야 하고 읽는 자리도 비슷해야 하므로, 실제 값은 버스에 함께 붙는 장치들의 규격에 맞춥니다. 이 계산기는 그 값을 레지스터로 바꿔 줄 뿐 어느 자리가 좋다고 정하지 않습니다.</p>
+  <div class="anim">
+    <svg id="btSvg" viewBox="0 0 1000 170" role="img" aria-label="한 비트를 SYNC_SEG, BS1, BS2 tq 칸으로 나누고 읽는 자리를 표시"></svg>
+    <div class="calc" style="margin:0">
+      <label>APB1 클럭 (MHz) <input id="bP" type="number" value="42" min="1" max="42" step="0.5"></label>
+      <label>나눔 BRP + 1 <input id="bR" type="number" value="6" min="1" max="1024"></label>
+      <label>BS1 (tq) <input id="b1" type="number" value="11" min="1" max="16"></label>
+      <label>BS2 (tq) <input id="b2" type="number" value="2" min="1" max="8"></label>
+      <label>SJW (tq) <input id="bJ" type="number" value="1" min="1" max="4"></label>
+      <label><input id="bL" type="checkbox" checked> 루프백 (LBKM)</label>
+      <div class="res" id="bRes"></div>
+    </div>
+  </div>
+  <div class="calc">
+    <label>목표 속도 <select id="tB"><option value="125000">125 kbit/s</option><option value="250000">250 kbit/s</option><option value="500000" selected>500 kbit/s</option><option value="1000000">1 Mbit/s</option></select></label>
+    <div class="res" id="tRes" style="grid-column:1/-1"></div>
+  </div>
+
+  <h2 id="modes">동작 모드: 잠 → 초기화 → 정상, 그리고 자체 시험</h2>
+  <p>리셋 직후 bxCAN은 <b>잠(Sleep)</b> 모드이고 CANTX는 내부 풀업으로 High입니다. INRQ를 1로 쓰고 INAK가 1이 되기를 기다리면 <b>초기화</b> 모드가 되고, 이때만 CAN_BTR을 바꿀 수 있습니다. INRQ를 0으로 쓰면 bxCAN은 CANRX에서 열성 비트 11개가 이어지는 것(버스가 빔)을 본 뒤 <b>정상</b> 모드로 들어가고 INAK를 내립니다(32.4, p.1072~1073). 시험용으로 CAN_BTR의 SILM·LBKM 비트가 있습니다(32.5, p.1074~1075). 아래 버튼으로 네 가지를 비교해 보세요.</p>
+  <div class="anim">
+    <svg id="modeSvg" viewBox="0 0 1000 300" role="img" aria-label="정상, 조용히 듣기, 루프백, 루프백과 조용히 듣기를 함께 쓸 때 bxCAN 내부의 보내기·받기 경로와 CANTX·CANRX 핀의 연결"></svg>
+    <div class="ctrl" id="modeBtns"><button data-m="0">정상</button><button data-m="1">조용히 듣기 (SILM)</button><button data-m="2" class="on">루프백 (LBKM)</button><button data-m="3">루프백 + 조용히</button></div>
+    <div class="cap" id="modeCap"></div>
+  </div>
+
+  <h2 id="err">오류 상태: TEC · REC 두 계수기</h2>
+  <p>bxCAN은 보내기 오류 계수기 TEC와 받기 오류 계수기 REC를 CAN_ESR에 둡니다(p.1098). 둘 다 127 이하면 <b>오류 능동</b>, 어느 하나가 127을 넘으면 <b>오류 수동</b>(EPVF), TEC가 255를 넘으면 <b>버스 오프</b>(BOFF)로 버스에서 빠집니다(그림 345, p.1085). 버스 오프에서 돌아오려면 열성 비트 11개가 128번 이어져야 하고, MCR의 ABOM이 1이면 이 복귀를 하드웨어가 알아서 시작합니다(p.1086). 오류를 알리는 오류 플래그는 오류 능동이면 우성 6비트, 수동이면 열성 6비트입니다(그림 347, p.1088). 슬라이더로 계수기를 옮겨 보세요.</p>
+  <div class="anim">
+    <svg id="errSvg" viewBox="0 0 1000 260" role="img" aria-label="TEC와 REC 값에 따라 오류 능동, 오류 수동, 버스 오프 상태 중 어디에 있는지 보여 주는 상태도"></svg>
+    <div class="calc" style="margin:0">
+      <label>TEC: <b id="eTv">0</b> <input id="eT" type="range" min="0" max="260" value="0"></label>
+      <label>REC: <b id="eRv">0</b> <input id="eR" type="range" min="0" max="200" value="0"></label>
+      <div class="res" id="eRes"></div>
+    </div>
+  </div>
+
+  <h2 id="filter">필터: 필요한 ID만 FIFO로</h2>
+  <p>버스의 모든 메시지를 소프트웨어가 받으면 CPU가 바빠집니다. bxCAN은 필터를 통과한 메시지만 받기 FIFO에 넣습니다. 필터는 <b>마스크 모드</b>(ID 값 + 「이 비트는 꼭 맞아야 함(1)/상관없음(0)」 마스크)와 <b>목록 모드</b>(정확히 같은 ID 둘)가 있고, 32비트 하나 또는 16비트 둘로 씁니다(p.1080~1081). 32비트 필터에서 표준 ID는 레지스터의 31~21번 비트에 놓입니다(그림 342, p.1081). FIFO가 3개 차 있는데 또 오면 FOVR이 서고, RFLM에 따라 새것을 버리거나 가장 오래된 것을 덮습니다(p.1080). 아래에서 ID와 마스크를 바꿔 들어오는 ID가 통과하는지 보세요.</p>
+  <div class="calc">
+    <label>필터 ID (16진) <input id="xI" type="text" value="120" maxlength="3"></label>
+    <label>마스크 (16진) <input id="xM" type="text" value="7F0" maxlength="3"></label>
+    <label>들어오는 ID (16진) <input id="xR" type="text" value="12A" maxlength="3"></label>
+    <div class="res" id="xRes" style="grid-column:1/-1"></div>
+  </div>
+
+  <h2 id="pins">CAN 핀과 디스커버리 보드</h2>
+  <p>모든 CAN 핀은 대체 기능 AF9입니다(DS8626 표 9). 디스커버리 보드에서는 PA11·PA12가 USB에, PB6·PB9가 오디오 DAC의 I2C에, PB12·PB13이 이더넷 자리에 쓰이므로 비어 있는 <b>PD0·PD1</b>로 CAN1을 쓰는 것이 편합니다(UM1472 표 7 p.26~29). 보드에는 CAN 트랜시버가 없어 외부 트랜시버 보드를 이어야 합니다.</p>
+  <div style="overflow-x:auto"><table class="t" id="pinTable"></table></div>
+
+  <h2 id="code">코드: CAN1 루프백 자체 시험 (500 kbit/s)</h2>
+  <p>트랜시버가 없어도 돌아가는 루프백 모드로, ID 0x123에 2바이트를 보내고 FIFO 0으로 돌아온 것을 읽습니다. 순서는 RM0090의 모드 전환(p.1072~1073), 필터 초기화(FINIT, p.1105), 보내기(TME·TXRQ, p.1094·1101), 받기(FMP0·RFOM0, p.1096)를 따랐습니다. 실제 버스에 나갈 때는 LBKM을 빼고 트랜시버와 종단 저항을 이은 뒤, 버스의 다른 장치와 같은 비트 타이밍으로 맞춥니다.</p>
+  <pre data-copy><code id="codeOut"></code></pre>
+
+  <h2 id="pitfalls">자주 틀리는 것</h2>
+  <div class="pit"><b>트랜시버 없이 두 STM32를 직접 이음</b>CANTX·CANRX는 0/1 논리 신호일 뿐 CAN 버스 전압이 아닙니다. 버스에는 트랜시버(예: SN65HVD230, TXD Low = 우성, p.5)를 거쳐야 합니다.</div>
+  <div class="pit"><b>종단 저항이 없음</b>버스는 특성 임피던스 120 Ω 꼬임선이고 양 끝에 120 Ω을 하나씩 답니다(SN65HVD230 p.26~27). 두 개가 병렬이라 버스에서 재면 약 60 Ω이며, 트랜시버의 우성 출력 규격도 60 Ω 부하 기준입니다(p.31).</div>
+  <div class="pit"><b>정상 모드로 안 넘어감 (INAK가 1에 멈춤)</b>정상 모드로 가려면 CANRX에서 열성 비트 11개가 이어져야 합니다(p.1073). 트랜시버가 없거나 RX 핀 설정이 틀려 CANRX가 Low이면 영원히 기다립니다. 먼저 루프백으로 코드를 확인하세요.</div>
+  <div class="pit"><b>초기화 모드 밖에서 BTR을 씀</b>CAN_BTR은 초기화 모드에서만 바뀝니다(p.1087). INRQ → INAK 확인 → BTR 쓰기 순서를 지키세요. 리셋 뒤에는 잠 모드이므로 SLEEP도 0으로 내려야 합니다(p.1072).</div>
+  <div class="pit"><b>필터를 하나도 안 켬</b>필터를 통과한 메시지만 FIFO에 들어갑니다(p.1080). 시험할 때는 마스크 0(모두 통과) 필터 하나를 켜고 FIFO에 연결하세요. 필터를 바꾸는 동안 FINIT = 1이면 받기가 멈춥니다(p.1073 주석).</div>
+  <div class="pit"><b>받은 뒤 RFOM0을 안 씀</b>FIFO 맨 앞 메시지를 읽은 뒤 RFOM0을 1로 써서 내보내야 다음 메시지가 앞으로 옵니다(p.1095). 안 하면 FIFO가 차서 FOVR이 납니다.</div>
+  <div class="pit"><b>버스 오프 뒤 조용해짐</b>TEC가 255를 넘으면 버스 오프로 빠집니다(p.1085). ABOM = 0이면 소프트웨어가 초기화 모드를 거쳐 되살려야 합니다(p.1086). 배선·속도 불일치가 원인인 경우가 많으니 ESR의 LEC(마지막 오류 종류)를 먼저 봅니다.</div>
+
+  <h2 id="sources">출처와 저작권</h2>
+  <p>숫자·레지스터 이름·핀 이름은 사실 정보로, 아래 공식 문서에서 확인했습니다. 문서의 글·표·그림은 옮기지 않았고 그림·코드·설명은 모두 이 사이트가 새로 만들었습니다. 이 사이트는 ST·TI와 관계가 없습니다.</p>
+  <ul>
+    <li>ST RM0090 Rev 23, 32장 bxCAN: 32.2 주요 기능 p.1069, 이중 CAN·SRAM p.1070, 32.4 동작 모드 p.1072~1073, 32.5 시험 모드 p.1074~1075, 보내기·중재·ALST p.1076~1077, 필터·FIFO p.1080~1081(그림 342), 오류 상태 그림 345 p.1085, 버스 오프 복귀 p.1086, 32.7.7 비트 타이밍 p.1086~1087, 프레임 그림 347 p.1088, 레지스터 MCR p.1090~1092, MSR p.1093, TSR p.1093~1094, RF0R p.1095~1096, ESR p.1098, BTR p.1099, 메일박스 p.1100~1104, 필터 레지스터 p.1104~1107. RCC_APB1ENR CAN1EN p.247. <a href="https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf">st.com</a></li>
+    <li>ST DS8626 Rev 12: bxCAN 개요 p.39, 표 9 핀·AF p.64~67. <a href="https://www.st.com/resource/en/datasheet/stm32f407vg.pdf">st.com</a></li>
+    <li>ST UM1472 Rev 9: 표 7 핀 쓰임 p.26~29.</li>
+    <li>TI SN65HVD230 데이터시트 SLOS346O (2018년 4월): 개요 p.1, 핀 기능 p.5, 드라이버·리시버 특성 p.7, 버스 상태 p.25, 종단 p.26~27, 응용 예 p.31. <a href="https://www.ti.com/lit/ds/symlink/sn65hvd230.pdf">ti.com</a></li>
+  </ul>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("pre[data-copy]").forEach(pre => {
+  const b = document.createElement("button"); b.className = "copy"; b.textContent = "복사";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch { b.textContent = "복사 안 됨"; } };
+  pre.append(b);
+});
+const f = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString();
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const along = (pts, p) => { let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } let d = Math.max(0, Math.min(1, p)) * L, i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; } const a = pts[i], b = pts[i + 1], r = seg[i] ? Math.min(1, d / seg[i]) : 0; return [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r]; };
+const loopRaf = fn => { let last = 0; const g = now => { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; fn(dt); requestAnimationFrame(g); }; requestAnimationFrame(g); };
+const path = pts => pts.map((q, i) => (i ? "L" : "M") + q.join(" ")).join(" ");
+const HC = "#00b8bb", LC = "#e0a020", OK = "#3fbf8f", BAD = "#d9483b", DOM = "#5a6fd6", GR = "#8a9bb0";
+const hex3 = v => "0x" + v.toString(16).toUpperCase().padStart(3, "0");
+const card = (q, v, w) => `<div${w ? ' style="grid-column:1/-1"' : ""}>${q}<b>${v}</b></div>`;
+const hex8 = v => "0x" + (v >>> 0).toString(16).toUpperCase().padStart(8, "0");
+
+// ---------- 1. dominant / recessive bus ----------
+(() => {
+  const svg = $("#busSvg"), cap = $("#busCap"), btns = [...document.querySelectorAll("#busBtns button")];
+  const tx = [1, 1, 1], hist = Array(40).fill(1); let acc = 0;
+  const NX = [120, 400, 680];
+  btns.forEach((b, i) => b.onclick = () => { tx[i] ^= 1; b.classList.toggle("on", !tx[i]); b.textContent = `장치 ${"ABC"[i]}: ${tx[i] ? "열성(1)" : "우성(0)"}`; draw(); });
+  const PX = 560, PW = 400, PY = 210, PH = 130, vy = v => PY + PH - v / 3.3 * PH;
+  function draw() {
+    const bus = tx.every(v => v === 1) ? 1 : 0;
+    let o = "";
+    // bus wires
+    o += `<path d="M40 150 H960" stroke="${HC}" stroke-width="4"/><path d="M40 170 H960" stroke="${LC}" stroke-width="4"/>`;
+    o += `<text x="40" y="142" font-size="12" font-weight="700" fill="${HC}">CANH</text><text x="40" y="190" font-size="12" font-weight="700" fill="${LC}">CANL</text>`;
+    [[18, "120 Ω"], [982, "120 Ω"]].forEach(([x, t]) => o += `<rect x="${x - 8}" y="146" width="16" height="28" rx="3" fill="none" stroke="currentColor" stroke-opacity=".6"/><text x="${x}" y="200" text-anchor="middle" font-size="10" fill="currentColor" opacity=".75">${t}</text>`);
+    NX.forEach((x, i) => {
+      const d = !tx[i];
+      o += `<rect x="${x}" y="20" width="170" height="44" rx="8" fill="${d ? DOM : GR}" fill-opacity="${d ? .35 : .15}" stroke="currentColor" stroke-opacity=".35"/><text x="${x + 85}" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">장치 ${"ABC"[i]} · TXD ${tx[i]}</text>`;
+      o += `<rect x="${x + 35}" y="84" width="100" height="34" rx="6" fill="none" stroke="currentColor" stroke-opacity=".45"/><text x="${x + 85}" y="105" text-anchor="middle" font-size="11" fill="currentColor">트랜시버</text>`;
+      o += `<path d="M${x + 85} 64 V84" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><path d="M${x + 65} 118 V150 M${x + 105} 118 V170" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/>`;
+      if (d) o += `<path d="M${x + 65} 120 V148" stroke="${HC}" stroke-width="4"/><path d="M${x + 105} 120 V168" stroke="${LC}" stroke-width="4"/>`;
+    });
+    // voltage plot
+    o += `<text x="40" y="${PY + 14}" font-size="13" font-weight="700" fill="currentColor">버스 상태: <tspan fill="${bus ? GR : DOM}">${bus ? "열성 (1)" : "우성 (0)"}</tspan></text>`;
+    o += `<text x="40" y="${PY + 38}" font-size="12" fill="currentColor">받는 쪽 R 출력 = ${bus} (세 장치 모두 같은 값을 읽음)</text>`;
+    o += `<text x="40" y="${PY + 62}" font-size="12" fill="currentColor">두 선 차이 ${bus ? "약 0 V (−120~12 mV)" : "1.5~3 V (보통 2 V)"}</text>`;
+    o += `<text x="40" y="${PY + 86}" font-size="11" fill="currentColor" opacity=".7">SN65HVD230 p.7, 3.3 V 전원, 60 Ω 부하</text>`;
+    o += `<rect x="${PX}" y="${vy(3.3)}" width="${PW}" height="${vy(2.45) - vy(3.3)}" fill="${HC}" opacity=".1"/><rect x="${PX}" y="${vy(1.25)}" width="${PW}" height="${vy(.5) - vy(1.25)}" fill="${LC}" opacity=".1"/>`;
+    [0, 1, 2, 3].forEach(v => o += `<path d="M${PX} ${vy(v)} H${PX + PW}" stroke="currentColor" stroke-opacity=".12"/><text x="${PX - 6}" y="${vy(v) + 4}" text-anchor="end" font-size="10" fill="currentColor" opacity=".7">${v} V</text>`);
+    const dx = PW / (hist.length - 1);
+    const hp = hist.map((b, k) => [PX + k * dx, vy(b ? 2.3 : 2.875)]), lp = hist.map((b, k) => [PX + k * dx, vy(b ? 2.3 : .875)]);
+    o += `<path d="${path(hp)}" stroke="${HC}" stroke-width="2.5" fill="none"/><path d="${path(lp)}" stroke="${LC}" stroke-width="2.5" fill="none" stroke-dasharray="6 3"/>`;
+    o += `<text x="${PX + PW}" y="${PY - 4}" text-anchor="end" font-size="10" fill="currentColor" opacity=".7">띠 = 우성 규격 범위, 선 = 범위 가운데</text>`;
+    svg.innerHTML = o;
+    const nd = tx.filter(v => !v).length;
+    cap.innerHTML = nd === 0 ? "모두 열성(1)을 내면 아무도 선을 몰지 않아 CANH·CANL이 둘 다 약 2.3 V(VCC/2 근처)에 머뭅니다(p.7, p.25). 버튼을 눌러 한 장치를 우성으로 바꿔 보세요." :
+      `우성을 낸 장치 ${nd}개. 한 장치만 우성이어도 CANH는 2.45 V~VCC로 오르고 CANL은 0.5~1.25 V로 내려가(p.7), 모든 장치가 0을 읽습니다. 열성을 낸 장치는 「내가 낸 값과 버스 값이 다르다」를 알 수 있고, 이것이 다음 그림의 중재가 됩니다.`;
+  }
+  draw();
+  if (still) return;
+  loopRaf(dt => { acc += dt; if (acc < .12) return; acc = 0; hist.shift(); hist.push(tx.every(v => v) ? 1 : 0); draw(); });
+})();
+
+// ---------- 2. arbitration ----------
+(() => {
+  const svg = $("#arbSvg"), cap = $("#arbCap");
+  let ids, out, k, t, hold;
+  const pick = () => {
+    const base = Math.floor(Math.random() * 0x500) + 0x100, s = new Set([base]);
+    while (s.size < 3) s.add(base ^ (1 << Math.floor(Math.random() * 7)) ^ (Math.random() < .5 ? 0 : 1 << Math.floor(Math.random() * 4)));
+    ids = [...s].sort(() => Math.random() - .5); out = [-1, -1, -1]; k = 0; t = 0; hold = 0;
+  };
+  pick(); $("#arbNew").onclick = () => { pick(); draw(); };
+  const bit = (v, i) => (v >> (10 - i)) & 1, X0 = 230, CW = 62;
+  function draw() {
+    let o = `<text x="20" y="34" font-size="12" font-weight="700" fill="currentColor">ID 비트</text>`;
+    for (let i = 0; i < 11; i++) o += `<text x="${X0 + i * CW + 24}" y="34" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${10 - i}</text>`;
+    ids.forEach((id, n) => {
+      const y = 52 + n * 54, lost = out[n] >= 0 && out[n] < k;
+      o += `<text x="20" y="${y + 26}" font-size="13" font-weight="700" fill="currentColor" opacity="${lost ? .45 : 1}">장치 ${"ABC"[n]} · ${hex3(id)}</text>`;
+      for (let i = 0; i < 11; i++) {
+        const b = bit(id, i), sent = i < k && !(out[n] >= 0 && i > out[n]), lostHere = out[n] === i;
+        o += `<rect x="${X0 + i * CW}" y="${y}" width="48" height="40" rx="6" fill="${lostHere ? BAD : b ? GR : DOM}" fill-opacity="${sent ? (lostHere ? .55 : .4) : .08}" stroke="currentColor" stroke-opacity="${i === k ? .8 : .25}"/>`;
+        o += `<text x="${X0 + i * CW + 24}" y="${y + 26}" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor" opacity="${sent || i >= k ? (out[n] >= 0 && i > out[n] ? .25 : 1) : 1}">${b}</text>`;
+      }
+      if (lost) o += `<text x="${X0 + out[n] * CW + 24}" y="${y + 52}" text-anchor="middle" font-size="10" font-weight="700" fill="${BAD}">ALST</text>`;
+    });
+    const yb = 52 + 3 * 54 + 8;
+    o += `<text x="20" y="${yb + 26}" font-size="13" font-weight="700" fill="${DOM}">버스 (모두가 읽는 값)</text>`;
+    for (let i = 0; i < k; i++) { const live = ids.map((id, n) => out[n] < 0 || out[n] >= i ? bit(id, i) : 1); const v = live.every(b => b) ? 1 : 0; o += `<rect x="${X0 + i * CW}" y="${yb}" width="48" height="40" rx="6" fill="${v ? GR : DOM}" fill-opacity=".55"/><text x="${X0 + i * CW + 24}" y="${yb + 26}" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">${v}</text>`; }
+    if (k < 11) o += `<path d="M${X0 + k * CW + 24} 40 V${yb + 44}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/>`;
+    svg.innerHTML = o;
+    const win = ids.findIndex((_, n) => out[n] < 0), min = Math.min(...ids);
+    cap.innerHTML = k === 0 ? `세 장치가 동시에 시작 비트를 내고, ID를 맨 위 비트(10번)부터 냅니다. 0 = 우성, 1 = 열성.` :
+      k < 11 ? `비트 ${11 - k}: 남은 장치가 낸 값 중 하나라도 0이면 버스는 0입니다. 1을 냈는데 0을 읽은 장치는 물러나 받는 쪽이 됩니다.` :
+      `끝까지 남은 것은 장치 ${"ABC"[win]}의 ${hex3(ids[win])}, 세 ID 중 가장 작은 값(${hex3(min)})입니다. 진 장치는 버스가 비면 다시 시도합니다.`;
+  }
+  function step(dt) {
+    if (hold > 0) { hold -= dt; if (hold <= 0) pick(); return; }
+    t += dt; if (t < .8) return; t = 0;
+    const live = ids.map((id, n) => out[n] < 0 ? bit(id, k) : 1), v = live.every(b => b) ? 1 : 0;
+    ids.forEach((id, n) => { if (out[n] < 0 && bit(id, k) === 1 && v === 0) out[n] = k; });
+    k++; if (k === 11) hold = 4;
+  }
+  if (still) { while (k < 11) { t = 1; step(0); } draw(); return; }
+  loopRaf(dt => { step(dt); draw(); });
+})();
+
+// ---------- 3. frame length ----------
+(() => {
+  const svg = $("#frameSvg");
+  function draw() {
+    const ext = $("#fT").value === "e", N = +$("#fN").value, br = +$("#fB").value;
+    $("#fNv").textContent = N;
+    const F = ext ? [["SOF", 1, GR], ["ID 위 11", 11, DOM], ["SRR", 1, GR], ["IDE", 1, GR], ["ID 아래 18", 18, DOM], ["RTR", 1, GR], ["제어 (r1 r0 DLC)", 6, LC], ["데이터 8N", 8 * N, HC], ["CRC", 16, GR], ["ACK", 2, OK], ["EOF", 7, GR]]
+      : [["SOF", 1, GR], ["ID 11", 11, DOM], ["RTR", 1, GR], ["제어 (IDE r0 DLC)", 6, LC], ["데이터 8N", 8 * N, HC], ["CRC", 16, GR], ["ACK", 2, OK], ["EOF", 7, GR]];
+    const tot = F.reduce((a, x) => a + x[1], 0), W = 940, sc = W / (ext ? 128 : 108);
+    let x = 30, o = "", row = 0;
+    F.forEach(([n, b, c]) => {
+      if (!b) return;
+      const w = b * sc;
+      o += `<rect x="${x}" y="40" width="${w}" height="56" fill="${c}" fill-opacity=".35" stroke="currentColor" stroke-opacity=".4"/>`;
+      if (w > 34) o += `<text x="${x + w / 2}" y="73" text-anchor="middle" font-size="${w > 70 ? 12 : 10}" font-weight="700" fill="currentColor">${b}</text>`;
+      const ly = 118 + (row++ % 3) * 18;
+      o += `<path d="M${x + w / 2} 96 V${ly - 12}" stroke="currentColor" stroke-opacity=".3"/><text x="${Math.min(970, Math.max(30, x + w / 2))}" y="${ly}" text-anchor="${x + w / 2 > 900 ? "end" : x + w / 2 < 60 ? "start" : "middle"}" font-size="11" fill="currentColor">${n}${w <= 34 ? " " + b : ""}</text>`;
+      x += w;
+    });
+    o += `<text x="30" y="26" font-size="13" font-weight="700" fill="currentColor">${ext ? "확장" : "표준"} ID 데이터 프레임 = ${ext ? 64 : 44} + 8 × ${N} = ${tot}비트</text>`;
+    o += `<text x="30" y="208" font-size="11" fill="currentColor" opacity=".7">필드 너비: RM0090 그림 347 p.1088 (막대 길이는 데이터 8바이트 프레임 기준 비례)</text>`;
+    svg.innerHTML = o;
+    const us = tot / br * 1e6, eff = N ? 8 * N / tot * 100 : 0;
+    $("#fRes").innerHTML = card("한 프레임 (가장 짧을 때)", `${tot}비트`) + card(`시간 · ${br / 1000} kbit/s`, `${f(us, 1)} µs`) + card("데이터 비율", `${f(eff, 1)} %`) + card("1초 최대 프레임 (위쪽 한계)", `약 ${f(Math.floor(br / tot), 0)}개`) + `<div style="grid-column:1/-1;font-size:13px;opacity:.8">비트 채우기와 프레임 사이 간격은 빼고 센 값입니다. 실제로는 이보다 길고 적습니다.</div>`;
+  }
+  ["#fT", "#fN", "#fB"].forEach(s => $(s).addEventListener("input", draw)); draw();
+})();
+
+// ---------- 4. bit timing ----------
+(() => {
+  const svg = $("#btSvg");
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(v) || a));
+  function draw() {
+    const P = Math.max(.1, +$("#bP").value || 42), R = clamp(+$("#bR").value, 1, 1024), B1 = clamp(+$("#b1").value, 1, 16), B2 = clamp(+$("#b2").value, 1, 8), J = clamp(+$("#bJ").value, 1, 4), L = $("#bL").checked;
+    const tq = R / P, n = 1 + B1 + B2, baud = P * 1e6 / (R * n), sp = (1 + B1) / n * 100;
+    const btr = ((L ? 1 : 0) << 30 | (J - 1) << 24 | (B2 - 1) << 20 | (B1 - 1) << 16 | (R - 1)) >>> 0;
+    const W = 940, cw = W / n; let o = "";
+    for (let i = 0; i < n; i++) {
+      const seg = i === 0 ? 0 : i <= B1 ? 1 : 2, c = [GR, HC, LC][seg];
+      o += `<rect x="${30 + i * cw}" y="50" width="${cw - 2}" height="44" rx="4" fill="${c}" fill-opacity=".35" stroke="currentColor" stroke-opacity=".3"/>`;
+      if (cw > 22) o += `<text x="${30 + i * cw + cw / 2 - 1}" y="77" text-anchor="middle" font-size="10" fill="currentColor" opacity=".8">${i + 1}</text>`;
+    }
+    const lab = (x0, x1, t, c) => `<path d="M${x0} 104 H${x1 - 2}" stroke="${c}" stroke-width="2"/><text x="${(x0 + x1) / 2}" y="122" text-anchor="middle" font-size="11" font-weight="700" fill="${c}">${t}</text>`;
+    o += lab(30, 30 + cw, cw > 60 ? "SYNC 1" : "S", GR) + lab(30 + cw, 30 + (1 + B1) * cw, `BS1 ${B1} tq`, HC) + lab(30 + (1 + B1) * cw, 30 + n * cw, `BS2 ${B2}`, LC);
+    const sx = 30 + (1 + B1) * cw - 1;
+    o += `<path d="M${sx} 34 V98" stroke="${BAD}" stroke-width="2.5"/><circle cx="${sx}" cy="34" r="5" fill="${BAD}"/><text x="${sx}" y="22" text-anchor="${sx > 820 ? "end" : "middle"}" font-size="12" font-weight="700" fill="${BAD}">여기서 읽음 (${f(sp, 1)} %)</text>`;
+    o += `<text x="30" y="150" font-size="12" fill="currentColor">한 비트 = ${n} tq × ${f(tq * 1000, 1)} ns = ${f(n * tq, 3)} µs</text>`;
+    svg.innerHTML = o;
+    const okN = n >= 3 && n <= 25;
+    $("#bRes").innerHTML = card("tq = 나눔 ÷ APB1", `${f(tq * 1000, 2)} ns`) + card("한 비트", `${n} tq = ${f(n * tq, 3)} µs`) + card("속도", `${f(baud / 1000, 3)} kbit/s`) + card("읽는 자리 (1 + BS1) ÷ 한 비트", `${f(sp, 1)} %`) + card(`CAN_BTR (BRP ${R - 1}, TS1 ${B1 - 1}, TS2 ${B2 - 1}, SJW ${J - 1}${L ? ", LBKM 1" : ""})`, hex8(btr), 1) + (baud > 1e6 + 1 || J > B2 ? `<div style="grid-column:1/-1;color:${BAD}">${baud > 1e6 + 1 ? "1 Mbit/s를 넘습니다 (p.1069). " : ""}${J > B2 ? "SJW가 BS2보다 깁니다." : ""}</div>` : "");
+  }
+  function combos() {
+    const P = Math.max(.1, +$("#bP").value || 42) * 1e6, T = +$("#tB").value, rows = [];
+    for (let R = 1; R <= 1024 && rows.length < 8; R++) { const n = P / (R * T); if (Math.abs(n - Math.round(n)) < 1e-9 && n >= 3 && n <= 25) rows.push([R, Math.round(n)]); }
+    $("#tRes").innerHTML = rows.length ? rows.map(([R, n]) => card(`나눔 ${R} (BRP ${R - 1})`, `${n} tq`)).join("") + `<div style="grid-column:1/-1;font-size:13px">${f(P / 1e6, 1)} MHz에서 ${T / 1000} kbit/s가 <strong>정확히</strong> 나오는 조합입니다. BS1 + BS2 = tq 수 − 1 (BS1 ≤ 16, BS2 ≤ 8). 어느 자리에서 읽을지는 같은 버스 장치들의 규격을 따릅니다.</div>` : `<div style="grid-column:1/-1">${f(P / 1e6, 1)} MHz에서 ${T / 1000} kbit/s가 정확히 나오는 조합이 없습니다. APB1 클럭을 바꿔 보세요.</div>`;
+  }
+  ["#bP", "#bR", "#b1", "#b2", "#bJ", "#bL"].forEach(s => $(s).addEventListener("input", () => { draw(); combos(); }));
+  $("#tB").addEventListener("input", combos); draw(); combos();
+})();
+
+// ---------- 5. modes ----------
+(() => {
+  const svg = $("#modeSvg"), cap = $("#modeCap"), btns = [...document.querySelectorAll("#modeBtns button")];
+  let m = 2, ph = 0;
+  btns.forEach(b => b.onclick = () => { m = +b.dataset.m; btns.forEach(x => x.classList.toggle("on", x === b)); draw(); });
+  const TX = [300, 110], RX = [700, 110], PT = [300, 262], PR = [700, 262];
+  const P_TXPIN = [[300, 130], [300, 240]], P_PINRX = [[700, 240], [700, 130]], P_LOOP = [[320, 120], [320, 175], [680, 175], [680, 120]];
+  const CAPS = [
+    "정상 모드: 보낸 비트는 CANTX로 나가고, 받는 비트는 CANRX에서 옵니다. 트랜시버와 버스가 있어야 하며, 다른 장치가 ACK(우성)를 주지 않으면 보내기가 실패합니다.",
+    "조용히 듣기(SILM): 버스에서 받기만 합니다. 보내려는 우성 비트(ACK, 오류 플래그)는 안에서만 돌려 보고 CANTX는 열성(1)으로 묶습니다. 버스를 흔들지 않고 엿보는 데 씁니다(p.1074~1075).",
+    "루프백(LBKM): 보낸 것을 안에서 바로 받은 것으로 칩니다. CANRX 핀 값은 무시하고 ACK 오류도 무시하므로, 트랜시버 없이 코드만 시험할 수 있습니다. 보낸 파형은 CANTX에서 볼 수 있습니다(p.1075). 아래 코드가 이 모드입니다.",
+    "루프백 + 조용히(LBKM + SILM): 「뜨거운 자체 시험」. 안에서만 돌고 CANTX는 열성으로 묶이며 CANRX도 끊겨, 돌아가는 버스에 붙은 채로 시험해도 버스에 영향이 없습니다(p.1075)."];
+  function draw() {
+    const txOut = m === 0 || m === 2, txHeld = m === 1 || m === 3, rxIn = m === 0 || m === 1, loop = m > 0;
+    let o = `<rect x="200" y="40" width="600" height="160" rx="12" fill="${DOM}" fill-opacity=".08" stroke="currentColor" stroke-opacity=".35"/><text x="500" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">bxCAN 안쪽 (CAN 코어)</text>`;
+    o += `<rect x="250" y="88" width="100" height="40" rx="8" fill="${HC}" fill-opacity=".3"/><text x="300" y="113" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Tx</text><rect x="650" y="88" width="100" height="40" rx="8" fill="${LC}" fill-opacity=".3"/><text x="700" y="113" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Rx</text>`;
+    [[PT, "CANTX"], [PR, "CANRX"]].forEach(([p, t]) => o += `<rect x="${p[0] - 50}" y="${p[1] - 22}" width="100" height="40" rx="6" fill="none" stroke="currentColor" stroke-opacity=".6"/><text x="${p[0]}" y="${p[1] + 3}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${t}</text>`);
+    o += `<path d="${path(P_TXPIN)}" stroke="${txOut ? HC : GR}" stroke-width="3" stroke-opacity="${txOut ? .9 : .25}" stroke-dasharray="${txOut ? "" : "5 5"}" fill="none"/>`;
+    o += `<path d="${path(P_PINRX)}" stroke="${rxIn ? LC : GR}" stroke-width="3" stroke-opacity="${rxIn ? .9 : .25}" stroke-dasharray="${rxIn ? "" : "5 5"}" fill="none"/>`;
+    if (loop) o += `<path d="${path(P_LOOP)}" stroke="${OK}" stroke-width="3" fill="none"/><text x="500" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="${OK}">안에서 되돌림</text>`;
+    if (txHeld) o += `<rect x="236" y="206" width="128" height="26" rx="6" fill="${GR}" fill-opacity=".3"/><text x="300" y="224" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">= 1 (열성 고정)</text>`;
+    if (!rxIn) o += `<text x="700" y="225" text-anchor="middle" font-size="18" font-weight="700" fill="${BAD}">✕</text><text x="760" y="225" font-size="11" fill="${BAD}">핀 값 무시</text>`;
+    o += `<text x="80" y="268" text-anchor="middle" font-size="11" fill="currentColor" opacity=".75">트랜시버로</text><path d="M120 262 H250" stroke="currentColor" stroke-opacity=".25"/><path d="M750 262 H880" stroke="currentColor" stroke-opacity=".25"/><text x="920" y="268" text-anchor="middle" font-size="11" fill="currentColor" opacity=".75">트랜시버에서</text>`;
+    const dots = [];
+    if (txOut) dots.push([P_TXPIN, HC]);
+    if (rxIn) dots.push([P_PINRX, LC]);
+    if (loop) dots.push([P_LOOP, OK]);
+    dots.forEach(([p, c]) => { for (let j = 0; j < 2; j++) { const [x, y] = along(p, (ph + j / 2) % 1); o += `<circle cx="${x}" cy="${y}" r="6" fill="${c}"/>`; } });
+    o += `<text x="500" y="292" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">CAN_BTR: SILM ${m === 1 || m === 3 ? 1 : 0} · LBKM ${m >= 2 ? 1 : 0} (비트 31·30, p.1099)</text>`;
+    svg.innerHTML = o; cap.textContent = CAPS[m];
+  }
+  draw();
+  if (!still) loopRaf(dt => { ph = (ph + dt * .45) % 1; draw(); });
+})();
+
+// ---------- 6. error states ----------
+(() => {
+  const svg = $("#errSvg");
+  function draw() {
+    const T = +$("#eT").value, R = +$("#eR").value;
+    $("#eTv").textContent = T; $("#eRv").textContent = R;
+    const st = T > 255 ? 2 : (T > 127 || R > 127) ? 1 : 0;
+    const S = [[170, "오류 능동", "TEC·REC ≤ 127", OK], [500, "오류 수동", "EPVF = 1", LC], [830, "버스 오프", "BOFF = 1", BAD]];
+    let o = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" opacity=".6"/></marker></defs>`;
+    S.forEach(([x, a, b, c], i) => o += `<circle cx="${x}" cy="110" r="${i === st ? 70 : 62}" fill="${c}" fill-opacity="${i === st ? .4 : .1}" stroke="${c}" stroke-width="${i === st ? 4 : 1.5}"/><text x="${x}" y="106" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">${a}</text><text x="${x}" y="128" text-anchor="middle" font-size="11" fill="currentColor" opacity=".8">${b}</text>`);
+    const arr = (x0, x1, y, t, ty) => `<path d="M${x0} ${y} H${x1}" stroke="currentColor" stroke-opacity=".55" stroke-width="2" marker-end="url(#ah)"/><text x="${(x0 + x1) / 2}" y="${ty}" text-anchor="middle" font-size="11" fill="currentColor">${t}</text>`;
+    o += arr(240, 430, 84, "TEC 또는 REC > 127", 74) + arr(430, 240, 140, "TEC·REC < 128", 160) + arr(570, 760, 110, "TEC > 255", 100);
+    o += `<path d="M830 182 C830 240 170 240 170 182" stroke="currentColor" stroke-opacity=".55" stroke-width="2" fill="none" marker-end="url(#ah)"/><text x="500" y="250" text-anchor="middle" font-size="11" fill="currentColor">열성 11비트 × 128번 (ABOM = 1이면 자동, p.1086)</text>`;
+    svg.innerHTML = o;
+    $("#eRes").innerHTML = `<div style="grid-column:1/-1">` + [`<b>오류 능동</b>정상적으로 주고받고, 오류를 보면 우성 6비트 오류 플래그로 모두에게 알립니다.`,
+      `<b>오류 수동</b>계속 주고받지만 오류 플래그를 열성 6비트로만 냅니다. 고장 난 장치가 버스 전체를 멈추지 못하게 하려는 단계입니다. CAN_ESR의 EPVF = 1.`,
+      `<b>버스 오프</b>이 장치는 버스에서 빠져 보내지도 받지도 않습니다. CAN_ESR의 BOFF = 1. ABOM = 0이면 소프트웨어가 초기화 모드에 들어갔다 나와야 복귀가 시작됩니다(p.1086).`][st] + "</div>";
+  }
+  ["#eT", "#eR"].forEach(s => $(s).addEventListener("input", draw)); draw();
+})();
+
+// ---------- 7. filter ----------
+(() => {
+  const rd = s => { const v = parseInt($(s).value, 16); return isNaN(v) ? 0 : v & 0x7FF; };
+  function draw() {
+    const id = rd("#xI"), mk = rd("#xM"), rx = rd("#xR"), pass = ((rx ^ id) & mk) === 0;
+    let r1 = "", r2 = "";
+    for (let i = 10; i >= 0; i--) { const m = (mk >> i) & 1, a = (id >> i) & 1, b = (rx >> i) & 1, bad = m && a !== b, st = `text-align:center;${bad ? `color:${BAD};font-weight:700` : m ? "" : "opacity:.45"}`; r1 += `<td style="${st}">${m ? a : "·"}</td>`; r2 += `<td style="${st}">${b}</td>`; }
+    const dc = [...Array(11)].filter((_, i) => !((mk >> i) & 1)).length;
+    $("#xRes").innerHTML = `<div style="grid-column:1/-1;overflow-x:auto"><table class="t" style="margin:0;width:auto"><tr><th>비트</th>${Array.from({length: 11}, (_, k) => `<th style="text-align:center">${10 - k}</th>`).join("")}</tr><tr><td>필터</td>${r1}</tr><tr><td>들어옴</td>${r2}</tr></table><span style="font-size:13px;opacity:.8">「·」 = 마스크 0 (상관없음), 빨간 칸 = 꼭 맞아야 하는데 다른 비트</span></div>` +
+      card(`들어오는 ${hex3(rx)}`, `<span style="color:${pass ? OK : BAD}">${pass ? "통과 → FIFO" : "걸러짐"}</span>`) + card(`꼭 맞을 비트 ${11 - dc} · 상관없음 ${dc}`, `통과하는 ID ${2 ** dc}개`) + card("CAN_F0R1 (ID를 31~21번 비트에)", hex8(id << 21)) + card("CAN_F0R2 (마스크, IDE·RTR 0)", hex8(mk << 21));
+  }
+  ["#xI", "#xM", "#xR"].forEach(s => $(s).addEventListener("input", draw)); draw();
+})();
+
+// ---------- 8. pins ----------
+$("#pinTable").innerHTML = `<tr><th>CAN</th><th>RX</th><th>TX</th><th>AF</th><th>디스커버리 (UM1472 표 7)</th></tr>` + [
+  ["CAN1", "PD0", "PD1", "AF9", "비어 있음 → 이 쪽 코드에서 씀"],
+  ["CAN1", "PA11", "PA12", "AF9", "USB OTG_FS DM·DP와 겹침"],
+  ["CAN1", "PB8", "PB9", "AF9", "PB9는 오디오 DAC I2C SDA"],
+  ["CAN2", "PB12", "PB13", "AF9", "이더넷 TXD0·TXD1 자리와 겹침"],
+  ["CAN2", "PB5", "PB6", "AF9", "PB6은 오디오 DAC I2C SCL"]].map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join("") +
+  `<tr><td colspan="5" style="opacity:.8">CAN2만 쓸 때도 CAN1 클럭을 켜야 합니다. 필터와 메시지 SRAM은 CAN1(마스터) 쪽에 있고 CAN2는 직접 SRAM에 닿지 않습니다(RM0090 p.1070).</td></tr>`;
+
+// ---------- 9. code ----------
+$("#codeOut").innerHTML = esc(`#include "stm32f4xx.h"
+// CAN1 루프백 자체 시험 · PD0 = CAN1_RX, PD1 = CAN1_TX (AF9) · APB1 = 42 MHz
+// 500 kbit/s: 42 MHz ÷ 6 = 7 MHz (tq ≈ 142.9 ns), 한 비트 = 1 + 11 + 2 = 14 tq
+
+void can1_loopback_init(void) {
+  RCC->AHB1ENR |= RCC_AHB1ENR_GPIODEN;
+  RCC->APB1ENR |= RCC_APB1ENR_CAN1EN;                   // 비트 25 (RM0090 p.247)
+
+  GPIOD->MODER  = (GPIOD->MODER & ~0xFu) | 0xAu;        // PD0·PD1 대체 기능
+  GPIOD->AFR[0] = (GPIOD->AFR[0] & ~0xFFu) | 0x99u;     // AF9
+  GPIOD->PUPDR  = (GPIOD->PUPDR & ~0x3u) | 0x1u;        // RX 풀업 (트랜시버 없을 때 떠 있지 않게)
+
+  CAN1->MCR &= ~CAN_MCR_SLEEP;                          // 리셋 뒤엔 잠 모드 (p.1072)
+  CAN1->MCR |= CAN_MCR_INRQ;                            // 초기화 모드 요청
+  while (!(CAN1->MSR & CAN_MSR_INAK)) { }               // 들어갔는지 확인
+
+  CAN1->MCR |= CAN_MCR_ABOM;                            // 버스 오프 자동 복귀 (p.1086)
+  CAN1->BTR = CAN_BTR_LBKM                              // 루프백 (비트 30)
+            | (0u << 24)                                // SJW = 1 tq
+            | (1u << 20)                                // TS2 = 1  → BS2 = 2 tq
+            | (10u << 16)                               // TS1 = 10 → BS1 = 11 tq
+            | 5u;                                       // BRP = 5  → ÷6   = 0x401A0005
+
+  // 필터 0: 32비트 마스크 모드, 마스크 0 = 모두 통과, FIFO 0 (p.1104~1107)
+  CAN1->FMR  |= CAN_FMR_FINIT;
+  CAN1->FA1R &= ~1u;                                    // 바꾸는 동안 꺼 둠
+  CAN1->FM1R &= ~1u;                                    // 마스크 모드
+  CAN1->FS1R |= 1u;                                     // 32비트
+  CAN1->FFA1R &= ~1u;                                   // FIFO 0
+  CAN1->sFilterRegister[0].FR1 = 0;
+  CAN1->sFilterRegister[0].FR2 = 0;
+  CAN1->FA1R |= 1u;
+  CAN1->FMR  &= ~CAN_FMR_FINIT;
+
+  CAN1->MCR &= ~CAN_MCR_INRQ;                           // 정상 모드로
+  while (CAN1->MSR & CAN_MSR_INAK) { }                  // 열성 11비트를 본 뒤 풀림 (p.1073)
+}
+
+int can1_send_std(uint16_t id, const uint8_t *d, uint8_t n) {
+  if (!(CAN1->TSR & CAN_TSR_TME0)) return -1;           // 메일박스 0이 비었나 (p.1094)
+  CAN1->sTxMailBox[0].TDTR = n & 0xFu;                  // DLC 0~8 (p.1101)
+  CAN1->sTxMailBox[0].TDLR = d[0] | d[1] << 8 | d[2] << 16 | (uint32_t)d[3] << 24;
+  CAN1->sTxMailBox[0].TDHR = d[4] | d[5] << 8 | d[6] << 16 | (uint32_t)d[7] << 24;
+  CAN1->sTxMailBox[0].TIR  = ((uint32_t)id << 21)       // STID 31~21, IDE = 0, RTR = 0
+                           | CAN_TI0R_TXRQ;             // 보내기 요청 (비트 0)
+  return 0;
+}
+
+int can1_recv(uint16_t *id, uint8_t *d) {
+  if (!(CAN1->RF0R & CAN_RF0R_FMP0)) return -1;         // FIFO 0에 메시지가 있나 (p.1096)
+  *id = CAN1->sFIFOMailBox[0].RIR >> 21;
+  uint8_t n = CAN1->sFIFOMailBox[0].RDTR & 0xFu;
+  uint32_t lo = CAN1->sFIFOMailBox[0].RDLR, hi = CAN1->sFIFOMailBox[0].RDHR;
+  for (int i = 0; i < 4; i++) { d[i] = lo >> (8 * i); d[i + 4] = hi >> (8 * i); }
+  CAN1->RF0R |= CAN_RF0R_RFOM0;                         // 맨 앞 메시지 내보내기 (p.1095)
+  return n;
+}
+
+// 사용 예
+//   uint8_t out[8] = {0xCA, 0xFE}, in[8]; uint16_t rid;
+//   can1_loopback_init();
+//   can1_send_std(0x123, out, 2);
+//   while (can1_recv(&rid, in) < 0) { }   // rid == 0x123, in[0..1] == CA FE`);
+}
+
+</script>
+</body>
+</html>
