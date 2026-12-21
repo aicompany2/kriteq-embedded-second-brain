@@ -200,11 +200,14 @@
 <section id="study-app">
   <div class="wrap">
     <h2>데이터시트 학습 프로그램 (내 PC에서)</h2>
-    <p class="sub">PDF를 넣고 쓰는 장만 고르면 Claude가 레지스터·제약·절차·에라타 쪽과 4지선다 문제로 정리해 옵시디언 보관함 폴더에 바로 써 줍니다. 설명은 한국어로, 레지스터 이름·비트 필드·숫자·단위는 데이터시트 원문 그대로 둡니다.</p>
+    <p class="sub">PDF를 넣고 쓰는 장만 고르면 Claude가 정리해서 바로 <b>공부 화면</b>을 만들어 줍니다. 한 줄 요약, 꼭 알 것, 공부 순서, 자주 틀리는 것, 용어. 데이터시트를 처음부터 다 읽지 않아도 됩니다. 항목마다 "옵시디언 ↗"을 누르면 옵시디언이 그 쪽의 그 제목으로 바로 열립니다. 설명은 한국어로, 레지스터 이름·비트 필드·숫자·단위는 데이터시트 원문 그대로 둡니다.</p>
+    <div class="shots">
+      <figure><img src="images/study_course_from_datasheet.png" alt="공부하기 화면: 한 줄 요약, 꼭 알 것, 공부 순서, 항목마다 옵시디언 버튼"><figcaption>RM0090 클럭 15쪽을 넣고 나온 공부하기 화면. 항목의 "위키 ›"는 그 제목으로, "옵시디언 ↗"은 옵시디언의 그 제목으로 갑니다.</figcaption></figure>
+    </div>
     <div class="appgrid">
       <div class="appcard"><b>키는 내 PC가 읽습니다</b><p>API 키는 브라우저에 넣지 않습니다. 프로그램이 환경변수, 키 파일(권한 600) 또는 <code>ant auth login</code>에서 읽고 화면으로 보내지 않습니다. 프로그램은 127.0.0.1에서만 열립니다.</p></div>
       <div class="appcard"><b>비용은 늘 보입니다</b><p>정리·질문 전에 예상 비용과 확인창, 도는 동안 누적, 끝나면 실제 비용(원화 병기). 오늘·이번 달 합계와 월 예산도 있습니다. 비용은 각자의 Anthropic 계정에 청구됩니다.</p></div>
-      <div class="appcard"><b>옵시디언에 바로</b><p>wiki/·raw/에 바로 써서 옵시디언에서 그대로 열립니다. 출처 "(RM0090 p.1005)"를 누르면 원문 쪽이 열립니다. 퀴즈·계산 검사는 비용 없이 됩니다.</p></div>
+      <div class="appcard"><b>옵시디언에 바로</b><p>wiki/·raw/에 바로 써서 옵시디언에서 그대로 열립니다. 공부 안내도 옵시디언 노트(wiki/study/)로 써서, 옵시디언 안에서도 항목을 누르면 그 제목으로 갑니다. 출처 "(RM0090 p.1005)"를 누르면 원문 쪽이 열립니다. 공부·퀴즈·계산 검사는 비용 없이 됩니다.</p></div>
     </div>
     <pre class="cmd"><code>git clone https://github.com/aicompany2/kriteq-embedded-second-brain
 cd kriteq-embedded-second-brain/datasheet_study_local_app
@@ -214,9 +217,10 @@ python3 local_app.py --vault ~/Documents/datasheet-study</code></pre>
     <table class="cmp">
       <tr><th>실측 (2026-12-21, Sonnet 5.5)</th><th>예상</th><th>실제</th></tr>
       <tr><td>RM0090 2쪽 정리 → 위키 쪽 5개, 문제 3개</td><td class="num">$0.044</td><td class="num">$0.055</td></tr>
+      <tr><td>RM0090 클럭 15쪽 정리 + 공부 안내 → 위키 쪽 23개, 문제 16개, 꼭 알 것 8, 공부 순서 6단계</td><td class="num">$0.42</td><td class="num">$0.39</td></tr>
       <tr><td>질문 1번</td><td class="num">$0.018</td><td class="num">$0.022</td></tr>
     </table>
-    <p class="note">이 결과로 추정식을 맞췄습니다. Sonnet 5.5로 100쪽 정리는 약 $2.7, Haiku 5.5는 그 20분의 1 정도입니다. 실제 청구액은 console.anthropic.com에서 확인하세요.</p>
+    <p class="note">이 결과로 추정식을 맞췄습니다. Sonnet 5.5로 100쪽 정리(공부 안내 포함)는 약 $2.4, Haiku 5.5는 그 20분의 1 정도입니다. 실제 청구액은 console.anthropic.com에서 확인하세요.</p>
     <div class="shots">
       <figure><img src="images/document_ingest_with_cost.png" alt="문서 넣기 화면: 예상 비용과 실제 비용"><figcaption>문서 넣기: 예상 비용, 실제 비용, 왼쪽 막대의 오늘·이번 달 합계</figcaption></figure>
     </div>

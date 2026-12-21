@@ -19,6 +19,7 @@
     <a href="#home" data-tab="home">시작</a>
     <a href="#key" data-tab="key">설정 <i id="keyDot" class="dot"></i></a>
     <a href="#docs" data-tab="docs">문서 넣기</a>
+    <a href="#learn" data-tab="learn" class="hl">공부하기</a>
     <a href="#wiki" data-tab="wiki">위키</a>
     <a href="#study" data-tab="study">학습 퀴즈</a>
     <a href="#ask" data-tab="ask">질문하기</a>
@@ -35,10 +36,11 @@
     <h1>데이터시트를 넣으면, 공부할 수 있는 위키가 됩니다</h1>
     <p class="sub">PDF에서 쓰는 장만 골라 넣으면 Claude가 레지스터·제약·절차·에라타 쪽으로 정리하고 문제를 만듭니다. 설명은 한국어로, 레지스터 이름·비트 필드·숫자·단위는 데이터시트 원문 그대로 둡니다. 모든 숫자에는 원문 쪽 번호가 붙어 있어서 누르면 그 쪽의 영어 원문이 열립니다.</p>
     <div class="stats" id="stats"></div>
+    <div id="homeGuides"></div>
     <div class="steps four">
       <div><b>1</b>내 컴퓨터에 API 키를 한 번 저장합니다(<a href="#key">설정</a>). 비용은 본인 Anthropic 계정에 청구됩니다.</div>
       <div><b>2</b><a href="#docs">문서 넣기</a>에서 PDF를 올리고 쓰는 장만 고릅니다.</div>
-      <div><b>3</b><a href="#wiki">위키</a>와 <a href="#study">학습 퀴즈</a>로 공부하고, 틀린 문제만 다시 풉니다.</div>
+      <div><b>3</b><a href="#learn">공부하기</a>에서 한 줄 요약 → 꼭 알 것 → 공부 순서대로 봅니다. 데이터시트를 처음부터 다 읽지 않아도 됩니다.</div>
       <div><b>4</b>정리된 쪽은 처음부터 <a href="#obsidian">옵시디언</a> 보관함 폴더에 써지니, 옵시디언에서 그대로 메모를 쌓습니다.</div>
     </div>
     <div class="note">
@@ -105,6 +107,12 @@
       <button id="ingestBtn" class="primary">선택한 장 정리하기</button>
     </div>
     <div id="jobview"></div>
+  </section>
+
+  <!-- LEARN -->
+  <section id="tab-learn" class="tab">
+    <div id="learnDocs"></div>
+    <div id="learn"></div>
   </section>
 
   <!-- WIKI -->

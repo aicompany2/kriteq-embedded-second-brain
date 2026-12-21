@@ -31,12 +31,14 @@ APP = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(APP))
 import claude_client as cc  # noqa: E402
 import pdf_tools  # noqa: E402
-from prompts import ASK_SYSTEM, INGEST_SCHEMA, SYSTEM_PROMPT, ingest_user_message  # noqa: E402
+from prompts import (ASK_SYSTEM, GUIDE_SCHEMA, GUIDE_SYSTEM, INGEST_SCHEMA, SYSTEM_PROMPT,  # noqa: E402
+                     guide_user_message, ingest_user_message)
 
 FOLDERS = ["sources", "devices", "peripherals", "registers", "constraints", "procedures", "errata", "synthesis"]
 TYPE_KO = {"devices": "장치", "peripherals": "주변장치", "registers": "레지스터", "constraints": "제약",
            "procedures": "절차", "errata": "에라타", "synthesis": "종합", "sources": "원문 발췌"}
 CHUNK_PAGES = 10
+GUIDE_INPUT_CAP = 160000    # characters of wiki text sent to the study guide call
 CHARS_PER_PAGE = 3200      # RM0090 average
 CITE_RE = re.compile(r"\b([A-Z]{1,6}\d{2,6}[A-Z0-9-]*)\s+p\.\s?(\d{1,4})\b")
 LOCK = threading.Lock()
@@ -167,6 +169,9 @@ def write_index():
     s = "# 위키 목차\n\n"
     if docs:
         s += "넣은 문서: " + ", ".join(f"{d['title']} ({k})" for k, d in docs.items()) + "\n\n"
+    guides = sorted((VAULT / "wiki" / "study").glob("*.md")) if (VAULT / "wiki" / "study").exists() else []
+    if guides:
+        s += "## 공부 안내 (여기서 시작)\n\n" + "\n".join(f"- [[{g.stem}]]" for g in guides) + "\n\n"
     for f in FOLDERS:
         lst = [p for p in pages if p["path"].startswith(f + "/")]
         if lst:
@@ -257,6 +262,8 @@ def estimate(model, pages, effort):
     chunks = max(1, -(-pages // CHUNK_PAGES))
     inp = pages * CHARS_PER_PAGE / 3.2 + chunks * 4500
     out = pages * 1400 * (1 + {"low": 0.15, "medium": 0.4, "high": 0.9}.get(effort, 0.4))   # calibrated 12-21 on a real run
+    inp += min(pages * 1400, GUIDE_INPUT_CAP / 3.2) + 1500     # the study guide call at the end
+    out += 3500
     mid = (inp * p["input"] + out * p["output"]) / 1e6
     return {"mid": mid, "lo": mid * 0.5, "hi": mid * 2}
 
@@ -268,10 +275,11 @@ def run_ingest(job, pdf, doc_id, title, ranges):
     for r in ranges:
         for a in range(r["start"], r["end"] + 1, CHUNK_PAGES):
             chunks.append({"title": r["title"], "start": a, "end": min(r["end"], a + CHUNK_PAGES - 1)})
-    job["meta"]["chunks"] = len(chunks)
+    job["meta"]["chunks"] = len(chunks) + 1   # + the study guide at the end
     docs_p = study_dir() / "docs.json"
     try:
         for ch in chunks:
+            written = set()
             line = {"text": f"p.{ch['start']}–{ch['end']}  {ch['title'][:50]}  원문 읽는 중", "done": False}
             job["lines"].append(line)
             pages = pdf_tools.extract_pages(str(pdf), ch["start"], ch["end"])
@@ -315,6 +323,7 @@ def run_ingest(job, pdf, doc_id, title, ranges):
                     if not path or not pg.get("content"):
                         continue
                     r = merge_page(path, pg["content"], [ch["start"], ch["end"]])
+                    written.add(path)
                     n_new += r == "new"
                     n_merge += r == "merged"
                 quiz_p = study_dir() / "quiz.json"
@@ -332,6 +341,7 @@ def run_ingest(job, pdf, doc_id, title, ranges):
                 docs = load_json(docs_p, {})
                 d = docs.setdefault(doc_id, {"title": title, "file": pdf.name, "ingested": []})
                 d["ingested"].append([ch["start"], ch["end"]])
+                d["pages"] = sorted(set(d.get("pages", [])) | written)
                 save_json(docs_p, docs)
                 write_index()
                 log(f"정리 {doc_id} p.{ch['start']}–{ch['end']} → 새 쪽 {n_new}, 보탬 {n_merge}, 문제 {n_q}, ${cost:.3f} ({cc.MODELS[model]['label']})")
@@ -341,10 +351,149 @@ def run_ingest(job, pdf, doc_id, title, ranges):
             line["text"] = (f"p.{ch['start']}–{ch['end']}  완료 · 새 쪽 {n_new} · 보탬 {n_merge} · 문제 {n_q} · ${cost:.3f}"
                             + (f"  — {out.get('summary_ko', '')[:90]}" if out.get("summary_ko") else ""))
             line["done"] = True
+        line = {"text": "공부 안내 만드는 중 (꼭 알 것 · 공부 순서 · 자주 틀리는 것)", "done": False}
+        job["lines"].append(line)
+        g, cost = build_guide(doc_id, job=job, line=line)
+        job["meta"]["guide"] = doc_id
+        line["text"] = f"공부 안내 완료 · 꼭 알 것 {len(g['must_know'])} · 공부 순서 {len(g['steps'])}단계 · ${cost:.3f}"
+        line["done"] = True
         job["status"] = "done"
     except InterruptedError:
         job["status"] = "stopped"
         job["error"] = "멈췄습니다. 끝난 묶음까지는 보관함에 저장되었습니다."
+    except Exception as e:  # noqa: BLE001
+        job["status"] = "error"
+        job["error"] = cc.describe_error(e)
+
+
+# ---------------------------------------------------------------- study guide
+HEAD_RE = re.compile(r"^(#{2,6})\s+(.+?)\s*#*\s*$", re.M)
+
+
+def headings(text):
+    body = split_front(text)[1]
+    body = re.sub(r"```.*?```", "", body, flags=re.S)
+    return [m.group(2).strip() for m in HEAD_RE.finditer(body)]
+
+
+def doc_pages(doc_id):
+    d = load_json(study_dir() / "docs.json", {}).get(doc_id, {})
+    known = set(d.get("pages", []))
+    return [p for p in wiki_pages() if p["path"] in known or (not known and doc_id in p["text"])]
+
+
+def guide_input(doc_id):
+    pages = doc_pages(doc_id)
+    if not pages:
+        raise RuntimeError("이 문서로 정리된 쪽이 아직 없습니다.")
+    order = {f: i for i, f in enumerate(["peripherals", "devices", "procedures", "constraints", "registers", "errata", "synthesis", "sources"])}
+    pages.sort(key=lambda p: order.get(p["path"].split("/")[0], 9))
+    per = max(1500, GUIDE_INPUT_CAP // max(1, len(pages)))
+    return [{"name": p["name"], "title": p["title"], "headings": headings(p["text"]),
+             "body": re.sub(r"\n{3,}", "\n\n", split_front(p["text"])[1])[:per]} for p in pages]
+
+
+def guide_estimate(doc_id):
+    pr = prefs()
+    p = cc.MODELS[pr["model"]]
+    docs = load_json(study_dir() / "docs.json", {})
+    msg = guide_user_message(doc_id, docs.get(doc_id, {}).get("title", doc_id), guide_input(doc_id))
+    inp = (len(GUIDE_SYSTEM) + len(msg)) / 3.2
+    mid = (inp * p["input"] + 3500 * p["output"]) / 1e6
+    return {"mid": mid, "lo": mid * 0.6, "hi": mid * 2, "label": p["label"]}
+
+
+def obs_link(page, heading, label=None):
+    target = page + (f"#{heading}" if heading else "")
+    return f"[[{target}|{label or (page + (' › ' + heading if heading else ''))}]]"
+
+
+def guide_markdown(doc_id, title, g):
+    L = [f"---\ntitle: {doc_id} 공부 안내\ntype: study\ndoc: {doc_id}\n---", f"# {doc_id} 공부 안내", "",
+         f"> {g['one_line']}", "", g["overview"], "", "## 꼭 알 것", ""]
+    for i, m in enumerate(g["must_know"], 1):
+        L.append(f"{i}. {m['text']} → {obs_link(m['page'], m['heading'])}" if m["page"] else f"{i}. {m['text']}")
+    L += ["", "## 공부 순서", ""]
+    for i, st in enumerate(g["steps"], 1):
+        L += [f"### {i}단계. {st['title']}", "", st["explain"], ""]
+        if st["links"]:
+            L += ["보러 가기: " + " · ".join(obs_link(l["page"], l["heading"]) for l in st["links"]), ""]
+    L += ["## 자주 틀리는 것", ""]
+    for m in g["pitfalls"]:
+        L.append(f"- {m['text']}" + (f" → {obs_link(m['page'], m['heading'])}" if m["page"] else ""))
+    if g["glossary"]:
+        L += ["", "## 용어", "", "| 용어 | 뜻 |", "|---|---|"] + [f"| {x['term']} | {x['meaning']} |" for x in g["glossary"]]
+    L += ["", f"원문 문서: {title}", ""]
+    return link_citations("\n".join(L))
+
+
+def build_guide(doc_id, job=None, line=None):
+    pr = prefs()
+    model = pr["model"]
+    docs = load_json(study_dir() / "docs.json", {})
+    title = docs.get(doc_id, {}).get("title", doc_id)
+    pages = guide_input(doc_id)
+    msg = guide_user_message(doc_id, title, pages)
+    p_in, p_out = cc.MODELS[model]["input"], cc.MODELS[model]["output"]
+    in_tok = (len(GUIDE_SYSTEM) + len(msg)) / 3.2
+    base = job["cost"] if job else 0.0
+    n = {"c": 0}
+
+    def on_text(t):
+        n["c"] += len(t)
+        if job:
+            job["live_cost"] = base + (in_tok * p_in + n["c"] / 2.5 * p_out) / 1e6
+        if line:
+            line["text"] = f"공부 안내 쓰는 중 {n['c']:,}자"
+
+    text, m, cost = cc.run(CLIENT, model, GUIDE_SYSTEM, msg, schema=GUIDE_SCHEMA, effort="low", on_text=on_text,
+                           should_stop=(lambda: job["stop"]) if job else None)
+    append_jsonl(study_dir() / "usage.jsonl", {"at": time.time(), "kind": "guide", "model": model, "cost": cost,
+                                               "usage": cc.usage_dict(m.usage), "doc": doc_id})
+    if job:
+        job["cost"] += cost
+        job["live_cost"] = job["cost"]
+    g = json.loads(text)
+    # keep only links that really exist: page names from the input, headings exactly as written
+    heads = {p["name"]: p["headings"] for p in pages}
+    paths = {p["name"]: p["path"] for p in wiki_pages()}
+
+    def fix(x):
+        if x.get("page") not in heads:
+            x["page"], x["heading"] = "", ""
+        elif x.get("heading") not in heads[x["page"]]:
+            x["heading"] = ""
+        x["path"] = paths.get(x["page"], "")
+        return x
+    g["must_know"] = [fix(x) for x in g.get("must_know", [])]
+    g["pitfalls"] = [fix(x) for x in g.get("pitfalls", [])]
+    for st in g.get("steps", []):
+        st["links"] = [fix(l) for l in st.get("links", []) if l.get("page") in heads]
+    g.update({"doc": doc_id, "title": title, "made": time.time(), "model": model, "cost": cost,
+              "pages": len(pages), "done": load_json(study_dir() / "guides" / f"{doc_id}.json", {}).get("done", [])})
+    with LOCK:
+        gd = study_dir() / "guides"
+        gd.mkdir(exist_ok=True)
+        save_json(gd / f"{doc_id}.json", g)
+        md_p = VAULT / "wiki" / "study" / f"{doc_id} 공부 안내.md"
+        md_p.parent.mkdir(parents=True, exist_ok=True)
+        md_p.write_text(guide_markdown(doc_id, title, g), encoding="utf-8")
+        write_index()
+        log(f"공부 안내 {doc_id} → 꼭 알 것 {len(g['must_know'])}, {len(g['steps'])}단계, ${cost:.3f}")
+    return g, cost
+
+
+def run_guide(job, doc_id):
+    try:
+        line = {"text": "공부 안내 만드는 중", "done": False}
+        job["lines"].append(line)
+        g, cost = build_guide(doc_id, job=job, line=line)
+        line["text"] = f"공부 안내 완료 · ${cost:.3f}"
+        line["done"] = True
+        job["status"] = "done"
+    except InterruptedError:
+        job["status"] = "stopped"
+        job["error"] = "멈췄습니다."
     except Exception as e:  # noqa: BLE001
         job["status"] = "error"
         job["error"] = cc.describe_error(e)
@@ -494,10 +643,17 @@ def obsidian_running_since():
     return min(times) if times else None
 
 
-def open_in_obsidian(rel):
+def open_in_obsidian(rel, heading=""):
     target = (VAULT / rel).resolve() if rel else VAULT.resolve()
+    if VAULT.resolve() not in target.parents and target != VAULT.resolve():
+        raise ValueError("path outside vault")
     first = register_obsidian_vault()
-    uri = "obsidian://open?path=" + quote(str(target), safe="")
+    if heading and rel:
+        # file=<vault-relative path without .md>#<heading>: Obsidian opens the note and scrolls to that heading
+        file = str(target.relative_to(VAULT.resolve())).removesuffix(".md")
+        uri = "obsidian://open?vault=" + quote(VAULT.name, safe="") + "&file=" + quote(file + "#" + heading, safe="")
+    else:
+        uri = "obsidian://open?path=" + quote(str(target), safe="")
     since, reg = obsidian_running_since(), vault_registered_at()
     if since and reg and reg > since:
         return {"uri": uri, "launched": False, "needs_restart": True, "registered_now": first}
@@ -609,6 +765,29 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/job":
             j = JOBS.get(q["id"])
             return self.send(200, {k: v for k, v in j.items() if k != "stop"} if j else {"error": "no job"})
+        if path == "/api/guides":
+            gd = study_dir() / "guides"
+            docs = load_json(study_dir() / "docs.json", {})
+            out = []
+            for k, d in docs.items():
+                g = load_json(gd / f"{k}.json", None)
+                out.append({"doc": k, "title": d.get("title", k), "has_guide": bool(g), "one_line": (g or {}).get("one_line", ""),
+                            "steps": len((g or {}).get("steps", [])), "done": len((g or {}).get("done", [])),
+                            "ingested": d.get("ingested", [])})
+            return self.send(200, out)
+        if path == "/api/guide":
+            g = load_json(study_dir() / "guides" / f"{q['doc']}.json", None)
+            if g:
+                quiz = [x for x in load_json(study_dir() / "quiz.json", {}).values() if x.get("doc") == q["doc"]]
+                prog = load_json(study_dir() / "progress.json", {})
+                g["quiz_total"] = len(quiz)
+                g["quiz_right"] = sum(1 for x in quiz if (prog.get(x["id"]) or {}).get("last"))
+            return self.send(200, g or {"error": "none"})
+        if path == "/api/guide-estimate":
+            try:
+                return self.send(200, guide_estimate(q["doc"]))
+            except RuntimeError as e:
+                return self.send(200, {"error": str(e)})
         if path == "/api/limits":
             return self.send(200, all_limits())
         if path == "/api/quiz":
@@ -681,6 +860,27 @@ class Handler(BaseHTTPRequestHandler):
                 job = new_job("ingest", {"doc": doc_id, "pages": sum(r["end"] - r["start"] + 1 for r in ranges)})
                 threading.Thread(target=run_ingest, args=(job, pdf, doc_id, data.get("title") or doc_id, ranges), daemon=True).start()
                 return self.send(200, {"job": job["id"]})
+            if u.path == "/api/guide":
+                if not KEY_OK[0]:
+                    return self.send(400, {"error": "API 키가 확인되지 않았습니다. " + KEY_OK[1]})
+                if spending()["over_budget"] and not data.get("over_budget_ok"):
+                    return self.send(402, {"error": f"이번 달 예산 ${prefs()['monthly_budget_usd']:.2f}을 다 썼습니다. 설정에서 예산을 올리거나, 이번만 계속하려면 다시 눌러 확인해 주세요.", "over_budget": True})
+                doc_id = re.sub(r"[^A-Z0-9-]", "", str(data.get("doc", "")).upper())
+                job = new_job("guide", {"doc": doc_id})
+                threading.Thread(target=run_guide, args=(job, doc_id), daemon=True).start()
+                return self.send(200, {"job": job["id"]})
+            if u.path == "/api/guide/check":
+                doc_id = re.sub(r"[^A-Z0-9-]", "", str(data.get("doc", "")).upper())
+                with LOCK:
+                    gp = study_dir() / "guides" / f"{doc_id}.json"
+                    g = load_json(gp, None)
+                    if not g:
+                        return self.send(404, {"error": "no guide"})
+                    done = set(g.get("done", []))
+                    (done.add if data.get("done") else done.discard)(int(data["step"]))
+                    g["done"] = sorted(done)
+                    save_json(gp, g)
+                return self.send(200, {"done": g["done"]})
             if u.path == "/api/stop":
                 if data.get("id") in JOBS:
                     JOBS[data["id"]]["stop"] = True
@@ -705,7 +905,7 @@ class Handler(BaseHTTPRequestHandler):
                     save_json(p, prog)
                 return self.send(200, e)
             if u.path == "/api/obsidian":
-                return self.send(200, open_in_obsidian(data.get("path", "")))
+                return self.send(200, open_in_obsidian(data.get("path", ""), str(data.get("heading", ""))))
             return self.send(404, {"error": "not found"})
         except Exception as e:  # noqa: BLE001
             return self.send(500, {"error": str(e)})

@@ -46,6 +46,8 @@ function md(text) {
     return `[${a || name}](#wl:${encodeURIComponent(name)})`;
   });
   text = text.replace(CITE_RE, (m, d, p, off, s) => (s[off - 1] === "[" ? m : `[${m}](#raw:${d}:${+p})`));
+  // "1~2 MHz" is a range, not strikethrough: only Obsidian-style ~~double~~ strikes text
+  text = text.replace(/(^|[^~\\])~(?!~)/g, "$1\\~");
   const div = document.createElement("div");
   div.innerHTML = DOMPurify.sanitize(marked.parse(text));
   div.querySelectorAll("a[href^='#wl:']").forEach(a => {
@@ -61,12 +63,17 @@ let lastTab = "home";
 function show(tab) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + tab));
   document.querySelectorAll(".nav a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
-  const loaders = {home: loadHome, key: loadSettings, docs: loadDocs, wiki: loadTree, study: () => { fillQuizDocs(); if (!$("#quiz").children.length) newQuiz(false); }, gate: loadGates, obsidian: loadObsidian};
+  const loaders = {home: loadHome, key: loadSettings, docs: loadDocs, learn: () => loadLearn(LEARN_DOC), wiki: loadTree, study: () => { fillQuizDocs(); if (!$("#quiz").children.length) newQuiz(false); }, gate: loadGates, obsidian: loadObsidian};
   (loaders[tab] || (() => {}))();
 }
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)) || "home";
-  if (h.startsWith("page=")) { lastTab = "wiki"; show("wiki"); openPage(h.slice(5)); return; }
+  const rawHash = location.hash.slice(1);
+  if (rawHash.startsWith("page=")) {
+    const [pp, hh] = rawHash.slice(5).split("&h=");
+    lastTab = "wiki"; show("wiki"); openPage(decodeURIComponent(pp), hh ? decodeURIComponent(hh) : ""); return;
+  }
+  if (rawHash.startsWith("learn=")) { LEARN_DOC = decodeURIComponent(rawHash.slice(6)); lastTab = "learn"; show("learn"); return; }
+  const h = decodeURIComponent(rawHash) || "home";
   if (h.startsWith("wl:")) { openWikilink(h.slice(3)); return; }
   if (h.startsWith("raw:")) { const [, d, p] = h.split(":"); openRaw(d, +p); history.replaceState(null, "", "#" + (lastTab === "wiki" && CURRENT_PAGE ? "page=" + encodeURIComponent(CURRENT_PAGE) : lastTab)); return; }
   lastTab = h; show(h);
@@ -104,6 +111,10 @@ async function loadHome() {
     [`${s.quiz_right}/${s.quiz_seen}`, "퀴즈 맞힘 / 푼 문제"], [money(s.spending.month), "이번 달 API 비용"],
   ].map(([b, t]) => `<div class="stat"><b>${b}</b><span>${t}</span></div>`).join("") +
     (s.key_ok ? "" : `<div class="warnbox" style="grid-column:1/-1">API 키가 아직 확인되지 않았습니다 (${esc(s.key_msg)}). <a href="#key">설정</a>에서 키 넣는 법을 보세요. 위키 둘러보기·퀴즈·계산 검사는 키 없이도 됩니다.</div>`);
+  const gl = await api("/api/guides");
+  $("#homeGuides").innerHTML = gl.length ? `<h3>공부하기</h3><div class="gcards">${gl.map(g => `<a class="gcard" href="#learn=${encodeURIComponent(g.doc)}">
+      <b>${esc(g.doc)}</b><span>${esc(g.one_line || (g.has_guide ? "" : "공부 안내가 아직 없습니다. 눌러서 만드세요."))}</span>
+      ${g.steps ? `<i class="bar"><i style="width:${Math.round(100 * g.done / g.steps)}%"></i></i><small>공부 순서 ${g.done}/${g.steps}단계</small>` : ""}</a>`).join("")}</div>` : "";
   $("#recent").innerHTML = s.log.filter(l => l.startsWith("- ")).length
     ? `<ul class="log">${s.log.filter(l => l.startsWith("- ")).reverse().map(l => `<li>${esc(l.slice(2))}</li>`).join("")}</ul>`
     : `<p class="sub">아직 없습니다.</p>`;
@@ -119,7 +130,7 @@ async function loadSettings() {
   $("#krwInput").value = s.prefs.usd_krw;
   $("#budgetInput").value = s.prefs.monthly_budget_usd || "";
   const sp = s.spending;
-  $("#spendBox").innerHTML = `<table class="mini"><tr><th>오늘</th><td>${money(sp.today)}</td><th>이번 달</th><td>${money(sp.month)}</td></tr><tr><th>정리에 쓴 돈</th><td>${money(sp.ingest || 0)}</td><th>질문에 쓴 돈</th><td>${money(sp.ask || 0)}</td></tr><tr><th>전체</th><td>${money(sp.total)}</td><th>호출 수</th><td>${sp.calls}번</td></tr></table><p class="muted small">비용은 호출마다 API가 돌려준 토큰 수에 가격을 곱한 값입니다. 정확한 청구액은 console.anthropic.com의 Billing에서 확인하세요.</p>`;
+  $("#spendBox").innerHTML = `<table class="mini"><tr><th>오늘</th><td>${money(sp.today)}</td><th>이번 달</th><td>${money(sp.month)}</td></tr><tr><th>정리·공부 안내에 쓴 돈</th><td>${money((sp.ingest || 0) + (sp.guide || 0))}</td><th>질문에 쓴 돈</th><td>${money(sp.ask || 0)}</td></tr><tr><th>전체</th><td>${money(sp.total)}</td><th>호출 수</th><td>${sp.calls}번</td></tr></table><p class="muted small">비용은 호출마다 API가 돌려준 토큰 수에 가격을 곱한 값입니다. 정확한 청구액은 console.anthropic.com의 Billing에서 확인하세요.</p>`;
   const rows = await Promise.all(Object.entries(s.models).map(async ([id, m]) => {
     const p = m.input * 100 * 3200 / 3.2 / 1e6 + m.output * 100 * 1400 * 1.4 / 1e6;
     return `<tr><td>${m.label}</td><td>$${m.input.toFixed(2)}</td><td>$${m.output.toFixed(2)}</td><td>${money(p)}</td></tr>`;
@@ -220,14 +231,94 @@ async function watchIngest() {
   const j = await api("/api/job?id=" + JOB);
   const done = j.lines.filter(l => l.done).length;
   const badge = {running: ["running", "진행 중"], done: ["done", "완료"], error: ["error", "오류"], stopped: ["error", "멈춤"]}[j.status];
-  $("#jobview").innerHTML = `<div class="job"><span class="badge ${badge[0]}">${badge[1]}</span> ${j.meta.chunks || "?"}묶음 중 ${done}개 끝 · 지금까지 ${j.status === "running" ? "약 " : ""}${money(j.status === "running" ? Math.max(j.live_cost, j.cost) : j.cost)} · 새 쪽 ${j.meta.new || 0} · 보탠 쪽 ${j.meta.merged || 0} · 문제 ${j.meta.quiz || 0}
+  $("#jobview").innerHTML = `<div class="job"><span class="badge ${badge[0]}">${badge[1]}</span> ${j.meta.chunks || "?"}단계 중 ${done}개 끝 · 지금까지 ${j.status === "running" ? "약 " : ""}${money(j.status === "running" ? Math.max(j.live_cost, j.cost) : j.cost)} · 새 쪽 ${j.meta.new || 0} · 보탠 쪽 ${j.meta.merged || 0} · 문제 ${j.meta.quiz || 0}
     <div class="events">${j.lines.map(l => esc(l.text)).join("\n")}</div>
-    ${j.status === "done" ? `<p>실제 비용 <b>${money(j.cost)}</b>${EST ? ` (예상 ${usd(EST.mid)})` : ""}. 보관함 폴더에 바로 써졌습니다. <a href="#wiki">위키에서 보기</a> · <a href="#study">문제 풀기</a> · <a href="#obsidian">옵시디언에서 열기</a></p>` : ""}
+    ${j.status === "done" ? `<p>실제 비용 <b>${money(j.cost)}</b>${EST ? ` (예상 ${usd(EST.mid)})` : ""}. 보관함 폴더에 바로 써졌습니다. <a class="btnlink" href="#learn=${encodeURIComponent(j.meta.doc)}">공부 시작하기 →</a> · <a href="#wiki">위키에서 보기</a> · <a href="#study">문제 풀기</a></p>` : ""}
     ${j.error ? `<div class="warnbox">${esc(j.error)} 지금까지 비용 ${money(j.cost)}.</div>` : ""}</div>`;
   if (j.status !== "running") status();
   const box = $("#jobview .events"); if (box) box.scrollTop = box.scrollHeight;
   if (j.status === "running") setTimeout(watchIngest, 1200);
   else { JOB = null; $("#ingestStop").hidden = true; updateEstimate(); if (DOC) openDoc(DOC.file); }
+}
+
+// ------------------------------------------------------------ learn (study course)
+let LEARN_DOC = "";
+const where = x => x.page ? `${x.page}${x.heading ? " › " + x.heading : ""}` : "";
+function goLinks(x) {
+  if (!x.path) return "";
+  return `<span class="go"><a href="#page=${encodeURIComponent(x.path)}${x.heading ? "&h=" + encodeURIComponent(x.heading) : ""}">위키 › ${esc(where(x))}</a><button class="obs small" data-obs="${esc(x.path)}" data-h="${esc(x.heading || "")}">옵시디언 ↗</button></span>`;
+}
+async function loadLearn(doc) {
+  const list = await api("/api/guides");
+  await refreshPages();
+  if (!list.length) {
+    $("#learnDocs").innerHTML = "";
+    $("#learn").innerHTML = `<h1>공부하기</h1><p class="sub">아직 넣은 문서가 없습니다. <a href="#docs">문서 넣기</a>에서 데이터시트 PDF를 넣고 쓰는 장을 고르면, 정리가 끝나는 대로 여기에 공부 안내가 생깁니다.</p>`;
+    return;
+  }
+  if (!doc || !list.some(g => g.doc === doc)) doc = (list.find(g => g.has_guide) || list[0]).doc;
+  LEARN_DOC = doc;
+  $("#learnDocs").innerHTML = list.length > 1 ? `<div class="doctabs">${list.map(g => `<a href="#learn=${encodeURIComponent(g.doc)}" class="${g.doc === doc ? "on" : ""}">${esc(g.doc)}</a>`).join("")}</div>` : "";
+  const meta = list.find(g => g.doc === doc);
+  const g = await api("/api/guide?doc=" + encodeURIComponent(doc));
+  if (g.error) {
+    const e = await api("/api/guide-estimate?doc=" + encodeURIComponent(doc));
+    $("#learn").innerHTML = `<h1>${esc(doc)} 공부하기</h1><p class="sub">${esc(meta.title)}</p>
+      <div class="tool"><h3>공부 안내가 아직 없습니다</h3><p>정리된 위키 쪽을 읽고 한 줄 요약, 꼭 알 것, 공부 순서, 자주 틀리는 것을 만듭니다.</p>
+      ${e.error ? `<div class="warnbox">${esc(e.error)}</div>` : `<p>예상 비용 <b>${money(e.mid)}</b> · 범위 ${usd(e.lo)}~${usd(e.hi)} · ${esc(e.label)}</p><button class="primary" id="guideMake">공부 안내 만들기</button>`}
+      <div id="guideJob"></div></div>`;
+    if ($("#guideMake")) $("#guideMake").onclick = () => makeGuide(doc, e);
+    return;
+  }
+  const done = new Set(g.done || []);
+  const pct = g.steps.length ? Math.round(100 * done.size / g.steps.length) : 0;
+  $("#learn").innerHTML = `
+    <div class="lhead">
+      <div><div class="k">${esc(doc)} · ${esc(g.title)}</div>
+      <h1>${md(g.one_line).replace(/^<p>|<\/p>\s*$/g, "")}</h1></div>
+      <div class="lbtns"><button class="obs" id="guideObs">옵시디언에서 이 안내 열기 ↗</button><button class="ghost small" id="guideRemake">다시 만들기</button></div>
+    </div>
+    <div class="overview">${md(g.overview)}</div>
+    <div class="lprog">
+      <div><b>${done.size}/${g.steps.length}</b> 공부 순서<i class="bar"><i style="width:${pct}%"></i></i></div>
+      <div><b>${g.quiz_right}/${g.quiz_total}</b> 확인 문제 맞힘<a class="btnlink" href="#study" id="learnQuiz">이 문서 문제 풀기 →</a></div>
+      <div class="muted small">읽은 위키 ${g.pages}쪽으로 만듦 · ${esc((STATUS?.models?.[g.model]?.label || g.model).split(" ·")[0])} · ${usd(g.cost)}</div>
+    </div>
+    <h2>꼭 알 것 ${g.must_know.length}가지</h2>
+    <div class="must">${g.must_know.map((m, i) => `<div class="mcard"><b class="n">${i + 1}</b><div>${md(m.text)}${goLinks(m)}</div></div>`).join("")}</div>
+    <h2>공부 순서</h2>
+    <ol class="steps2">${g.steps.map((st, i) => `<li class="${done.has(i) ? "done" : ""}">
+      <div class="sh"><span class="num">${i + 1}</span><b>${esc(st.title)}</b><label class="chk"><input type="checkbox" data-step="${i}" ${done.has(i) ? "checked" : ""}> 다 봤어요</label></div>
+      <div class="sx">${md(st.explain)}</div><div class="sl">${st.links.map(goLinks).join("")}</div></li>`).join("")}</ol>
+    ${g.pitfalls.length ? `<h2>자주 틀리는 것</h2><div class="pits">${g.pitfalls.map(m => `<div class="pit">${md(m.text)}${goLinks(m)}</div>`).join("")}</div>` : ""}
+    ${g.glossary.length ? `<h2>용어</h2><div class="gloss">${g.glossary.map(x => `<div><code>${esc(x.term)}</code><span>${esc(x.meaning)}</span></div>`).join("")}</div>` : ""}`;
+  $("#learn").querySelectorAll("button[data-obs]").forEach(b => b.onclick = () => openObsidian("wiki/" + b.dataset.obs, b.dataset.h));
+  $("#guideObs").onclick = () => openObsidian(`wiki/study/${doc} 공부 안내.md`);
+  $("#learnQuiz").onclick = () => { setTimeout(() => { fillQuizDocs().then(() => { $("#quizDoc").value = doc; newQuiz(false); }); }, 50); };
+  $("#guideRemake").onclick = async () => {
+    const e = await api("/api/guide-estimate?doc=" + encodeURIComponent(doc));
+    if (e.error) return toast(e.error);
+    makeGuide(doc, e);
+  };
+  $("#learn").querySelectorAll("input[data-step]").forEach(cb => cb.onchange = async () => {
+    await post("/api/guide/check", {doc, step: +cb.dataset.step, done: cb.checked});
+    loadLearn(doc);
+  });
+}
+async function makeGuide(doc, e) {
+  if (!confirm(`${doc} 공부 안내를 만듭니다.\n예상 비용 ${usd(e.mid)} (약 ₩${Math.round(e.mid * KRW).toLocaleString("ko-KR")}), 범위 ${usd(e.lo)}~${usd(e.hi)}\n내 API 키의 계정에 청구됩니다. 계속할까요?`)) return;
+  let id;
+  try { id = (await paidPost("/api/guide", {doc})).job; } catch (err) { toast(err.message, 6000); return; }
+  let box = $("#guideJob");
+  if (!box) { $("#learn").insertAdjacentHTML("afterbegin", `<div id="guideJob"></div>`); box = $("#guideJob"); }
+  const tick = async () => {
+    const j = await api("/api/job?id=" + id);
+    box.innerHTML = `<div class="job"><span class="badge ${j.status === "running" ? "running" : j.status === "done" ? "done" : "error"}">${j.status === "running" ? "만드는 중" : j.status === "done" ? "완료" : "오류"}</span> ${esc(j.lines.map(l => l.text).join(" · "))} · ${j.status === "running" ? "약 " : "실제 "}${money(j.status === "running" ? j.live_cost : j.cost)}${j.error ? `<div class="warnbox">${esc(j.error)}</div>` : ""}</div>`;
+    if (j.status === "running") return setTimeout(tick, 800);
+    status();
+    if (j.status === "done") loadLearn(doc);
+  };
+  tick();
 }
 
 // ------------------------------------------------------------ wiki
@@ -247,7 +338,8 @@ $("#search").addEventListener("input", e => {
   const v = e.target.value.trim();
   searchT = setTimeout(async () => v ? renderTree(await api("/api/search?q=" + encodeURIComponent(v)), `검색 "${v}"`) : renderTree(PAGES), 200);
 });
-async function openPage(path) {
+const normH = t => String(t).replace(/[`*_\[\]]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+async function openPage(path, heading = "") {
   if (!PAGES.length) await refreshPages();
   if (!$("#tree").children.length) renderTree(PAGES);
   CURRENT_PAGE = path;
@@ -264,6 +356,15 @@ async function openPage(path) {
     ${md(body.replace(/^#\s+.*\n+/, ""))}
     ${p.backlinks.length ? `<div class="backl"><b>이 쪽을 가리키는 쪽</b><br>${p.backlinks.map(b => `<a href="#page=${encodeURIComponent(b)}">${esc(b.split("/").pop().replace(/\.md$/, ""))}</a>`).join("")}</div>` : ""}`;
   $("#pageObs").onclick = () => openObsidian("wiki/" + path);
+  if (heading) {
+    const want = normH(heading);
+    const el = [...$("#page").querySelectorAll("h2,h3,h4,h5,h6")].find(h => normH(h.textContent) === want);
+    if (el) {
+      el.scrollIntoView({block: "start"}); el.classList.add("flash");
+      const ob = document.createElement("button"); ob.className = "obs small"; ob.textContent = "이 제목을 옵시디언에서 ↗";
+      ob.onclick = () => openObsidian("wiki/" + path, heading); el.append(" ", ob);
+    }
+  } else window.scrollTo(0, 0);
 }
 async function openRaw(docId, page) {
   if (!$("#tab-wiki").classList.contains("on")) { lastTab = "wiki"; show("wiki"); }
@@ -378,8 +479,8 @@ function runGates() {
 document.querySelectorAll("#tab-gate input, #tab-gate select").forEach(e => e.addEventListener("input", runGates));
 
 // ------------------------------------------------------------ obsidian
-async function openObsidian(rel) {
-  const r = await post("/api/obsidian", {path: rel});
+async function openObsidian(rel, heading = "") {
+  const r = await post("/api/obsidian", {path: rel, heading});
   if (r.needs_restart) toast("옵시디언이 이미 켜져 있어 이 보관함을 아직 모릅니다. 옵시디언을 한 번 껐다 켠 뒤 다시 눌러 주세요.", 7000);
   else if (!r.launched) location.href = r.uri;
   else toast("옵시디언에서 여는 중…");

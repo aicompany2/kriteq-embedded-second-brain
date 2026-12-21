@@ -59,3 +59,41 @@ def ingest_user_message(doc_id, doc_title, section, start, end, raw_text, existi
 <document_pages>
 {raw_text}
 </document_pages>"""
+
+
+GUIDE_SYSTEM = "너는 임베디드 개발자가 데이터시트를 처음부터 다 읽지 않고도 공부할 수 있게 '공부 안내'를 만든다. 입력은 이미 정리된 위키 쪽들(각 쪽의 이름, 제목, 소제목 목록, 본문)이다. 위키에 없는 내용은 쓰지 않는다.\n\n" + LANGUAGE_RULE + "\n\n## 만드는 것\n- one_line: 이 문서 구간이 무엇을 하는지 한 문장 (예: \"USART 보율은 USART_BRR 하나로 정하고, OVER8에 따라 소수부 비트 수가 바뀐다\").\n- overview: 데이터시트를 안 읽은 사람이 큰 그림을 잡도록 3~5문장. 왜 이 블록이 필요한지, 무엇을 설정하면 되는지.\n- must_know: 꼭 알아야 할 것 5~8개. 한 항목은 한두 문장, 숫자에는 출처 \"(DOCID p.N)\"를 그대로 단다. 외울 숫자·한계·순서·함정 위주.\n- steps: 공부 순서 3~7단계. 쉬운 것(무엇을 하는 블록인지)에서 실제 설정·계산 순서로. 각 단계: title(짧게), explain(2~4문장, 이 단계에서 알아야 할 것과 왜), links(1~3개).\n- pitfalls: 자주 틀리는 것 2~5개. 실제 보드에서 문제가 되는 착오(단위, 경계값, 다른 모드의 값, 순서, 켜기 전에 써야 하는 필드).\n- glossary: 핵심 용어 4~10개. term은 원문 그대로, meaning은 한국어 한 줄.\n\n## 링크 규칙 (중요)\nmust_know, steps의 links, pitfalls의 각 항목에 page와 heading을 단다. page는 입력에 있는 쪽 이름(파일 이름, 예: USART_BRR) 중 하나를 정확히 쓴다. heading은 그 쪽의 소제목 목록에 있는 글자를 한 글자도 바꾸지 않고 그대로 쓴다. 맞는 소제목이 없으면 heading은 빈 문자열로 둔다. 목록에 없는 쪽 이름이나 소제목을 지어내지 않는다.\n\n## 출력\n지정된 JSON 형식 하나만 낸다."
+
+_LINK = {"type": "object", "additionalProperties": False, "required": ["page", "heading"],
+         "properties": {"page": {"type": "string"}, "heading": {"type": "string"}}}
+
+GUIDE_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["one_line", "overview", "must_know", "steps", "pitfalls", "glossary"],
+    "properties": {
+        "one_line": {"type": "string"},
+        "overview": {"type": "string"},
+        "must_know": {"type": "array", "items": {"type": "object", "additionalProperties": False,
+                                                 "required": ["text", "page", "heading"],
+                                                 "properties": {"text": {"type": "string"}, "page": {"type": "string"}, "heading": {"type": "string"}}}},
+        "steps": {"type": "array", "items": {"type": "object", "additionalProperties": False,
+                                             "required": ["title", "explain", "links"],
+                                             "properties": {"title": {"type": "string"}, "explain": {"type": "string"},
+                                                            "links": {"type": "array", "items": _LINK}}}},
+        "pitfalls": {"type": "array", "items": {"type": "object", "additionalProperties": False,
+                                                "required": ["text", "page", "heading"],
+                                                "properties": {"text": {"type": "string"}, "page": {"type": "string"}, "heading": {"type": "string"}}}},
+        "glossary": {"type": "array", "items": {"type": "object", "additionalProperties": False,
+                                                "required": ["term", "meaning"],
+                                                "properties": {"term": {"type": "string"}, "meaning": {"type": "string"}}}},
+    },
+}
+
+
+def guide_user_message(doc_id, doc_title, pages):
+    """pages: [{name, title, headings, body}]"""
+    parts = []
+    for p in pages:
+        hs = "\n".join(f"  - {h}" for h in p["headings"]) or "  (소제목 없음)"
+        parts.append(f'<wiki_page name="{p["name"]}" title="{p["title"]}">\n소제목 목록:\n{hs}\n\n{p["body"]}\n</wiki_page>')
+    return f"문서: {doc_title}\n인용 이름(DOCID): {doc_id}\n\n아래 위키 쪽들로 이 문서의 공부 안내를 만들어라.\n\n" + "\n\n".join(parts)
