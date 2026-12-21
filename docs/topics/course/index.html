@@ -167,7 +167,7 @@ input[type=range]{min-height:0;padding:0}
   <div id="trackOut"></div>
 
   <h2 id="d1-servo"><span class="day">1일차</span>서보: 숫자 하나가 각도가 되는 길</h2>
-  <p>아두이노 Servo 라이브러리의 <code>write(각도)</code>는 0~180을 받고, 기본값으로 0°는 <b>544 µs</b>, 180°는 <b>2400 µs</b> 폭의 펄스가 됩니다(attach 기본값). 처음 붙이면 1500 µs(가운데)이고, 펄스는 20 ms마다 다시 보냅니다(Servo.h). 서보 끝까지 밀어붙이면(끝에서 「으르렁」 소리) 전류가 많이 흐르는 상태라 피해야 합니다(라이브러리 문서). 팬틸트는 끝 근처를 쓰지 않도록 각도를 10~170처럼 좁혀 두면 안전합니다.</p>
+  <p>아두이노 Servo 라이브러리의 <code>write(각도)</code>는 0~180을 받고, 기본값으로 0°는 <b>544 µs</b>, 180°는 <b>2400 µs</b> 폭의 펄스가 됩니다(attach 기본값). 처음 붙이면 1500 µs(가운데)이고, 펄스는 20 ms마다 다시 보냅니다(Servo.h). 팬틸트는 조립하면 받침에 걸리는 각도가 생길 수 있어, 이 과정은 각도를 10~170으로 좁혀 둡니다(문서 값이 아니라 이 과정이 정한 값이며, 2일차에 팀마다 돌려 보고 고칩니다).</p>
   <div class="anim">
     <svg id="servoSvg" viewBox="0 0 1000 280" role="img" aria-label="각도 슬라이더에 따라 펄스 폭이 바뀌고 서보 팔이 그 각도로 도는 애니메이션"></svg>
     <label style="display:block;margin-top:6px">write( <b id="vAng"></b> ) <input id="sAng" type="range" min="0" max="180" value="90"></label>
