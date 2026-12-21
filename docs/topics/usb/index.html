@@ -194,7 +194,7 @@ input[type=range]{min-height:0;padding:0}
   <div class="pit"><b>PLLQ를 안 맞춤</b>SYSCLK 168 MHz만 보고 Q를 그대로 두면 USB 클럭이 48 MHz가 아니어서 PC가 장치를 못 알아봅니다. 48 MHz ± 0.25 % 안이어야 합니다(p.1231).</div>
   <div class="pit"><b>PWRDWN을 안 켬</b>GCCFG의 PWRDWN이 0이면 PHY 송수신기가 꺼져 있습니다(p.1278). 레지스터는 다 맞는데 아무 일도 안 일어나면 먼저 확인합니다.</div>
   <div class="pit"><b>VBUS 감지를 켰는데 PA9가 안 이어짐</b>장치 쪽 풀업은 VBUS가 올바르다고 감지된 뒤에야 켜집니다(p.1232, p.1235). VBUS를 PA9에 잇지 않은 보드라면 NOVBUSSENS = 1로 둡니다(p.1278).</div>
-  <div class="pit"><b>받기 FIFO가 너무 작음</b>받기 FIFO가 차면 호스트 요청에 NAK만 돌려줍니다(p.1247). EP0만 써도 최대 패킷 ÷ 4 + 2 + 10워드 이상이어야 SETUP을 받을 수 있습니다(p.1341).</div>
+  <div class="pit"><b>받기 FIFO가 너무 작음</b>설명서는 받기 FIFO에 SETUP용 10워드를 따로 떼어 두라고 합니다(p.1249). EP0만 써도 최대 패킷 ÷ 4 + 2 + 10워드 이상이어야 SETUP을 받을 수 있습니다(p.1341).</div>
   <div class="pit"><b>FIFO 합이 320워드를 넘음</b>각 FIFO의 시작 주소가 앞 FIFO 끝 다음이어야 하고, 모두 합쳐 1.25 KB 안에 들어가야 합니다(p.1246, 그림 392). 위 계산기로 확인하세요.</div>
   <div class="pit"><b>Standby로 들어감</b>Standby는 USB와 함께 쓸 수 없고, 깨어난 뒤 다시 초기화해야 합니다. USB가 일시 정지(suspend)일 때는 Sleep·Stop을 쓸 수 있습니다(표 198, p.1244).</div>
   <div class="pit"><b>호스트인데 장치에 전원이 안 감</b>칩은 VBUS 5 V를 만들지 못합니다. 디스커버리에서는 PC0으로 전원 스위치를 켜고 HPRT의 PPWR도 1로 합니다(p.1239, p.1324).</div>
